@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import SettingsBrightnessOutlinedIcon from '@mui/icons-material/SettingsBrightnessOutlined';
+import TodayIcon from '@mui/icons-material/Today';
 import {
   AppBar,
   BottomNavigation,
@@ -17,9 +19,10 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { AppEmptyState } from '../../components/index.ts';
 import { useAppTheme } from '../../context/ThemeContext/ThemeContext.ts';
-import { ExerciseLibraryPage } from '../../features/exercises/pages/ExerciseLibraryPage/ExerciseLibraryPage.tsx';
-import { SplitPage } from '../../features/split/pages/SplitPage/SplitPage.tsx';
+import { SplitHubPage } from '../../features/split/pages/SplitHubPage/SplitHubPage.tsx';
+import { TodayPage } from '../../features/today/pages/TodayPage/TodayPage.tsx';
 import {
   DEFAULT_APP_ARIA_LABEL,
   getNextThemePreference,
@@ -31,7 +34,8 @@ import './App.css';
 
 export default function App({
   ariaLabel = DEFAULT_APP_ARIA_LABEL,
-  initialTab = 'split',
+  initialTab = 'today',
+  todayDateKey,
   database,
 }: AppProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
@@ -43,6 +47,41 @@ export default function App({
     if (preference === 'dark') return <DarkModeOutlinedIcon fontSize="small" />;
     if (preference === 'light') return <LightModeOutlinedIcon fontSize="small" />;
     return <SettingsBrightnessOutlinedIcon fontSize="small" />;
+  };
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'today':
+        return (
+          <TodayPage
+            dateKey={todayDateKey}
+            database={database}
+            onNavigateToSplit={() => setActiveTab('split')}
+          />
+        );
+      case 'split':
+        return <SplitHubPage database={database} />;
+      case 'meals':
+        return (
+          <section className="page-container" aria-label="Meals">
+            <AppEmptyState
+              icon={<RestaurantMenuIcon />}
+              title="Meals"
+              description="Meal plans and nutrition tracking will be built in a future phase."
+            />
+          </section>
+        );
+      case 'you':
+        return (
+          <section className="page-container" aria-label="You">
+            <AppEmptyState
+              icon={<PersonOutlineIcon />}
+              title="You"
+              description="Personal profile, trends, and preferences will be built in a future phase. All workout data is stored locally on your device."
+            />
+          </section>
+        );
+    }
   };
 
   return (
@@ -67,15 +106,27 @@ export default function App({
               aria-label="Primary navigation"
             >
               <Tab
+                value="today"
+                label="Today"
+                icon={<TodayIcon fontSize="small" />}
+                iconPosition="start"
+              />
+              <Tab
                 value="split"
                 label="Split"
                 icon={<CalendarMonthIcon fontSize="small" />}
                 iconPosition="start"
               />
               <Tab
-                value="exercises"
-                label="Exercises"
-                icon={<FitnessCenterIcon fontSize="small" />}
+                value="meals"
+                label="Meals"
+                icon={<RestaurantMenuIcon fontSize="small" />}
+                iconPosition="start"
+              />
+              <Tab
+                value="you"
+                label="You"
+                icon={<PersonOutlineIcon fontSize="small" />}
                 iconPosition="start"
               />
             </Tabs>
@@ -93,11 +144,7 @@ export default function App({
       </AppBar>
 
       <Box component="main" aria-label={ariaLabel} className="wtrack-app-shell__main">
-        {activeTab === 'split' ? (
-          <SplitPage database={database} />
-        ) : (
-          <ExerciseLibraryPage database={database} />
-        )}
+        {renderContent()}
       </Box>
 
       <Paper elevation={0} className="wtrack-app-shell__bottom-nav">
@@ -106,16 +153,10 @@ export default function App({
           onChange={(_event, next: ActiveTab) => setActiveTab(next)}
           showLabels
         >
-          <BottomNavigationAction
-            value="split"
-            label="Split"
-            icon={<CalendarMonthIcon />}
-          />
-          <BottomNavigationAction
-            value="exercises"
-            label="Exercises"
-            icon={<FitnessCenterIcon />}
-          />
+          <BottomNavigationAction value="today" label="Today" icon={<TodayIcon />} />
+          <BottomNavigationAction value="split" label="Split" icon={<CalendarMonthIcon />} />
+          <BottomNavigationAction value="meals" label="Meals" icon={<RestaurantMenuIcon />} />
+          <BottomNavigationAction value="you" label="You" icon={<PersonOutlineIcon />} />
         </BottomNavigation>
       </Paper>
     </Box>

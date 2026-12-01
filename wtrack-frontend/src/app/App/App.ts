@@ -1,13 +1,15 @@
 import type { WTrackDatabase } from '../../database/index.ts';
 import type { ThemePreference } from '../../styles/mui-theme.ts';
 
-export type ActiveTab = 'split' | 'exercises';
+export type ActiveTab = 'today' | 'split' | 'meals' | 'you';
 
 export interface AppProps {
   /** Optional accessible label for the root application shell. */
   ariaLabel?: string;
-  /** Optional initial tab for navigation or tests. */
+  /** Optional initial destination for navigation or tests. */
   initialTab?: ActiveTab;
+  /** Optional local date key (`YYYY-MM-DD`) passed to TodayPage (useful in tests). */
+  todayDateKey?: string;
   /** Optional Dexie database instance (used in tests for isolation). */
   database?: WTrackDatabase;
 }
