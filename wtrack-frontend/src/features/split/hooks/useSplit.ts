@@ -42,7 +42,7 @@ export interface UseSplitResult {
   quickCreateExercise: (input: CreateExerciseInput) => Promise<Exercise>;
 }
 
-const EMPTY_SPLIT_STATE: SplitState = { cycleLength: 0, days: [] };
+const EMPTY_SPLIT_STATE: SplitState = { cycleLength: 0, cycleStartDate: null, days: [] };
 
 export function useSplit(database?: WTrackDatabase): UseSplitResult {
   const [splitState, setSplitState] = useState<SplitState>(EMPTY_SPLIT_STATE);

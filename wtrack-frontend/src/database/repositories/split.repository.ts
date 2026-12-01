@@ -7,6 +7,7 @@ import {
   MIN_SPLIT_CYCLE_DAYS,
 } from '../../constants/split.constants.ts';
 import { generateId } from '../../utils/id.ts';
+import { toLocalDateKey } from '../../utils/date.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type {
   AddSplitDayInput,
@@ -80,7 +81,25 @@ export async function getSplitState(database: WTrackDatabase = db): Promise<Spli
   }));
 
   const cycleLength = config?.cycleLength ?? days.length;
-  return { cycleLength, days };
+  const cycleStartDate =
+    config?.cycleStartDate ?? (days.length > 0 ? toLocalDateKey(new Date()) : null);
+  return { cycleLength, cycleStartDate, days };
+}
+
+export async function setCycleStartDate(
+  cycleStartDate: string,
+  database: WTrackDatabase = db,
+): Promise<void> {
+  await database.transaction('rw', database.splitConfig, database.splitDays, async () => {
+    const existingConfig = await database.splitConfig.get(ACTIVE_SPLIT_CONFIG_ID);
+    const dayCount = await database.splitDays.count();
+    await database.splitConfig.put({
+      id: ACTIVE_SPLIT_CONFIG_ID,
+      cycleLength: existingConfig?.cycleLength ?? dayCount,
+      cycleStartDate,
+      updatedAt: new Date().toISOString(),
+    });
+  });
 }
 
 export async function setCycleLength(
@@ -90,8 +109,12 @@ export async function setCycleLength(
   const validatedLength = validateCycleLength(targetLength);
 
   return database.transaction('rw', database.splitConfig, database.splitDays, async () => {
-    const existingDays = await database.splitDays.orderBy('dayIndex').toArray();
+    const [existingConfig, existingDays] = await Promise.all([
+      database.splitConfig.get(ACTIVE_SPLIT_CONFIG_ID),
+      database.splitDays.orderBy('dayIndex').toArray(),
+    ]);
     const now = new Date().toISOString();
+    const cycleStartDate = existingConfig?.cycleStartDate ?? toLocalDateKey(new Date());
 
     let nextDays: SplitDay[];
     if (validatedLength > existingDays.length) {
@@ -119,10 +142,11 @@ export async function setCycleLength(
     await database.splitConfig.put({
       id: ACTIVE_SPLIT_CONFIG_ID,
       cycleLength: validatedLength,
+      cycleStartDate,
       updatedAt: now,
     });
 
-    return { cycleLength: validatedLength, days: normalizedDays };
+    return { cycleLength: validatedLength, cycleStartDate, days: normalizedDays };
   });
 }
 
@@ -131,17 +155,22 @@ export async function addSplitDay(
   database: WTrackDatabase = db,
 ): Promise<SplitDay> {
   return database.transaction('rw', database.splitConfig, database.splitDays, async () => {
-    const existingDays = await database.splitDays.orderBy('dayIndex').toArray();
+    const [existingConfig, existingDays] = await Promise.all([
+      database.splitConfig.get(ACTIVE_SPLIT_CONFIG_ID),
+      database.splitDays.orderBy('dayIndex').toArray(),
+    ]);
     if (existingDays.length >= MAX_SPLIT_CYCLE_DAYS) {
       throw new Error(`Split cycle cannot exceed ${MAX_SPLIT_CYCLE_DAYS} days.`);
     }
 
     const now = new Date().toISOString();
+    const cycleStartDate = existingConfig?.cycleStartDate ?? toLocalDateKey(new Date());
     const newDay = createEmptySplitDay(existingDays.length, input, now);
     await database.splitDays.add(newDay);
     await database.splitConfig.put({
       id: ACTIVE_SPLIT_CONFIG_ID,
       cycleLength: existingDays.length + 1,
+      cycleStartDate,
       updatedAt: now,
     });
 
@@ -214,7 +243,10 @@ export async function deleteSplitDay(
   database: WTrackDatabase = db,
 ): Promise<SplitState> {
   return database.transaction('rw', database.splitConfig, database.splitDays, async () => {
-    const existingDays = await database.splitDays.orderBy('dayIndex').toArray();
+    const [existingConfig, existingDays] = await Promise.all([
+      database.splitConfig.get(ACTIVE_SPLIT_CONFIG_ID),
+      database.splitDays.orderBy('dayIndex').toArray(),
+    ]);
     if (!existingDays.some((day) => day.id === dayId)) {
       throw new Error('Split day not found.');
     }
@@ -223,6 +255,7 @@ export async function deleteSplitDay(
     }
 
     const now = new Date().toISOString();
+    const cycleStartDate = existingConfig?.cycleStartDate ?? toLocalDateKey(new Date());
     await database.splitDays.delete(dayId);
 
     const remaining = existingDays
@@ -237,10 +270,11 @@ export async function deleteSplitDay(
     await database.splitConfig.put({
       id: ACTIVE_SPLIT_CONFIG_ID,
       cycleLength: remaining.length,
+      cycleStartDate,
       updatedAt: now,
     });
 
-    return { cycleLength: remaining.length, days: remaining };
+    return { cycleLength: remaining.length, cycleStartDate, days: remaining };
   });
 }
 
