@@ -1,0 +1,48 @@
+.wtrack-exercise-library {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-exercise-library__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.wtrack-exercise-library__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-10) 0;
+}
+
+.wtrack-exercise-library__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-3);
+}
+
+.wtrack-exercise-library__card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.wtrack-exercise-library__notes {
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.wtrack-exercise-library__card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+@media (min-width: 900px) {
+  .wtrack-exercise-library__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
