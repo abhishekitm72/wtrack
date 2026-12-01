@@ -1,0 +1,80 @@
+.wtrack-exercise-session-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.wtrack-exercise-session-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.wtrack-exercise-session-card__header-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: var(--touch-target-min);
+}
+
+.wtrack-exercise-session-card__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.wtrack-exercise-session-card__title-completed {
+  text-decoration: line-through;
+  color: var(--color-text-secondary);
+}
+
+.wtrack-exercise-session-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.wtrack-exercise-session-card__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.wtrack-exercise-session-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-top: var(--spacing-3);
+  margin-top: var(--spacing-3);
+  border-top: 1px solid var(--color-divider);
+}
+
+.wtrack-exercise-session-card__notes {
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+}
+
+.wtrack-exercise-session-card__sets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.wtrack-exercise-session-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}

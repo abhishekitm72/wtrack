@@ -1,0 +1,4 @@
+/* Styling delegated to shared ExercisePickerDialog and ExerciseFormDialog */
+.wtrack-add-extra-exercise-wrapper {
+  display: contents;
+}

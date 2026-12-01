@@ -1,0 +1,58 @@
+.wtrack-today-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-today-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.wtrack-today-page__header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.wtrack-today-page__date-meta {
+  color: var(--color-text-secondary);
+}
+
+.wtrack-today-page__mode-toggle {
+  width: 100%;
+}
+
+.wtrack-today-page__mode-button {
+  flex: 1;
+  min-height: var(--touch-target-min);
+  gap: var(--spacing-2);
+}
+
+.wtrack-today-page__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-10) 0;
+}
+
+.wtrack-today-page__exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.wtrack-today-page__footer-actions {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--spacing-2);
+}
+
+@media (min-width: 600px) {
+  .wtrack-today-page__mode-toggle {
+    max-width: calc(var(--layout-max-width-sm) / 2);
+  }
+}

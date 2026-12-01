@@ -1,0 +1,4 @@
+/* Layout delegated to shared ConfirmDialog */
+.wtrack-rest-day-dialog {
+  display: contents;
+}
