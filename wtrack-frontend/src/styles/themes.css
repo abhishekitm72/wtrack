@@ -1,0 +1,100 @@
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Backgrounds & Surfaces */
+  --color-bg: #faf8f5;
+  --color-bg-subtle: #f3efe9;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-hover: #f5f2ed;
+
+  /* Text */
+  --color-text-primary: #161b22;
+  --color-text-secondary: #57606a;
+  --color-text-muted: #76808c;
+  --color-text-inverse: #ffffff;
+
+  /* Borders & Dividers */
+  --color-border: #e5dfd6;
+  --color-border-strong: #cfc6ba;
+  --color-divider: #eae4dc;
+
+  /* Brand Accents (wtrack palette) */
+  --color-primary: #a9583f;
+  --color-primary-hover: #914933;
+  --color-primary-active: #7a3c29;
+  --color-primary-subtle: #f7eae5;
+  --color-on-primary: #ffffff;
+
+  --color-secondary: #4f6d5a;
+  --color-secondary-hover: #3f5949;
+  --color-secondary-subtle: #eaf1ec;
+  --color-on-secondary: #ffffff;
+
+  /* Semantic Colours */
+  --color-success: #2e7d52;
+  --color-success-subtle: #e7f4ec;
+  --color-warning: #c27803;
+  --color-warning-subtle: #fdf3e2;
+  --color-error: #c43d3d;
+  --color-error-subtle: #fbeaea;
+  --color-info: #2d6fa3;
+  --color-info-subtle: #e8f2fa;
+
+  /* Elevation Shadows */
+  --shadow-xs: 0 1px 2px rgba(22, 27, 34, 0.05);
+  --shadow-sm: 0 2px 6px rgba(22, 27, 34, 0.07);
+  --shadow-md: 0 6px 16px rgba(22, 27, 34, 0.09);
+  --shadow-lg: 0 12px 28px rgba(22, 27, 34, 0.12);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Backgrounds & Surfaces */
+  --color-bg: #0d1117;
+  --color-bg-subtle: #12171f;
+  --color-surface: #161b22;
+  --color-surface-elevated: #1e252e;
+  --color-surface-hover: #242c37;
+
+  /* Text */
+  --color-text-primary: #f0f2f5;
+  --color-text-secondary: #9ba3ae;
+  --color-text-muted: #76808c;
+  --color-text-inverse: #161b22;
+
+  /* Borders & Dividers */
+  --color-border: #2b323c;
+  --color-border-strong: #3d4654;
+  --color-divider: #232a33;
+
+  /* Brand Accents (wtrack palette) */
+  --color-primary: #c97358;
+  --color-primary-hover: #d8866d;
+  --color-primary-active: #b66147;
+  --color-primary-subtle: rgba(201, 115, 88, 0.16);
+  --color-on-primary: #ffffff;
+
+  --color-secondary: #6f947c;
+  --color-secondary-hover: #83a890;
+  --color-secondary-subtle: rgba(111, 148, 124, 0.16);
+  --color-on-secondary: #0d1117;
+
+  /* Semantic Colours */
+  --color-success: #46a772;
+  --color-success-subtle: rgba(70, 167, 114, 0.16);
+  --color-warning: #e09f2d;
+  --color-warning-subtle: rgba(224, 159, 45, 0.16);
+  --color-error: #e05c5c;
+  --color-error-subtle: rgba(224, 92, 92, 0.16);
+  --color-info: #5aa2dc;
+  --color-info-subtle: rgba(90, 162, 220, 0.16);
+
+  /* Elevation Shadows */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+}

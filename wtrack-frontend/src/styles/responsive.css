@@ -1,0 +1,27 @@
+.page-container {
+  width: 100%;
+  max-width: var(--layout-max-width-sm);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: calc(var(--layout-page-padding-x) + var(--safe-area-left));
+  padding-right: calc(var(--layout-page-padding-x) + var(--safe-area-right));
+}
+
+@media (min-width: 600px) {
+  :root {
+    --layout-page-padding-x: var(--spacing-6);
+    --layout-page-padding-y: var(--spacing-6);
+  }
+}
+
+@media (min-width: 900px) {
+  .page-container {
+    max-width: var(--layout-max-width-md);
+  }
+}
+
+@media (min-width: 1200px) {
+  .page-container--wide {
+    max-width: var(--layout-max-width-lg);
+  }
+}
