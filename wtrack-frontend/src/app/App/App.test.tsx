@@ -19,31 +19,40 @@ describe('App', () => {
     await testDb.delete();
   });
 
-  it('renders Split by default and switches cleanly to Exercise Library', async () => {
+  it('renders Today by default and navigates across Today, Split (with Exercise Library), Meals, and You', async () => {
     render(
       <AppThemeProvider>
-        <App database={testDb} />
+        <App todayDateKey="2026-06-10" database={testDb} />
       </AppThemeProvider>,
     );
 
     const main = screen.getByRole('main', { name: DEFAULT_APP_ARIA_LABEL });
     expect(main).toBeInTheDocument();
+    expect(await screen.findByText(/no workout split configured yet/i)).toBeInTheDocument();
+
+    // Switch to Split destination and verify Exercise Library is accessible inside Split
+    fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     expect(await screen.findByRole('heading', { name: 'Workout Split' })).toBeInTheDocument();
 
-    const exercisesNav = screen.getByRole('button', { name: 'Exercises' });
-    fireEvent.click(exercisesNav);
-
+    fireEvent.click(screen.getByRole('tab', { name: 'Exercise Library' }));
     expect(await screen.findByRole('heading', { name: 'Exercise Library' })).toBeInTheDocument();
+
+    // Switch to Meals and You destinations
+    fireEvent.click(screen.getByRole('button', { name: 'Meals' }));
+    expect(await screen.findByRole('heading', { name: 'Meals' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'You' }));
+    expect(await screen.findByRole('heading', { name: 'You' })).toBeInTheDocument();
   });
 
   it('cycles theme mode across light, dark, and system', async () => {
     render(
       <AppThemeProvider>
-        <App database={testDb} />
+        <App todayDateKey="2026-06-10" database={testDb} />
       </AppThemeProvider>,
     );
 
-    await screen.findByRole('heading', { name: 'Workout Split' });
+    await screen.findByText(/no workout split configured yet/i);
 
     const themeButton = screen.getByRole('button', { name: /theme:/i });
     fireEvent.click(themeButton); // system -> light
