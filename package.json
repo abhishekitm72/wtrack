@@ -1,0 +1,22 @@
+{
+  "name": "wtrack",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "wtrack-frontend",
+    "wtrack-backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n BACKEND,FRONTEND -c blue,green \"npm run dev --workspace=wtrack-backend\" \"npm run dev --workspace=wtrack-frontend\"",
+    "dev:frontend": "npm run dev --workspace=wtrack-frontend",
+    "dev:backend": "npm run dev --workspace=wtrack-backend",
+    "build": "npm run build --workspace=wtrack-backend && npm run build --workspace=wtrack-frontend",
+    "build:frontend": "npm run build --workspace=wtrack-frontend",
+    "build:backend": "npm run build --workspace=wtrack-backend",
+    "typecheck": "npm run typecheck --workspace=wtrack-backend && npm run typecheck --workspace=wtrack-frontend",
+    "test": "npm run test --workspace=wtrack-frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
