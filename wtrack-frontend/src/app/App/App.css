@@ -4,11 +4,75 @@
   flex-direction: column;
   background-color: var(--color-bg);
   color: var(--color-text-primary);
-  padding-top: var(--safe-area-top);
-  padding-right: var(--safe-area-right);
-  padding-bottom: var(--safe-area-bottom);
-  padding-left: var(--safe-area-left);
   transition:
     background-color var(--transition-base),
     color var(--transition-base);
+}
+
+.wtrack-app-shell__header {
+  padding-top: var(--safe-area-top);
+  padding-left: var(--safe-area-left);
+  padding-right: var(--safe-area-right);
+  z-index: var(--z-header);
+}
+
+.wtrack-app-shell__toolbar {
+  min-height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  max-width: var(--layout-max-width-lg);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.wtrack-app-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.wtrack-app-shell__logo {
+  width: var(--spacing-8);
+  height: var(--spacing-8);
+  border-radius: var(--radius-sm);
+}
+
+.wtrack-app-shell__desktop-nav {
+  display: none;
+}
+
+.wtrack-app-shell__main {
+  flex: 1;
+  padding-top: var(--spacing-5);
+  padding-bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + var(--spacing-6));
+}
+
+.wtrack-app-shell__bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-bottom-nav);
+  border-top: 1px solid var(--color-divider);
+  background-color: var(--color-surface);
+  padding-bottom: var(--safe-area-bottom);
+  padding-left: var(--safe-area-left);
+  padding-right: var(--safe-area-right);
+}
+
+@media (min-width: 600px) {
+  .wtrack-app-shell__desktop-nav {
+    display: flex;
+    align-items: center;
+  }
+
+  .wtrack-app-shell__main {
+    padding-bottom: calc(var(--spacing-8) + var(--safe-area-bottom));
+  }
+
+  .wtrack-app-shell__bottom-nav {
+    display: none;
+  }
 }

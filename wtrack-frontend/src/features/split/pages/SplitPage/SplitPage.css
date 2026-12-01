@@ -1,0 +1,119 @@
+.wtrack-split-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.wtrack-split-page__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-10) 0;
+}
+
+.wtrack-split-page__cycle-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-split-page__cycle-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+.wtrack-split-page__cycle-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+}
+
+.wtrack-split-page__cycle-apply {
+  margin-top: var(--spacing-1);
+}
+
+.wtrack-split-page__summary-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.wtrack-split-page__cycle-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  overflow-x: auto;
+  padding-bottom: var(--spacing-1);
+}
+
+.wtrack-split-page__cycle-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-3);
+  min-height: var(--spacing-8);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.wtrack-split-page__cycle-pill:hover {
+  border-color: var(--color-border-strong);
+}
+
+.wtrack-split-page__cycle-pill--selected {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+.wtrack-split-page__cycle-pill--rest {
+  border-style: dashed;
+  color: var(--color-text-secondary);
+}
+
+.wtrack-split-page__cycle-repeat {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.wtrack-split-page__layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-5);
+  align-items: start;
+}
+
+.wtrack-split-page__days-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.wtrack-split-page__editor-panel {
+  position: sticky;
+  top: calc(var(--header-height) + var(--safe-area-top) + var(--spacing-4));
+}
+
+@media (min-width: 900px) {
+  .wtrack-split-page__layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
