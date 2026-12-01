@@ -1,0 +1,11 @@
+.wtrack-app-button {
+  min-height: var(--touch-target-min);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.wtrack-app-button--small {
+  min-height: calc(var(--spacing-8) + var(--spacing-1));
+}

@@ -64,6 +64,8 @@
   --header-height: 56px;
   --bottom-nav-height: 64px;
   --touch-target-min: 44px;
+  --input-number-min-width: 7rem;
+  --badge-icon-size: 1rem;
 
   /* iOS Safe Area Insets */
   --safe-area-top: env(safe-area-inset-top, 0px);

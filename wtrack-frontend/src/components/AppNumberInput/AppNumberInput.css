@@ -1,0 +1,20 @@
+.wtrack-number-input {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+}
+
+.wtrack-number-input__field {
+  min-width: var(--input-number-min-width);
+}
+
+.wtrack-number-input__field input {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.wtrack-number-input__stepper {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-top: var(--spacing-1);
+}

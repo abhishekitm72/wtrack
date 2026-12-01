@@ -1,0 +1,34 @@
+.wtrack-app-badge {
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-app-badge--primary {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+.wtrack-app-badge--secondary {
+  background-color: var(--color-secondary-subtle);
+  color: var(--color-secondary);
+}
+
+.wtrack-app-badge--success {
+  background-color: var(--color-success-subtle);
+  color: var(--color-success);
+}
+
+.wtrack-app-badge--warning {
+  background-color: var(--color-warning-subtle);
+  color: var(--color-warning);
+}
+
+.wtrack-app-badge--error {
+  background-color: var(--color-error-subtle);
+  color: var(--color-error);
+}
+
+.wtrack-app-badge--info {
+  background-color: var(--color-info-subtle);
+  color: var(--color-info);
+}
