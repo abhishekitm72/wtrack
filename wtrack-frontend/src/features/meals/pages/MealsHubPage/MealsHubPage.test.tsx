@@ -30,8 +30,8 @@ describe('MealsHubPage', () => {
 
     expect(await screen.findByText(/no meal plans yet/i)).toBeInTheDocument();
 
-    // Switch to Food Library and create a food using Calc from Macros
-    fireEvent.click(screen.getByRole('tab', { name: 'Food Library' }));
+    // Switch to Food Library via floating button and create a food using Calc from Macros
+    fireEvent.click(screen.getByRole('button', { name: 'Food Library' }));
     fireEvent.click(await screen.findByRole('button', { name: /create first food/i }));
 
     fireEvent.change(screen.getByLabelText(/food name/i), { target: { value: 'Egg Whites' } });
@@ -45,7 +45,7 @@ describe('MealsHubPage', () => {
     expect(await screen.findByText('Egg Whites')).toBeInTheDocument();
 
     // Switch back to Meal Plans and create "Working day Meal"
-    fireEvent.click(screen.getByRole('tab', { name: 'Meal Plans' }));
+    fireEvent.click(screen.getByRole('button', { name: /back to meal plans/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'New Meal Plan' }));
 
     fireEvent.change(screen.getByLabelText(/meal plan name/i), {

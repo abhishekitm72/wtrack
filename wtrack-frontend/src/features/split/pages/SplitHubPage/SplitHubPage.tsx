@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import { Tab, Tabs } from '@mui/material';
+import { Button } from '@mui/material';
 import { ExerciseLibraryPage } from '../../../exercises/pages/ExerciseLibraryPage/ExerciseLibraryPage.tsx';
 import { SplitPage } from '../SplitPage/SplitPage.tsx';
 import type { SplitHubPageProps, SplitSubView } from './SplitHubPage.ts';
@@ -16,33 +16,36 @@ export function SplitHubPage({
 
   return (
     <div className="wtrack-split-hub">
-      <div className="page-container page-container--wide">
-        <div className="wtrack-split-hub__subnav">
-          <Tabs
-            value={subView}
-            onChange={(_event, next: SplitSubView) => setSubView(next)}
-            aria-label="Split section navigation"
-          >
-            <Tab
-              value="split"
-              label="Split Cycle"
-              icon={<CalendarMonthIcon fontSize="small" />}
-              iconPosition="start"
-            />
-            <Tab
-              value="exercises"
-              label="Exercise Library"
-              icon={<FitnessCenterIcon fontSize="small" />}
-              iconPosition="start"
-            />
-          </Tabs>
-        </div>
-      </div>
-
       {subView === 'split' ? (
-        <SplitPage database={database} todayDateKey={todayDateKey} />
+        <>
+          <SplitPage database={database} todayDateKey={todayDateKey} />
+
+          <div className="wtrack-split-hub__floating-wrap">
+            <button
+              type="button"
+              onClick={() => setSubView('exercises')}
+              className="wtrack-split-hub__floating-btn"
+              aria-label="Exercise Library"
+            >
+              <FitnessCenterIcon fontSize="small" aria-hidden="true" />
+              <span>Exercise Library</span>
+            </button>
+          </div>
+        </>
       ) : (
-        <ExerciseLibraryPage database={database} />
+        <>
+          <div className="page-container page-container--wide">
+            <Button
+              size="small"
+              startIcon={<ArrowBackIcon fontSize="small" />}
+              onClick={() => setSubView('split')}
+              className="wtrack-split-hub__back-btn"
+            >
+              Back to Split
+            </Button>
+          </div>
+          <ExerciseLibraryPage database={database} />
+        </>
       )}
     </div>
   );

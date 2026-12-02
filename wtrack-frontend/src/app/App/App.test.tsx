@@ -34,7 +34,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     expect(await screen.findByRole('heading', { name: 'Workout Split' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Exercise Library' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exercise Library' }));
     expect(await screen.findByRole('heading', { name: 'Exercise Library' })).toBeInTheDocument();
 
     // Switch to Meals and Trends destinations

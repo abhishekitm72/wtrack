@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import AddIcon from '@mui/icons-material/Add';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import { Alert, CircularProgress, Tab, Tabs } from '@mui/material';
+import { Alert, Button, CircularProgress } from '@mui/material';
 import {
   AppButton,
   AppDialog,
@@ -92,38 +93,27 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
     }
   };
 
+  const handleReturnToPlans = () => {
+    setSubView('plans');
+    void refresh();
+  };
+
   return (
     <div className="wtrack-meals-hub">
-      <div className="page-container page-container--wide">
-        <div className="wtrack-meals-hub__subnav">
-          <Tabs
-            value={subView}
-            onChange={(_event, next: MealsSubView) => {
-              setSubView(next);
-              if (next === 'plans') {
-                void refresh();
-              }
-            }}
-            aria-label="Meals section navigation"
-          >
-            <Tab
-              value="plans"
-              label="Meal Plans"
-              icon={<RestaurantIcon fontSize="small" />}
-              iconPosition="start"
-            />
-            <Tab
-              value="library"
-              label="Food Library"
-              icon={<MenuBookOutlinedIcon fontSize="small" />}
-              iconPosition="start"
-            />
-          </Tabs>
-        </div>
-      </div>
-
       {subView === 'library' ? (
-        <FoodLibraryPage database={database} />
+        <>
+          <div className="page-container page-container--wide">
+            <Button
+              size="small"
+              startIcon={<ArrowBackIcon fontSize="small" />}
+              onClick={handleReturnToPlans}
+              className="wtrack-meals-hub__back-btn"
+            >
+              Back to Meal Plans
+            </Button>
+          </div>
+          <FoodLibraryPage database={database} />
+        </>
       ) : (
         <section
           className="wtrack-meals-hub__content page-container page-container--wide"
@@ -180,6 +170,18 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
               ))}
             </div>
           )}
+
+          <div className="wtrack-meals-hub__floating-wrap">
+            <button
+              type="button"
+              onClick={() => setSubView('library')}
+              className="wtrack-meals-hub__floating-btn"
+              aria-label="Food Library"
+            >
+              <MenuBookOutlinedIcon fontSize="small" aria-hidden="true" />
+              <span>Food Library</span>
+            </button>
+          </div>
 
           <AppDialog
             open={createOpen}
