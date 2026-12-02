@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CakeOutlinedIcon from '@mui/icons-material/CakeOutlined';
-import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
@@ -30,7 +29,6 @@ import {
   AppTextField,
 } from '../../../../components/index.ts';
 import {
-  MAX_CALORIE_GOAL,
   MAX_MACRO_GOAL_G,
   MIN_NUTRITION_GOAL,
 } from '../../../../constants/nutrition.constants.ts';
@@ -93,7 +91,6 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
   } | null>(null);
 
   // Goals state (Meals + Body Stats)
-  const [caloriesGoal, setCaloriesGoal] = useState(snapshot.nutritionGoals.calories);
   const [proteinGoal, setProteinGoal] = useState(snapshot.nutritionGoals.proteinGrams);
   const [carbsGoal, setCarbsGoal] = useState(snapshot.nutritionGoals.carbsGrams);
   const [fatGoal, setFatGoal] = useState(snapshot.nutritionGoals.fatGrams);
@@ -125,7 +122,6 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
   }, [snapshot.profile]);
 
   useEffect(() => {
-    setCaloriesGoal(snapshot.nutritionGoals.calories);
     setProteinGoal(snapshot.nutritionGoals.proteinGrams);
     setCarbsGoal(snapshot.nutritionGoals.carbsGrams);
     setFatGoal(snapshot.nutritionGoals.fatGrams);
@@ -183,8 +179,9 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
     setSavingGoals(true);
     setGoalsFeedback(null);
     try {
+      const computedCalories = calculateCaloriesFromMacros(proteinGoal, carbsGoal, fatGoal);
       await saveMealGoals({
-        calories: caloriesGoal,
+        calories: computedCalories,
         proteinGrams: proteinGoal,
         carbsGrams: carbsGoal,
         fatGrams: fatGoal,
@@ -231,7 +228,7 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
 
   const initials = getProfileInitials(snapshot.profile.name);
   const apple = snapshot.appleIntegration;
-  const macroEstimatedCalories = calculateCaloriesFromMacros(proteinGoal, carbsGoal, fatGoal);
+  const calculatedCalories = calculateCaloriesFromMacros(proteinGoal, carbsGoal, fatGoal);
 
   const primaryMenuItems: MenuEntry[] = [
     {
@@ -449,20 +446,15 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
               <span className="wtrack-profile__section-label">Meal &amp; Nutrition Goals</span>
 
               <div className="wtrack-profile__field-grid">
-                <AppNumberInput
-                  id="profile-goal-calories"
-                  label="Total Calories"
-                  value={caloriesGoal}
-                  onChange={(next) => {
-                    setCaloriesGoal(next);
-                    setGoalsFeedback(null);
-                  }}
-                  min={MIN_NUTRITION_GOAL}
-                  max={MAX_CALORIE_GOAL}
-                  step={50}
-                  unit="kcal"
-                  disabled={savingGoals}
-                />
+                <div className="wtrack-profile__readonly-metric" aria-live="polite">
+                  <span className="wtrack-profile__readonly-label">Total Calories</span>
+                  <div className="wtrack-profile__readonly-value-row">
+                    <span className="wtrack-profile__readonly-value">
+                      {new Intl.NumberFormat().format(calculatedCalories)}
+                    </span>
+                    <span className="wtrack-profile__readonly-unit">kcal</span>
+                  </div>
+                </div>
                 <AppNumberInput
                   id="profile-goal-protein"
                   label="Protein"
@@ -505,20 +497,6 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
                   unit="g"
                   disabled={savingGoals}
                 />
-              </div>
-
-              <div className="wtrack-profile__calc-bar">
-                <Typography variant="caption">
-                  Macro total: <strong>{macroEstimatedCalories} kcal</strong> (4P + 4C + 9F)
-                </Typography>
-                <Button
-                  size="small"
-                  startIcon={<CalculateOutlinedIcon fontSize="small" />}
-                  onClick={() => setCaloriesGoal(macroEstimatedCalories)}
-                  disabled={savingGoals}
-                >
-                  Calc from Macros
-                </Button>
               </div>
             </div>
 

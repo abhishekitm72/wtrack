@@ -72,9 +72,18 @@ describe('ProfilePage', () => {
     expect(screen.getByText('28 yrs')).toBeInTheDocument();
     expect(screen.getByText('+91 98765 43210')).toBeInTheDocument();
 
-    // 2. Goals (Meal + Body Stats)
+    // 2. Goals (Meal + Body Stats) — Total Calories is auto-calculated from macros with no input
     fireEvent.click(screen.getByRole('button', { name: /^goals/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /calc from macros/i }));
+    expect(await screen.findByText('Total Calories')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /calc from macros/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/macro total:/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/total calories/i)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Protein' }), { target: { value: '180' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Carbs' }), { target: { value: '200' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Fats' }), { target: { value: '60' } });
+    expect(screen.getByText('2,060')).toBeInTheDocument();
+
     fireEvent.change(screen.getByLabelText(/target weight/i), { target: { value: '72.5' } });
     fireEvent.change(screen.getByLabelText(/target body fat/i), { target: { value: '14' } });
     fireEvent.change(screen.getByLabelText(/target waist/i), { target: { value: '78' } });
@@ -83,11 +92,10 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('Meal & body stats goals saved.')).toBeInTheDocument();
 
     const storedNutrition = await getNutritionGoals(testDb);
-    expect(storedNutrition.calories).toBe(
-      storedNutrition.proteinGrams * 4 +
-        storedNutrition.carbsGrams * 4 +
-        storedNutrition.fatGrams * 9,
-    );
+    expect(storedNutrition.calories).toBe(2060);
+    expect(storedNutrition.proteinGrams).toBe(180);
+    expect(storedNutrition.carbsGrams).toBe(200);
+    expect(storedNutrition.fatGrams).toBe(60);
     const storedBodyGoals = await getBodyStatsGoals(testDb);
     expect(storedBodyGoals.targetWeightKg).toBe(72.5);
     expect(storedBodyGoals.targetBodyFatPercent).toBe(14);
