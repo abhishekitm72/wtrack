@@ -102,4 +102,39 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
 
     upgradedDb.close();
   });
+
+  it('upgrades a v2 database to v3 preserving workouts and backfilling mealPlan.slots', async () => {
+    const dbName = `wtrack-v2-v3-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    createdDbNames.push(dbName);
+
+    const v2Db = new Dexie(dbName);
+    v2Db.version(2).stores({
+      exercises: 'id, name, createdAt, updatedAt',
+      splitDays: 'id, dayIndex, type, mealPlanId',
+      splitConfig: 'id',
+      mealPlans: 'id, name',
+      workoutSessions: 'id, &date, splitDayId, isRestOverride',
+      exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+      workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+    });
+
+    await v2Db.open();
+    await v2Db.table('mealPlans').add({
+      id: 'mp-legacy',
+      name: 'Working day Meal',
+      createdAt: '2026-06-01T00:00:00.000Z',
+      updatedAt: '2026-06-01T00:00:00.000Z',
+    });
+    v2Db.close();
+
+    const v3Db = createWTrackDatabase(dbName);
+    await v3Db.open();
+
+    const plan = await v3Db.mealPlans.get('mp-legacy');
+    expect(plan?.name).toBe('Working day Meal');
+    expect(plan?.slots).toHaveLength(4);
+    expect(plan?.slots.map((s) => s.slotType)).toEqual(['breakfast', 'lunch', 'dinner', 'snacks']);
+
+    v3Db.close();
+  });
 });

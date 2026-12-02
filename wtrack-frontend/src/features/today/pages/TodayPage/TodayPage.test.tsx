@@ -42,7 +42,7 @@ describe('TodayPage', () => {
     expect(await screen.findByText(/no workout split configured yet/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Meals' }));
-    expect(screen.getByText(/today's meals/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Breakfast' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Workout' }));
     expect(screen.getByText(/no workout split configured yet/i)).toBeInTheDocument();
