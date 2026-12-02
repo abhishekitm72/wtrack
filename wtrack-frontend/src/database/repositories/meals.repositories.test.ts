@@ -1,20 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STANDARD_MEAL_SLOTS } from '../../constants/nutrition.constants.ts';
 import { MIN_SPLIT_CYCLE_DAYS } from '../../constants/split.constants.ts';
 import {
   addExtraMealSlot,
   addFoodToDailySlot,
   addFoodToMealPlanSlot,
+  addMealSlotToPlan,
   createFood,
   createMealPlanRecord,
   createWTrackDatabase,
   deleteExtraMealSlot,
   deleteFood,
   deleteMealPlanRecord,
+  deleteMealSlotFromPlan,
   getAllFoods,
   getFoodUsageCount,
   getNutritionGoals,
   removeFoodFromDailySlot,
+  reorderMealSlotsInPlan,
   resolveAndSyncTodayMealLog,
   saveNutritionGoals,
   setCycleLength,
@@ -22,6 +24,7 @@ import {
   setDayMealPlan,
   toggleDailySlotCompletion,
   updateFood,
+  updateMealSlotInPlan,
   type WTrackDatabase,
 } from '../index.ts';
 
@@ -60,25 +63,30 @@ describe('Phase 4 Nutrition Repositories & Persistence', () => {
     expect(updated.calories).toBe(170);
 
     const plan = await createMealPlanRecord('High Protein', testDb);
-    await addFoodToMealPlanSlot(plan.id, 'lunch', chicken.id, 2, testDb);
+    const { slot: lunchSlot } = await addMealSlotToPlan(
+      plan.id,
+      { title: 'Midday Lunch', time: '13:00' },
+      testDb,
+    );
+    await addFoodToMealPlanSlot(plan.id, lunchSlot.id, chicken.id, 2, testDb);
     expect(await getFoodUsageCount(chicken.id, testDb)).toBe(1);
 
-    // Log chicken in today's lunch
+    // Log chicken in an extra meal on today's log
     const today = await resolveAndSyncTodayMealLog('2026-06-15', testDb);
-    const lunchSlot = today.slots.find((s) => s.slotType === 'lunch')!;
-    await addFoodToDailySlot(lunchSlot.id, chicken.id, 1, testDb);
+    const extraSlot = await addExtraMealSlot(today.log.id, 'Afternoon Meal', '16:00', testDb);
+    await addFoodToDailySlot(extraSlot.id, chicken.id, 1, testDb);
 
     // Delete food from library -> removed from plan template, preserved as snapshot in daily log
     await deleteFood(chicken.id, testDb);
     expect(await getAllFoods(testDb)).toHaveLength(0);
 
     const refreshedToday = await resolveAndSyncTodayMealLog('2026-06-15', testDb);
-    const refreshedLunch = refreshedToday.slots.find((s) => s.slotType === 'lunch')!;
-    expect(refreshedLunch.items).toHaveLength(1);
-    expect(refreshedLunch.items[0].foodName).toBe('Grilled Chicken');
+    const refreshedExtra = refreshedToday.slots.find((s) => s.id === extraSlot.id)!;
+    expect(refreshedExtra.items).toHaveLength(1);
+    expect(refreshedExtra.items[0].foodName).toBe('Grilled Chicken');
   });
 
-  it('auto-attaches scheduled split day meal plan, prevents duplicate daily logs, supports switching plan & extra meals, and persists across reload', async () => {
+  it('creates dynamic timed meals, reorders/edits/deletes them, auto-syncs to Today, and persists across reload', async () => {
     const oats = await createFood(
       {
         name: 'Rolled Oats',
@@ -103,44 +111,62 @@ describe('Phase 4 Nutrition Repositories & Persistence', () => {
     );
 
     const trainingPlan = await createMealPlanRecord('Training Day Meal', testDb);
-    await addFoodToMealPlanSlot(trainingPlan.id, 'breakfast', oats.id, 1, testDb);
+    const { slot: meal1 } = await addMealSlotToPlan(
+      trainingPlan.id,
+      { title: 'Morning Fuel', time: '08:00' },
+      testDb,
+    );
+    const { slot: meal2 } = await addMealSlotToPlan(
+      trainingPlan.id,
+      { title: 'Post Lift', time: '18:30' },
+      testDb,
+    );
+    await updateMealSlotInPlan(trainingPlan.id, meal1.id, { time: '08:15' }, testDb);
+    const reorderedPlan = await reorderMealSlotsInPlan(trainingPlan.id, [meal2.id, meal1.id], testDb);
+    expect(reorderedPlan.slots.map((s) => s.title)).toEqual(['Post Lift', 'Morning Fuel']);
+    await reorderMealSlotsInPlan(trainingPlan.id, [meal1.id, meal2.id], testDb);
+    await addFoodToMealPlanSlot(trainingPlan.id, meal1.id, oats.id, 1, testDb);
+    await deleteMealSlotFromPlan(trainingPlan.id, meal2.id, testDb);
 
     const restPlan = await createMealPlanRecord('Rest Day Meal', testDb);
-    const secondSlotType = STANDARD_MEAL_SLOTS[STANDARD_MEAL_SLOTS.length - 1].slotType;
-    const manualSlotType = STANDARD_MEAL_SLOTS[1].slotType;
-    await addFoodToMealPlanSlot(restPlan.id, secondSlotType, whey.id, 1, testDb);
+    const { slot: restMeal } = await addMealSlotToPlan(
+      restPlan.id,
+      { title: 'Evening Shake', time: '20:00' },
+      testDb,
+    );
+    await addFoodToMealPlanSlot(restPlan.id, restMeal.id, whey.id, 1, testDb);
 
     // Attach Training Day Meal to Split Day 1
     const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
     await setCycleStartDate('2026-06-15', testDb);
     await setDayMealPlan(split.days[0].id, trainingPlan.id, testDb);
 
-    // First load resolves Training Day Meal into Breakfast automatically
+    // First load resolves Training Day Meal's dynamic slot automatically
     const snap1 = await resolveAndSyncTodayMealLog('2026-06-15', testDb);
     expect(snap1.activeMealPlan?.name).toBe('Training Day Meal');
-    expect(snap1.slots).toHaveLength(STANDARD_MEAL_SLOTS.length);
+    expect(snap1.slots).toHaveLength(1);
+    expect(snap1.slots[0].title).toBe('Morning Fuel');
+    expect(snap1.slots[0].time).toBe('08:15');
     expect(snap1.slots[0].items.map((i) => i.foodName)).toEqual(['Rolled Oats']);
 
     // Reloading does NOT create duplicate daily logs or duplicate slots
     const snap2 = await resolveAndSyncTodayMealLog('2026-06-15', testDb);
     expect(await testDb.dailyMealLogs.count()).toBe(1);
-    expect(snap2.slots).toHaveLength(STANDARD_MEAL_SLOTS.length);
+    expect(snap2.slots).toHaveLength(1);
 
-    // Manually add whey to second standard slot and add an Extra Meal
-    const manualSlot = snap2.slots.find((s) => s.slotType === manualSlotType)!;
-    const updatedManual = await addFoodToDailySlot(manualSlot.id, whey.id, 1, testDb);
-    expect(updatedManual.items[0].calories).toBe(120);
-
-    const extra = await addExtraMealSlot(snap2.log.id, 'Post-Workout Shake', testDb);
+    // Add an Extra Meal and complete it
+    const extra = await addExtraMealSlot(snap2.log.id, 'Post-Workout Shake', '19:15', testDb);
+    const updatedExtra = await addFoodToDailySlot(extra.id, whey.id, 1, testDb);
     await toggleDailySlotCompletion(extra.id, true, testDb);
 
-    // Update attached meal plan on split day to Rest Day Meal -> syncs fromPlan items, preserves manual items & Extra Meal
+    // Update attached meal plan on split day to Rest Day Meal -> syncs new plan slots & preserves Extra Meal
     await setDayMealPlan(split.days[0].id, restPlan.id, testDb);
     const switched = await resolveAndSyncTodayMealLog('2026-06-15', testDb);
     expect(switched.activeMealPlan?.name).toBe('Rest Day Meal');
-    expect(switched.slots.find((s) => s.slotType === 'breakfast')!.items).toHaveLength(0);
-    expect(switched.slots.find((s) => s.slotType === secondSlotType)!.items[0].foodName).toBe('Whey Isolate');
-    expect(switched.slots.find((s) => s.slotType === manualSlotType)!.items[0].foodName).toBe('Whey Isolate');
+    expect(switched.slots.find((s) => s.title === 'Evening Shake')?.time).toBe('20:00');
+    expect(switched.slots.find((s) => s.title === 'Evening Shake')?.items[0].foodName).toBe(
+      'Whey Isolate',
+    );
     expect(switched.slots.some((s) => s.id === extra.id && s.isCompleted)).toBe(true);
 
     // Save custom goals
@@ -157,17 +183,17 @@ describe('Phase 4 Nutrition Repositories & Persistence', () => {
     const reloaded = await resolveAndSyncTodayMealLog('2026-06-15', reopened);
     expect(reloaded.activeMealPlan?.name).toBe('Rest Day Meal');
     expect(reloaded.goals.calories).toBe(2500);
-    expect(reloaded.slots).toHaveLength(STANDARD_MEAL_SLOTS.length + 1);
+    expect(reloaded.slots).toHaveLength(2);
 
-    // Delete extra meal and remove manual item
+    // Remove item from extra meal and delete extra meal
+    await removeFoodFromDailySlot(extra.id, updatedExtra.items[0].id, reopened);
     await deleteExtraMealSlot(extra.id, reopened);
-    await removeFoodFromDailySlot(manualSlot.id, updatedManual.items[0].id, reopened);
 
     // Deleting meal plan unlinks both splitDays and dailyMealLogs safely
     await deleteMealPlanRecord(restPlan.id, reopened);
     const finalSnap = await resolveAndSyncTodayMealLog('2026-06-15', reopened);
     expect(finalSnap.activeMealPlan).toBeNull();
-    expect(finalSnap.slots).toHaveLength(STANDARD_MEAL_SLOTS.length);
+    expect(finalSnap.slots).toHaveLength(0);
     expect((await getNutritionGoals(reopened)).proteinGrams).toBe(180);
   });
 });

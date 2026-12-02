@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { STANDARD_MEAL_SLOTS } from '../constants/nutrition.constants.ts';
 import { WTRACK_DB_NAME } from '../constants/split.constants.ts';
 import { toLocalDateKey } from '../utils/date.ts';
+import { generateId } from '../utils/id.ts';
 import type {
   AppleIntegrationSettings,
   BodyStatCheckIn,
@@ -85,10 +85,7 @@ export class WTrackDatabase extends Dexie {
         const mealPlansTable = tx.table<MealPlan>('mealPlans');
         await mealPlansTable.toCollection().modify((plan) => {
           if (!Array.isArray(plan.slots)) {
-            plan.slots = STANDARD_MEAL_SLOTS.map(({ slotType }) => ({
-              slotType,
-              items: [],
-            }));
+            plan.slots = [];
           }
         });
       });
@@ -125,6 +122,75 @@ export class WTrackDatabase extends Dexie {
       bodyStatsGoals: 'id',
       appleIntegration: 'id',
     });
+
+    this.version(6)
+      .stores({
+        exercises: 'id, name, createdAt, updatedAt',
+        splitDays: 'id, dayIndex, type, mealPlanId',
+        splitConfig: 'id',
+        mealPlans: 'id, name',
+        workoutSessions: 'id, &date, splitDayId, isRestOverride',
+        exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+        workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+        foods: 'id, name, createdAt, updatedAt',
+        nutritionGoals: 'id',
+        dailyMealLogs: 'id, &date, mealPlanId',
+        dailyMealSlots: 'id, dailyMealLogId, planSlotId, orderIndex, [dailyMealLogId+orderIndex]',
+        bodyStats: 'id, date, createdAt',
+        userProfile: 'id',
+        bodyStatsGoals: 'id',
+        appleIntegration: 'id',
+      })
+      .upgrade(async (tx) => {
+        const formatLegacySlotTitle = (slotType: string): string =>
+          slotType
+            .replace(/([a-z])(\d)/gi, '$1 $2')
+            .split('-')
+            .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+            .join(' ');
+
+        const mealPlansTable = tx.table<MealPlan>('mealPlans');
+        await mealPlansTable.toCollection().modify((plan) => {
+          const rawSlots = Array.isArray(plan.slots)
+            ? (plan.slots as unknown as Array<Record<string, unknown>>)
+            : [];
+          const migrated: MealPlan['slots'] = [];
+          rawSlots.forEach((raw) => {
+            const items = Array.isArray(raw.items) ? (raw.items as MealPlan['slots'][number]['items']) : [];
+            if (typeof raw.id === 'string' && typeof raw.title === 'string') {
+              migrated.push({
+                id: raw.id,
+                title: raw.title,
+                time: typeof raw.time === 'string' ? raw.time : '',
+                order: migrated.length,
+                items,
+              });
+            } else if (items.length > 0) {
+              const legacyType = typeof raw.slotType === 'string' ? raw.slotType : 'meal';
+              migrated.push({
+                id: generateId(),
+                title: formatLegacySlotTitle(legacyType) || `Meal ${migrated.length + 1}`,
+                time: '',
+                order: migrated.length,
+                items,
+              });
+            }
+          });
+          plan.slots = migrated;
+        });
+
+        const dailySlotsTable = tx.table<DailyMealSlot>('dailyMealSlots');
+        await dailySlotsTable.toCollection().modify((slot) => {
+          const mutable = slot as unknown as Record<string, unknown>;
+          if (typeof mutable.planSlotId !== 'string') {
+            mutable.planSlotId = null;
+          }
+          if (typeof mutable.time !== 'string') {
+            mutable.time = '';
+          }
+          delete mutable.slotType;
+        });
+      });
   }
 }
 

@@ -2,7 +2,6 @@ import {
   MAX_EXTRA_MEAL_TITLE_LENGTH,
   MAX_SERVINGS,
   MIN_SERVINGS,
-  STANDARD_MEAL_SLOTS,
 } from '../../constants/nutrition.constants.ts';
 import { ACTIVE_SPLIT_CONFIG_ID } from '../../constants/split.constants.ts';
 import {
@@ -19,6 +18,7 @@ import type {
   FoodItem,
   LoggedFoodItem,
   MealPlan,
+  MealPlanSlot,
   NutritionGoals,
 } from '../types.ts';
 import { createDefaultNutritionGoals } from './nutritionGoals.repository.ts';
@@ -40,9 +40,16 @@ function validateServings(servings: number): number {
   return Math.round(servings * 100) / 100;
 }
 
-function buildPlanLoggedItems(plan: MealPlan, slotType: string): LoggedFoodItem[] {
-  const slot = (plan.slots ?? []).find((s) => s.slotType === slotType);
-  if (!slot) return [];
+function validateOptionalMealTime(time?: string): string {
+  const trimmed = (time ?? '').trim();
+  if (!trimmed) return '';
+  if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(trimmed)) {
+    throw new Error('Meal time must be in HH:mm format.');
+  }
+  return trimmed;
+}
+
+function buildPlanLoggedItems(slot: MealPlanSlot): LoggedFoodItem[] {
   return slot.items
     .slice()
     .sort((a, b) => a.order - b.order)
@@ -63,10 +70,14 @@ function buildPlanLoggedItems(plan: MealPlan, slotType: string): LoggedFoodItem[
     });
 }
 
+function getSortedPlanSlots(plan: MealPlan | null): MealPlanSlot[] {
+  if (!plan) return [];
+  return (plan.slots ?? []).slice().sort((a, b) => a.order - b.order);
+}
+
 /**
- * Resolves today's daily meal log (auto-attaching today's scheduled split day's meal plan
- * when no manual override is set), creates the 4 standard slots (`Breakfast`, `Lunch`,
- * `Dinner`, `Snacks`) on first open without ever duplicating logs/slots, and returns the full snapshot.
+ * Resolves today's daily meal log (auto-attaching today's scheduled split day's meal plan),
+ * creating dynamic slots strictly from the attached plan's user-defined meals without duplicating logs/slots.
  */
 export async function resolveAndSyncTodayMealLog(
   dateKey: string = toLocalDateKey(new Date()),
@@ -104,7 +115,6 @@ export async function resolveAndSyncTodayMealLog(
       );
       const goals = storedGoals ?? createDefaultNutritionGoals();
 
-      // Resolve today's scheduled split day to see if a meal plan is attached
       let scheduledMealPlanId: string | null = null;
       if (splitDays.length > 0) {
         const restOverrideDates = workoutSessions
@@ -136,26 +146,29 @@ export async function resolveAndSyncTodayMealLog(
         await database.dailyMealLogs.add(log);
 
         const activePlan = scheduledMealPlanId ? mealPlanMap.get(scheduledMealPlanId) ?? null : null;
-        const initialSlots: DailyMealSlot[] = STANDARD_MEAL_SLOTS.map((slotDef, index) => ({
-          id: generateId(),
-          dailyMealLogId: log!.id,
-          slotType: slotDef.slotType,
-          title: slotDef.title,
-          orderIndex: index,
-          isExtra: false,
-          isCompleted: false,
-          items: activePlan ? buildPlanLoggedItems(activePlan, slotDef.slotType) : [],
-          createdAt: now,
-          updatedAt: now,
-        }));
-        await database.dailyMealSlots.bulkAdd(initialSlots);
+        const planSlots = getSortedPlanSlots(activePlan);
+        if (planSlots.length > 0) {
+          const initialSlots: DailyMealSlot[] = planSlots.map((planSlot, index) => ({
+            id: generateId(),
+            dailyMealLogId: log!.id,
+            planSlotId: planSlot.id,
+            title: planSlot.title,
+            time: planSlot.time ?? '',
+            orderIndex: index,
+            isExtra: false,
+            isCompleted: false,
+            items: buildPlanLoggedItems(planSlot),
+            createdAt: now,
+            updatedAt: now,
+          }));
+          await database.dailyMealSlots.bulkAdd(initialSlots);
+        }
       } else if (!log.isManualPlanOverride) {
         const scheduledPlan = scheduledMealPlanId
           ? mealPlanMap.get(scheduledMealPlanId) ?? null
           : null;
         const planChanged = log.mealPlanId !== scheduledMealPlanId;
-        const planUpdated =
-          scheduledPlan !== null && scheduledPlan.updatedAt > log.updatedAt;
+        const planUpdated = scheduledPlan !== null && scheduledPlan.updatedAt > log.updatedAt;
 
         if (planChanged || planUpdated) {
           const existingSlots = await database.dailyMealSlots
@@ -170,24 +183,94 @@ export async function resolveAndSyncTodayMealLog(
           };
           await database.dailyMealLogs.put(log);
 
-          const updatedSlots = existingSlots.map((slot) => {
-            if (slot.isExtra || slot.isCompleted) {
-              return slot;
+          const targetPlanSlots = getSortedPlanSlots(scheduledPlan);
+          const targetPlanSlotIds = new Set(targetPlanSlots.map((s) => s.id));
+          const existingByPlanSlotId = new Map(
+            existingSlots
+              .filter((s) => !s.isExtra && s.planSlotId)
+              .map((s) => [s.planSlotId!, s]),
+          );
+
+          const toPut: DailyMealSlot[] = [];
+          const toDelete: string[] = [];
+
+          // Remove stale plan slots that are no longer in the scheduled plan (unless completed or holding manual items)
+          for (const existing of existingSlots) {
+            if (existing.isExtra) continue;
+            if (!existing.planSlotId || !targetPlanSlotIds.has(existing.planSlotId)) {
+              const manualItems = existing.items.filter((item) => !item.fromPlan);
+              if (existing.isCompleted || manualItems.length > 0) {
+                toPut.push({
+                  ...existing,
+                  planSlotId: null,
+                  items: existing.isCompleted ? existing.items : manualItems,
+                  updatedAt: now,
+                });
+              } else {
+                toDelete.push(existing.id);
+              }
             }
-            if (!planChanged && scheduledPlan && slot.updatedAt >= scheduledPlan.updatedAt) {
-              return slot;
+          }
+
+          // Upsert current scheduled plan slots in order
+          targetPlanSlots.forEach((planSlot, index) => {
+            const existing = existingByPlanSlotId.get(planSlot.id);
+            if (!existing) {
+              toPut.push({
+                id: generateId(),
+                dailyMealLogId: log!.id,
+                planSlotId: planSlot.id,
+                title: planSlot.title,
+                time: planSlot.time ?? '',
+                orderIndex: index,
+                isExtra: false,
+                isCompleted: false,
+                items: buildPlanLoggedItems(planSlot),
+                createdAt: now,
+                updatedAt: now,
+              });
+            } else if (existing.isCompleted) {
+              toPut.push({
+                ...existing,
+                orderIndex: index,
+              });
+            } else if (!planChanged && scheduledPlan && existing.updatedAt >= scheduledPlan.updatedAt) {
+              toPut.push({
+                ...existing,
+                title: planSlot.title,
+                time: planSlot.time ?? '',
+                orderIndex: index,
+              });
+            } else {
+              const manualItems = existing.items.filter((item) => !item.fromPlan);
+              toPut.push({
+                ...existing,
+                title: planSlot.title,
+                time: planSlot.time ?? '',
+                orderIndex: index,
+                items: [...buildPlanLoggedItems(planSlot), ...manualItems],
+                updatedAt: now,
+              });
             }
-            const manualItems = slot.items.filter((item) => !item.fromPlan);
-            const planItems = scheduledPlan
-              ? buildPlanLoggedItems(scheduledPlan, slot.slotType)
-              : [];
-            return {
-              ...slot,
-              items: [...planItems, ...manualItems],
-              updatedAt: now,
-            };
           });
-          await database.dailyMealSlots.bulkPut(updatedSlots);
+
+          // Ensure extra slots remain ordered cleanly after planned slots
+          const extraSlots = existingSlots
+            .filter((s) => s.isExtra)
+            .sort((a, b) => a.orderIndex - b.orderIndex);
+          extraSlots.forEach((extra, idx) => {
+            toPut.push({
+              ...extra,
+              orderIndex: targetPlanSlots.length + idx,
+            });
+          });
+
+          if (toDelete.length > 0) {
+            await database.dailyMealSlots.bulkDelete(toDelete);
+          }
+          if (toPut.length > 0) {
+            await database.dailyMealSlots.bulkPut(toPut);
+          }
         }
       }
 
@@ -291,6 +374,7 @@ export async function toggleDailySlotCompletion(
 export async function addExtraMealSlot(
   dailyMealLogId: string,
   title: string,
+  time: string = '',
   database: WTrackDatabase = db,
 ): Promise<DailyMealSlot> {
   const trimmed = title.trim();
@@ -300,6 +384,7 @@ export async function addExtraMealSlot(
   if (trimmed.length > MAX_EXTRA_MEAL_TITLE_LENGTH) {
     throw new Error(`Meal title must be at most ${MAX_EXTRA_MEAL_TITLE_LENGTH} characters.`);
   }
+  const validTime = validateOptionalMealTime(time);
 
   return database.transaction('rw', database.dailyMealLogs, database.dailyMealSlots, async () => {
     const log = await database.dailyMealLogs.get(dailyMealLogId);
@@ -315,8 +400,9 @@ export async function addExtraMealSlot(
     const extraSlot: DailyMealSlot = {
       id: generateId(),
       dailyMealLogId,
-      slotType: 'extra',
+      planSlotId: null,
       title: trimmed,
+      time: validTime,
       orderIndex: maxOrder + 1,
       isExtra: true,
       isCompleted: false,
@@ -337,7 +423,7 @@ export async function deleteExtraMealSlot(
     const slot = await database.dailyMealSlots.get(slotId);
     if (!slot) return;
     if (!slot.isExtra) {
-      throw new Error('Standard meal slots cannot be deleted.');
+      throw new Error('Planned meal slots cannot be deleted from Today.');
     }
     await database.dailyMealSlots.delete(slotId);
   });

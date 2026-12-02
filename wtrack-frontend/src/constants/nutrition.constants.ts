@@ -23,14 +23,5 @@ export const SERVINGS_STEP = 0.25;
 export const MAX_FOOD_NAME_LENGTH = 80;
 export const MAX_SERVING_SIZE_LENGTH = 40;
 export const MAX_MEAL_PLAN_NAME_LENGTH = 80;
+export const MAX_MEAL_SLOT_TITLE_LENGTH = 60;
 export const MAX_EXTRA_MEAL_TITLE_LENGTH = 60;
-
-export const STANDARD_MEAL_SLOTS = [
-  { slotType: 'breakfast', title: 'Breakfast' },
-  { slotType: 'lunch', title: 'Lunch' },
-  { slotType: 'pre-workout', title: 'Pre Workout' },
-  { slotType: 'post-workout', title: 'Post Workout' },
-  { slotType: 'snacks1', title: 'Snacks 1' },
-  { slotType: 'snacks2', title: 'Snacks 2' },
-  { slotType: 'before-bed', title: 'Before Bed' },
-] as const;

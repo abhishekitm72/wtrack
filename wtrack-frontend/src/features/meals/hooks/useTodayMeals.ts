@@ -22,7 +22,7 @@ export interface UseTodayMealsResult {
   addFoodToSlot: (slotId: string, foodId: string, servings: number) => Promise<void>;
   removeFoodFromSlot: (slotId: string, itemId: string) => Promise<void>;
   setSlotCompleted: (slotId: string, isCompleted: boolean) => Promise<void>;
-  addExtraMeal: (title: string) => Promise<void>;
+  addExtraMeal: (title: string, time?: string) => Promise<void>;
   deleteExtraMeal: (slotId: string) => Promise<void>;
   quickCreateFood: (input: CreateFoodInput) => Promise<FoodItem>;
 }
@@ -92,9 +92,9 @@ export function useTodayMeals(
   );
 
   const addExtraMeal = useCallback(
-    async (title: string) => {
+    async (title: string, time: string = '') => {
       if (!snapshot?.log) return;
-      await addExtraMealSlot(snapshot.log.id, title, database);
+      await addExtraMealSlot(snapshot.log.id, title, time, database);
       await loadSnapshot(false);
     },
     [snapshot, database, loadSnapshot],

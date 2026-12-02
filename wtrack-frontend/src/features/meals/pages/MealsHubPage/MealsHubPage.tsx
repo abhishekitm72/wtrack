@@ -3,34 +3,38 @@ import AddIcon from '@mui/icons-material/Add';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined';
-import NightsStayOutlinedIcon from '@mui/icons-material/NightsStayOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
-import WbTwilightIcon from '@mui/icons-material/WbTwilight';
-import { Alert, Button, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  IconButton,
+  TextField,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
 import {
   AppButton,
   AppCard,
   AppDialog,
   AppEmptyState,
-  AppPageHeader,
   AppTextField,
   ConfirmDialog,
   MacroSummary,
 } from '../../../../components/index.ts';
 import {
   MAX_MEAL_PLAN_NAME_LENGTH,
-  STANDARD_MEAL_SLOTS,
+  MAX_MEAL_SLOT_TITLE_LENGTH,
 } from '../../../../constants/nutrition.constants.ts';
-import type { MealPlan, StandardMealSlotType } from '../../../../database/index.ts';
-import { FoodPickerDialog } from '../../components/FoodPickerDialog/FoodPickerDialog.tsx';
+import type { MealPlan, MealPlanSlot } from '../../../../database/index.ts';
+import { moveItem } from '../../../split/services/split.service.ts';
+import { PlanMealCard } from '../../components/PlanMealCard/PlanMealCard.tsx';
+import { PlanMealEditor } from '../../components/PlanMealEditor/PlanMealEditor.tsx';
 import { useMealPlans } from '../../hooks/useMealPlans.ts';
-import {
-  computeMealPlanSummary,
-  scalePlanItemMacros,
-} from '../../services/nutrition.service.ts';
+import { computeMealPlanSummary, formatMealTime } from '../../services/nutrition.service.ts';
 import { FoodLibraryPage } from '../FoodLibraryPage/FoodLibraryPage.tsx';
 import {
   formatAttachedSplitDaysLabel,
@@ -39,26 +43,10 @@ import {
 } from './MealsHubPage.ts';
 import './MealsHubPage.css';
 
-function renderPlanSlotIcon(slotType: StandardMealSlotType) {
-  switch (slotType) {
-    case 'breakfast':
-      return <WbTwilightIcon fontSize="small" />;
-    case 'lunch':
-      return <WbSunnyOutlinedIcon fontSize="small" />;
-    case 'pre-workout':
-    case 'post-workout':
-      return <FitnessCenterIcon fontSize="small" />;
-    case 'snacks1':
-    case 'snacks2':
-      return <LocalCafeOutlinedIcon fontSize="small" />;
-    case 'before-bed':
-      return <NightsStayOutlinedIcon fontSize="small" />;
-    default:
-      return <RestaurantIcon fontSize="small" />;
-  }
-}
-
 export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPageProps) {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+
   const [subView, setSubView] = useState<MealsSubView>(initialView);
   const {
     mealPlans,
@@ -70,28 +58,44 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
     createPlan,
     renamePlan,
     deletePlan,
+    addMealSlot,
+    updateMealSlot,
+    reorderMealSlots,
+    deleteMealSlot,
     addFoodToSlot,
     removeFoodFromSlot,
     quickCreateFood,
   } = useMealPlans(database);
 
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
 
-  const [createOpen, setCreateOpen] = useState(false);
+  // Create Meal Plan dialog
+  const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [newPlanName, setNewPlanName] = useState('');
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [createPlanError, setCreatePlanError] = useState<string | null>(null);
+  const [creatingPlan, setCreatingPlan] = useState(false);
 
-  const [renameOpen, setRenameOpen] = useState(false);
+  // Rename Meal Plan dialog
+  const [renamePlanOpen, setRenamePlanOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
 
-  const [pickerSlot, setPickerSlot] = useState<StandardMealSlotType | null>(null);
-  const [addingFood, setAddingFood] = useState(false);
+  // Add Dynamic Meal dialog (name + time)
+  const [addMealOpen, setAddMealOpen] = useState(false);
+  const [newMealTitle, setNewMealTitle] = useState('');
+  const [newMealTime, setNewMealTime] = useState('');
+  const [addMealError, setAddMealError] = useState<string | null>(null);
+  const [creatingMeal, setCreatingMeal] = useState(false);
 
-  const [deleteTarget, setDeleteTarget] = useState<MealPlan | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  // Delete confirmations
+  const [deletePlanTarget, setDeletePlanTarget] = useState<MealPlan | null>(null);
+  const [deletingPlan, setDeletingPlan] = useState(false);
+  const [deleteSlotTarget, setDeleteSlotTarget] = useState<MealPlanSlot | null>(null);
+  const [deletingSlot, setDeletingSlot] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (mealPlans.length === 0) {
@@ -109,6 +113,25 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
     [mealPlans, selectedPlanId],
   );
 
+  const activeSlots = useMemo(() => activePlan?.slots ?? [], [activePlan]);
+
+  useEffect(() => {
+    if (activeSlots.length === 0) {
+      setSelectedSlotId(null);
+      setMobileEditorOpen(false);
+      return;
+    }
+    const stillExists = activeSlots.some((slot) => slot.id === selectedSlotId);
+    if (!stillExists) {
+      setSelectedSlotId(activeSlots[0].id);
+    }
+  }, [activeSlots, selectedSlotId]);
+
+  const selectedSlot = useMemo(
+    () => activeSlots.find((slot) => slot.id === selectedSlotId) ?? null,
+    [activeSlots, selectedSlotId],
+  );
+
   const activePlanSummary = useMemo(
     () => (activePlan ? computeMealPlanSummary(activePlan) : null),
     [activePlan],
@@ -119,40 +142,40 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
     [activePlan, splitDays],
   );
 
-  const handleOpenCreate = () => {
+  const handleOpenCreatePlan = () => {
     setNewPlanName('');
-    setCreateError(null);
-    setCreateOpen(true);
+    setCreatePlanError(null);
+    setCreatePlanOpen(true);
   };
 
-  const handleCreateSubmit = async (event?: FormEvent) => {
+  const handleCreatePlanSubmit = async (event?: FormEvent) => {
     event?.preventDefault();
     const trimmed = newPlanName.trim();
     if (!trimmed) {
-      setCreateError('Meal plan name is required.');
+      setCreatePlanError('Meal plan name is required.');
       return;
     }
-    setCreating(true);
-    setCreateError(null);
+    setCreatingPlan(true);
+    setCreatePlanError(null);
     try {
       const created = await createPlan(trimmed);
       setSelectedPlanId(created.id);
-      setCreateOpen(false);
+      setCreatePlanOpen(false);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Unable to create meal plan.');
+      setCreatePlanError(err instanceof Error ? err.message : 'Unable to create meal plan.');
     } finally {
-      setCreating(false);
+      setCreatingPlan(false);
     }
   };
 
-  const handleOpenRename = () => {
+  const handleOpenRenamePlan = () => {
     if (!activePlan) return;
     setRenameValue(activePlan.name);
     setRenameError(null);
-    setRenameOpen(true);
+    setRenamePlanOpen(true);
   };
 
-  const handleRenameSubmit = async (event?: FormEvent) => {
+  const handleRenamePlanSubmit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!activePlan) return;
     const trimmed = renameValue.trim();
@@ -164,7 +187,7 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
     setRenameError(null);
     try {
       await renamePlan(activePlan.id, trimmed);
-      setRenameOpen(false);
+      setRenamePlanOpen(false);
     } catch (err) {
       setRenameError(err instanceof Error ? err.message : 'Unable to rename meal plan.');
     } finally {
@@ -172,25 +195,81 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
     }
   };
 
-  const handleSelectFoodForSlot = async (foodId: string, servings: number) => {
-    if (!activePlan || !pickerSlot) return;
-    setAddingFood(true);
+  const handleOpenAddMeal = () => {
+    setNewMealTitle('');
+    setNewMealTime('');
+    setAddMealError(null);
+    setAddMealOpen(true);
+  };
+
+  const handleAddMealSubmit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!activePlan) return;
+    const trimmed = newMealTitle.trim();
+    if (!trimmed) {
+      setAddMealError('Meal name is required.');
+      return;
+    }
+    setCreatingMeal(true);
+    setAddMealError(null);
     try {
-      await addFoodToSlot(activePlan.id, pickerSlot, foodId, servings);
-      setPickerSlot(null);
+      const created = await addMealSlot(activePlan.id, {
+        title: trimmed,
+        time: newMealTime,
+      });
+      setSelectedSlotId(created.id);
+      setAddMealOpen(false);
+      if (!isDesktop) {
+        setMobileEditorOpen(true);
+      }
+    } catch (err) {
+      setAddMealError(err instanceof Error ? err.message : 'Unable to add meal.');
     } finally {
-      setAddingFood(false);
+      setCreatingMeal(false);
     }
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
+  const handleSelectSlot = (slotId: string) => {
+    setSelectedSlotId(slotId);
+    if (!isDesktop) {
+      setMobileEditorOpen(true);
+    }
+  };
+
+  const handleReorderSlot = async (fromIndex: number, toIndex: number) => {
+    if (!activePlan) return;
+    setActionError(null);
+    const ids = activeSlots.map((slot) => slot.id);
+    const reordered = moveItem(ids, fromIndex, toIndex);
     try {
-      await deletePlan(deleteTarget.id);
-      setDeleteTarget(null);
+      await reorderMealSlots(activePlan.id, reordered);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to reorder meals.');
+    }
+  };
+
+  const handleConfirmDeletePlan = async () => {
+    if (!deletePlanTarget) return;
+    setDeletingPlan(true);
+    try {
+      await deletePlan(deletePlanTarget.id);
+      setDeletePlanTarget(null);
     } finally {
-      setDeleting(false);
+      setDeletingPlan(false);
+    }
+  };
+
+  const handleConfirmDeleteSlot = async () => {
+    if (!activePlan || !deleteSlotTarget) return;
+    setDeletingSlot(true);
+    setActionError(null);
+    try {
+      await deleteMealSlot(activePlan.id, deleteSlotTarget.id);
+      setDeleteSlotTarget(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to delete meal.');
+    } finally {
+      setDeletingSlot(false);
     }
   };
 
@@ -199,8 +278,27 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
     void refresh();
   };
 
-  const pickerSlotTitle =
-    STANDARD_MEAL_SLOTS.find((s) => s.slotType === pickerSlot)?.title ?? 'Meal';
+  const displayedError = actionError ?? error;
+
+  const editorNode =
+    activePlan && selectedSlot ? (
+      <PlanMealEditor
+        slot={selectedSlot}
+        foods={foods}
+        onSaveSlot={async (slotId, patch) => {
+          await updateMealSlot(activePlan.id, slotId, patch);
+        }}
+        onAddFood={async (slotId, foodId, servings) => {
+          await addFoodToSlot(activePlan.id, slotId, foodId, servings);
+        }}
+        onRemoveFood={async (slotId, itemId) => {
+          await removeFoodFromSlot(activePlan.id, slotId, itemId);
+        }}
+        onQuickCreateFood={quickCreateFood}
+        onOpenFoodLibrary={() => setSubView('library')}
+        onClose={!isDesktop ? () => setMobileEditorOpen(false) : undefined}
+      />
+    ) : null;
 
   return (
     <div className="wtrack-meals-hub">
@@ -223,23 +321,31 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
           className="wtrack-meals-hub__content page-container page-container--wide"
           aria-label="Meals"
         >
-          <AppPageHeader
-            title="Meals"
-            subtitle={
-              mealPlans.length > 0
-                ? 'Select a meal plan and tap any meal slot to add foods from your Food Library.'
-                : 'Create reusable meal plans and attach them to split days.'
-            }
-            actions={
-              <AppButton
-                label="New Meal Plan"
-                startIcon={<AddIcon />}
-                onClick={handleOpenCreate}
-              />
-            }
-          />
+          <header className="wtrack-meals-hub__header">
+            <div className="wtrack-meals-hub__title-row">
+              <Typography variant="h2" component="h1">
+                Meals
+              </Typography>
 
-          {error ? <Alert severity="error">{error}</Alert> : null}
+              <Button
+                variant="text"
+                size="small"
+                startIcon={<MenuBookOutlinedIcon fontSize="small" />}
+                onClick={() => setSubView('library')}
+                className="wtrack-meals-hub__library-btn"
+              >
+                Library
+              </Button>
+            </div>
+
+            <Typography variant="body2" className="wtrack-meals-hub__subtitle">
+              {activePlan && activePlanSummary
+                ? `${activeSlots.length} ${activeSlots.length === 1 ? 'meal' : 'meals'} · ${activePlanSummary.calories} kcal · P ${activePlanSummary.proteinGrams}g · C ${activePlanSummary.carbsGrams}g · F ${activePlanSummary.fatGrams}g`
+                : 'Create a meal plan and build custom meals with times and foods.'}
+            </Typography>
+          </header>
+
+          {displayedError ? <Alert severity="error">{displayedError}</Alert> : null}
 
           {loading ? (
             <div className="wtrack-meals-hub__loading" role="status" aria-label="Loading meal plans">
@@ -249,10 +355,10 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
             <AppEmptyState
               icon={<RestaurantIcon />}
               title="No meal plans yet"
-              description="Create reusable meal plans (like Training Day or Rest Day), add foods to your daily meal slots, and attach them to split days."
+              description="Create a meal plan (like Training Day or Rest Day), add your own meals with custom names and times, and attach it to split days."
               primaryAction={{
                 label: 'Create Meal Plan',
-                onClick: handleOpenCreate,
+                onClick: handleOpenCreatePlan,
                 startIcon: <AddIcon />,
               }}
             />
@@ -283,6 +389,15 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
                     </button>
                   );
                 })}
+
+                <button
+                  type="button"
+                  className="wtrack-meals-hub__plan-pill wtrack-meals-hub__plan-pill--new"
+                  onClick={handleOpenCreatePlan}
+                >
+                  <AddIcon fontSize="small" />
+                  <span>New Plan</span>
+                </button>
               </div>
 
               <AppCard>
@@ -304,7 +419,7 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
                         <IconButton
                           aria-label={`Rename ${activePlan.name}`}
                           size="small"
-                          onClick={handleOpenRename}
+                          onClick={handleOpenRenamePlan}
                         >
                           <EditOutlinedIcon fontSize="small" />
                         </IconButton>
@@ -314,7 +429,7 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
                           aria-label={`Delete ${activePlan.name}`}
                           size="small"
                           color="error"
-                          onClick={() => setDeleteTarget(activePlan)}
+                          onClick={() => setDeletePlanTarget(activePlan)}
                         >
                           <DeleteOutlineIcon fontSize="small" />
                         </IconButton>
@@ -331,156 +446,176 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
                 </div>
               </AppCard>
 
-              <div className="wtrack-meals-hub__slots-grid" aria-label="Meal plan slots">
-                {STANDARD_MEAL_SLOTS.map(({ slotType, title }) => {
-                  const slot = (activePlan.slots ?? []).find((s) => s.slotType === slotType);
-                  const items = slot?.items ?? [];
+              {activeSlots.length === 0 ? (
+                <AppEmptyState
+                  icon={<RestaurantIcon />}
+                  title="No meals added to this plan yet"
+                  description="Add your own meals with custom names and meal times, then pick foods from your Food Library."
+                  primaryAction={{
+                    label: 'Add First Meal',
+                    onClick: handleOpenAddMeal,
+                    startIcon: <AddIcon />,
+                  }}
+                />
+              ) : (
+                <div className="wtrack-meals-hub__layout">
+                  <div className="wtrack-meals-hub__meals-list" aria-label="Meal plan meals">
+                    {activeSlots.map((slot, index) => (
+                      <PlanMealCard
+                        key={slot.id}
+                        slot={slot}
+                        index={index}
+                        totalMeals={activeSlots.length}
+                        selected={slot.id === selectedSlotId}
+                        onSelect={handleSelectSlot}
+                        onMoveUp={(idx) => void handleReorderSlot(idx, idx - 1)}
+                        onMoveDown={(idx) => void handleReorderSlot(idx, idx + 1)}
+                        onDelete={(target) => setDeleteSlotTarget(target)}
+                      />
+                    ))}
+                  </div>
 
-                  return (
-                    <AppCard key={slotType}>
-                      <div className="wtrack-meals-hub__slot-card">
-                        <div className="wtrack-meals-hub__slot-header">
-                          <button
-                            type="button"
-                            className="wtrack-meals-hub__slot-title-btn"
-                            onClick={() => setPickerSlot(slotType)}
-                            aria-label={`Add food to ${title}`}
-                          >
-                            <span className="wtrack-meals-hub__slot-icon" aria-hidden="true">
-                              {renderPlanSlotIcon(slotType)}
-                            </span>
-                            <Typography variant="h4" component="h3">
-                              {title}
-                            </Typography>
-                          </button>
+                  {isDesktop && editorNode ? (
+                    <div className="wtrack-meals-hub__editor-panel">
+                      <AppCard>{editorNode}</AppCard>
+                    </div>
+                  ) : null}
+                </div>
+              )}
 
-                          <Button
-                            size="small"
-                            startIcon={<AddIcon fontSize="small" />}
-                            onClick={() => setPickerSlot(slotType)}
-                            className="wtrack-meals-hub__slot-add-btn"
-                          >
-                            Add Food
-                          </Button>
-                        </div>
-
-                        {items.length === 0 ? (
-                          <Typography
-                            variant="body2"
-                            className="wtrack-meals-hub__slot-empty"
-                            onClick={() => setPickerSlot(slotType)}
-                          >
-                            No foods added yet — tap to add
-                          </Typography>
-                        ) : (
-                          <div className="wtrack-meals-hub__slot-items">
-                            {items.map((item) => {
-                              const scaled = scalePlanItemMacros(item);
-                              return (
-                                <div key={item.id} className="wtrack-meals-hub__slot-item">
-                                  <div className="wtrack-meals-hub__slot-item-info">
-                                    <Typography variant="body2" fontWeight={600}>
-                                      {item.foodName}
-                                    </Typography>
-                                    <Typography
-                                      variant="caption"
-                                      className="wtrack-meals-hub__slot-item-sub"
-                                    >
-                                      {item.servings} × {item.servingSize} · {scaled.calories} kcal
-                                      · P {scaled.proteinGrams}g · C {scaled.carbsGrams}g · F{' '}
-                                      {scaled.fatGrams}g
-                                    </Typography>
-                                  </div>
-
-                                  <Tooltip title={`Remove ${item.foodName}`}>
-                                    <IconButton
-                                      aria-label={`Remove ${item.foodName} from ${title}`}
-                                      size="small"
-                                      color="error"
-                                      onClick={() =>
-                                        void removeFoodFromSlot(activePlan.id, slotType, item.id)
-                                      }
-                                    >
-                                      <DeleteOutlineIcon fontSize="small" />
-                                    </IconButton>
-                                  </Tooltip>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    </AppCard>
-                  );
-                })}
-              </div>
+              <Tooltip title="Add Meal">
+                <button
+                  type="button"
+                  aria-label="Add Meal"
+                  className="wtrack-meals-hub__fab"
+                  onClick={handleOpenAddMeal}
+                >
+                  <AddIcon />
+                </button>
+              </Tooltip>
             </>
           )}
 
-          <FoodPickerDialog
-            open={Boolean(pickerSlot)}
-            title={`Add Food to ${pickerSlotTitle}`}
-            foods={foods}
-            submitting={addingFood}
-            onSelectFood={handleSelectFoodForSlot}
-            onCreateFood={quickCreateFood}
-            onOpenLibrary={() => {
-              setPickerSlot(null);
-              setSubView('library');
-            }}
-            onClose={() => setPickerSlot(null)}
-          />
+          {!isDesktop && selectedSlot && editorNode ? (
+            <AppDialog
+              open={mobileEditorOpen}
+              title={selectedSlot.title}
+              subtitle={formatMealTime(selectedSlot.time) || undefined}
+              maxWidth="sm"
+              onClose={() => setMobileEditorOpen(false)}
+            >
+              {editorNode}
+            </AppDialog>
+          ) : null}
 
           <AppDialog
-            open={createOpen}
-            title="New Meal Plan"
+            open={addMealOpen}
+            title="Add Meal"
             maxWidth="xs"
             fullScreenOnMobile={false}
-            disableClose={creating}
-            onClose={() => setCreateOpen(false)}
+            disableClose={creatingMeal}
+            onClose={() => setAddMealOpen(false)}
             actions={
               <>
                 <AppButton
                   label="Cancel"
                   variant="outlined"
                   color="inherit"
-                  disabled={creating}
-                  onClick={() => setCreateOpen(false)}
+                  disabled={creatingMeal}
+                  onClick={() => setAddMealOpen(false)}
                 />
                 <AppButton
-                  label="Create Plan"
-                  loading={creating}
-                  onClick={() => void handleCreateSubmit()}
+                  label="Create Meal"
+                  loading={creatingMeal}
+                  onClick={() => void handleAddMealSubmit()}
                 />
               </>
             }
           >
-            <form onSubmit={(event) => void handleCreateSubmit(event)} noValidate>
+            <form
+              className="wtrack-meals-hub__dialog-form"
+              onSubmit={(event) => void handleAddMealSubmit(event)}
+              noValidate
+            >
+              <AppTextField
+                id="new-meal-title"
+                label="Meal Name"
+                value={newMealTitle}
+                onChange={(next) => {
+                  setNewMealTitle(next);
+                  if (addMealError) setAddMealError(null);
+                }}
+                placeholder="e.g., Breakfast, Pre-Workout, Dinner"
+                required
+                autoFocus
+                maxLength={MAX_MEAL_SLOT_TITLE_LENGTH}
+                error={addMealError}
+                disabled={creatingMeal}
+              />
+
+              <TextField
+                id="new-meal-time"
+                label="Meal Time (optional)"
+                type="time"
+                value={newMealTime}
+                onChange={(event) => setNewMealTime(event.target.value)}
+                fullWidth
+                disabled={creatingMeal}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+            </form>
+          </AppDialog>
+
+          <AppDialog
+            open={createPlanOpen}
+            title="New Meal Plan"
+            maxWidth="xs"
+            fullScreenOnMobile={false}
+            disableClose={creatingPlan}
+            onClose={() => setCreatePlanOpen(false)}
+            actions={
+              <>
+                <AppButton
+                  label="Cancel"
+                  variant="outlined"
+                  color="inherit"
+                  disabled={creatingPlan}
+                  onClick={() => setCreatePlanOpen(false)}
+                />
+                <AppButton
+                  label="Create Plan"
+                  loading={creatingPlan}
+                  onClick={() => void handleCreatePlanSubmit()}
+                />
+              </>
+            }
+          >
+            <form onSubmit={(event) => void handleCreatePlanSubmit(event)} noValidate>
               <AppTextField
                 id="new-meal-plan-name"
                 label="Meal Plan Name"
                 value={newPlanName}
                 onChange={(next) => {
                   setNewPlanName(next);
-                  if (createError) setCreateError(null);
+                  if (createPlanError) setCreatePlanError(null);
                 }}
                 placeholder="e.g., Working day Meal"
                 required
                 autoFocus
                 maxLength={MAX_MEAL_PLAN_NAME_LENGTH}
-                error={createError}
-                disabled={creating}
+                error={createPlanError}
+                disabled={creatingPlan}
               />
             </form>
           </AppDialog>
 
           <AppDialog
-            open={renameOpen}
+            open={renamePlanOpen}
             title="Rename Meal Plan"
             maxWidth="xs"
             fullScreenOnMobile={false}
             disableClose={renaming}
-            onClose={() => setRenameOpen(false)}
+            onClose={() => setRenamePlanOpen(false)}
             actions={
               <>
                 <AppButton
@@ -488,17 +623,17 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
                   variant="outlined"
                   color="inherit"
                   disabled={renaming}
-                  onClick={() => setRenameOpen(false)}
+                  onClick={() => setRenamePlanOpen(false)}
                 />
                 <AppButton
                   label="Save Name"
                   loading={renaming}
-                  onClick={() => void handleRenameSubmit()}
+                  onClick={() => void handleRenamePlanSubmit()}
                 />
               </>
             }
           >
-            <form onSubmit={(event) => void handleRenameSubmit(event)} noValidate>
+            <form onSubmit={(event) => void handleRenamePlanSubmit(event)} noValidate>
               <AppTextField
                 id="rename-meal-plan-name"
                 label="Meal Plan Name"
@@ -517,18 +652,33 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
           </AppDialog>
 
           <ConfirmDialog
-            open={Boolean(deleteTarget)}
+            open={Boolean(deletePlanTarget)}
             title="Delete Meal Plan"
             message={
-              deleteTarget
-                ? `Delete "${deleteTarget.name}"? Any split days linked to it will be unlinked.`
+              deletePlanTarget
+                ? `Delete "${deletePlanTarget.name}"? Any split days linked to it will be unlinked.`
                 : ''
             }
             confirmLabel="Delete"
             tone="danger"
-            loading={deleting}
-            onConfirm={() => void handleConfirmDelete()}
-            onCancel={() => setDeleteTarget(null)}
+            loading={deletingPlan}
+            onConfirm={() => void handleConfirmDeletePlan()}
+            onCancel={() => setDeletePlanTarget(null)}
+          />
+
+          <ConfirmDialog
+            open={Boolean(deleteSlotTarget)}
+            title="Delete Meal"
+            message={
+              deleteSlotTarget
+                ? `Delete "${deleteSlotTarget.title}" from this meal plan?`
+                : ''
+            }
+            confirmLabel="Delete Meal"
+            tone="danger"
+            loading={deletingSlot}
+            onConfirm={() => void handleConfirmDeleteSlot()}
+            onCancel={() => setDeleteSlotTarget(null)}
           />
         </section>
       )}

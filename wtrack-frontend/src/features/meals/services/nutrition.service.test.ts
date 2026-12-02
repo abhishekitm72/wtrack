@@ -4,14 +4,18 @@ import {
   calculateCaloriesFromMacros,
   computeDailyNutritionSummary,
   computeMealPlanSummary,
+  formatMealTime,
   scaleFoodMacros,
   validateFoodForm,
-  validateNutritionGoals,
 } from './nutrition.service.ts';
 
 describe('nutrition.service', () => {
-  it('calculates calories from macros using 4/4/9 formula and scales food servings accurately', () => {
+  it('calculates calories from macros using 4/4/9 formula, formats meal times, and scales servings accurately', () => {
     expect(calculateCaloriesFromMacros(30, 40, 10)).toBe(370);
+    expect(formatMealTime('08:00')).toBe('8:00 AM');
+    expect(formatMealTime('13:30')).toBe('1:30 PM');
+    expect(formatMealTime('00:15')).toBe('12:15 AM');
+    expect(formatMealTime('')).toBe('');
 
     const scaled = scaleFoodMacros(
       { calories: 165, proteinGrams: 31, carbsGrams: 0, fatGrams: 3.6 },
@@ -33,7 +37,10 @@ describe('nutrition.service', () => {
       updatedAt: '2026-06-01T00:00:00.000Z',
       slots: [
         {
-          slotType: 'breakfast',
+          id: 'ms1',
+          title: 'Breakfast',
+          time: '08:00',
+          order: 0,
           items: [
             {
               id: 'i1',
@@ -49,9 +56,7 @@ describe('nutrition.service', () => {
             },
           ],
         },
-        { slotType: 'lunch', items: [] },
-        { slotType: 'pre-workout', items: [] },
-        { slotType: 'before-bed', items: [] },
+        { id: 'ms2', title: 'Lunch', time: '13:00', order: 1, items: [] },
       ],
     };
 
@@ -67,8 +72,9 @@ describe('nutrition.service', () => {
       {
         id: 's1',
         dailyMealLogId: 'l1',
-        slotType: 'breakfast',
+        planSlotId: 'ms1',
         title: 'Breakfast',
+        time: '08:00',
         orderIndex: 0,
         isExtra: false,
         isCompleted: true,
@@ -92,8 +98,9 @@ describe('nutrition.service', () => {
       {
         id: 's2',
         dailyMealLogId: 'l1',
-        slotType: 'lunch',
+        planSlotId: 'ms2',
         title: 'Lunch',
+        time: '13:00',
         orderIndex: 1,
         isExtra: false,
         isCompleted: false,
@@ -119,7 +126,7 @@ describe('nutrition.service', () => {
     expect(summary.totalSlots).toBe(2);
   });
 
-  it('validates food forms and nutrition goals', () => {
+  it('validates food forms accurately', () => {
     const badFood = validateFoodForm({
       name: '  ',
       servingSize: '',
@@ -132,15 +139,5 @@ describe('nutrition.service', () => {
     expect(badFood.servingSize).toBeDefined();
     expect(badFood.calories).toBeDefined();
     expect(badFood.proteinGrams).toBeDefined();
-
-    const badGoals = validateNutritionGoals({
-      calories: 20000,
-      proteinGrams: -5,
-      carbsGrams: 200,
-      fatGrams: 60,
-    });
-    expect(badGoals.calories).toBeDefined();
-    expect(badGoals.proteinGrams).toBeDefined();
-    expect(badGoals.carbsGrams).toBeUndefined();
   });
 });

@@ -7,6 +7,7 @@ import {
   Button,
   CircularProgress,
   LinearProgress,
+  TextField,
   Typography,
 } from '@mui/material';
 import {
@@ -49,6 +50,7 @@ export function TodayMealsSection({
 
   const [extraMealOpen, setExtraMealOpen] = useState(false);
   const [extraMealTitle, setExtraMealTitle] = useState('');
+  const [extraMealTime, setExtraMealTime] = useState('');
   const [extraMealError, setExtraMealError] = useState<string | null>(null);
   const [creatingExtra, setCreatingExtra] = useState(false);
 
@@ -76,6 +78,7 @@ export function TodayMealsSection({
 
   const openExtraMealDialog = () => {
     setExtraMealTitle('');
+    setExtraMealTime('');
     setExtraMealError(null);
     setExtraMealOpen(true);
   };
@@ -101,8 +104,9 @@ export function TodayMealsSection({
     setCreatingExtra(true);
     setExtraMealError(null);
     try {
-      await addExtraMeal(trimmed);
+      await addExtraMeal(trimmed, extraMealTime);
       setExtraMealTitle('');
+      setExtraMealTime('');
       setExtraMealOpen(false);
     } catch (err) {
       setExtraMealError(err instanceof Error ? err.message : 'Unable to add extra meal.');
@@ -272,7 +276,11 @@ export function TodayMealsSection({
           </>
         }
       >
-        <form onSubmit={(event) => void handleCreateExtraMeal(event)} noValidate>
+        <form
+          className="wtrack-today-meals__extra-form"
+          onSubmit={(event) => void handleCreateExtraMeal(event)}
+          noValidate
+        >
           <AppTextField
             id="extra-meal-title"
             label="Meal Name"
@@ -287,6 +295,17 @@ export function TodayMealsSection({
             maxLength={MAX_EXTRA_MEAL_TITLE_LENGTH}
             error={extraMealError}
             disabled={creatingExtra}
+          />
+
+          <TextField
+            id="extra-meal-time"
+            label="Meal Time (optional)"
+            type="time"
+            value={extraMealTime}
+            onChange={(event) => setExtraMealTime(event.target.value)}
+            fullWidth
+            disabled={creatingExtra}
+            slotProps={{ inputLabel: { shrink: true } }}
           />
         </form>
       </AppDialog>

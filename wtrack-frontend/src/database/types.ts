@@ -1,7 +1,4 @@
-import type {
-  ACTIVE_NUTRITION_GOALS_ID,
-  STANDARD_MEAL_SLOTS,
-} from '../constants/nutrition.constants.ts';
+import type { ACTIVE_NUTRITION_GOALS_ID } from '../constants/nutrition.constants.ts';
 import type {
   ACTIVE_APPLE_INTEGRATION_ID,
   ACTIVE_BODY_STATS_GOALS_ID,
@@ -57,9 +54,6 @@ export interface SplitConfig {
   updatedAt: string;
 }
 
-export type StandardMealSlotType = (typeof STANDARD_MEAL_SLOTS)[number]['slotType'];
-export type DailyMealSlotType = StandardMealSlotType | 'extra';
-
 export interface FoodItem {
   id: string;
   name: string;
@@ -104,8 +98,22 @@ export interface MealPlanFoodItem {
 }
 
 export interface MealPlanSlot {
-  slotType: StandardMealSlotType;
+  id: string;
+  title: string;
+  /** Optional 24-hour local meal time (`HH:mm`), or empty string when unset. */
+  time: string;
+  order: number;
   items: MealPlanFoodItem[];
+}
+
+export interface AddMealPlanSlotInput {
+  title: string;
+  time?: string;
+}
+
+export interface UpdateMealPlanSlotInput {
+  title?: string;
+  time?: string;
 }
 
 export interface MealPlan {
@@ -151,8 +159,10 @@ export interface DailyMealLog {
 export interface DailyMealSlot {
   id: string;
   dailyMealLogId: string;
-  slotType: DailyMealSlotType;
+  planSlotId: string | null;
   title: string;
+  /** Optional 24-hour local meal time (`HH:mm`), or empty string when unset. */
+  time: string;
   orderIndex: number;
   isExtra: boolean;
   isCompleted: boolean;

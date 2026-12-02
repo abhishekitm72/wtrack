@@ -4,6 +4,7 @@ import { DEFAULT_CALORIE_GOAL } from '../../../../constants/nutrition.constants.
 import { AppThemeProvider } from '../../../../context/ThemeContext/ThemeContext.tsx';
 import {
   addFoodToMealPlanSlot,
+  addMealSlotToPlan,
   configureSplitComposition,
   createFood,
   createMealPlanRecord,
@@ -31,7 +32,7 @@ describe('TodayMealsSection', () => {
     await testDb.delete();
   });
 
-  it('shows empty state with zero standard meal slots when nothing is planned for today, and allows adding an extra meal', async () => {
+  it('shows empty state with zero meal slots when nothing is planned for today, and allows adding a timed extra meal', async () => {
     await createFood(
       {
         name: 'Whey Shake',
@@ -52,13 +53,14 @@ describe('TodayMealsSection', () => {
 
     expect(await screen.findByText(/no meals planned for today/i)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Breakfast' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Lunch' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /select today meal plan/i })).not.toBeInTheDocument();
 
-    // Add Extra Meal directly from empty state
+    // Add Extra Meal with optional time directly from empty state
     fireEvent.click(screen.getByRole('button', { name: /add extra meal/i }));
     fireEvent.change(screen.getByLabelText(/meal name/i), {
       target: { value: 'Midnight Shake' },
+    });
+    fireEvent.change(screen.getByLabelText(/meal time/i), {
+      target: { value: '22:30' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add meal/i }));
 
@@ -66,6 +68,7 @@ describe('TodayMealsSection', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(await screen.findByRole('heading', { name: 'Midnight Shake' })).toBeInTheDocument();
+    expect(screen.getByText('10:30 PM')).toBeInTheDocument();
     expect(screen.getByText('0 of 1 done')).toBeInTheDocument();
 
     // Log food into the extra meal
@@ -79,7 +82,7 @@ describe('TodayMealsSection', () => {
     expect(await screen.findByText('Whey Shake')).toBeInTheDocument();
   });
 
-  it('reflects only planned meal slots from today split day meal plan, completes slot, and adds an extra meal', async () => {
+  it('reflects dynamic timed meals from today split day meal plan, completes slot, and adds an extra meal', async () => {
     const yogurt = await createFood(
       {
         name: 'Greek Yogurt',
@@ -93,7 +96,12 @@ describe('TodayMealsSection', () => {
     );
 
     const plan = await createMealPlanRecord('Training Day Plan', testDb);
-    await addFoodToMealPlanSlot(plan.id, 'breakfast', yogurt.id, 1, testDb);
+    const { slot } = await addMealSlotToPlan(
+      plan.id,
+      { title: 'Morning Fuel', time: '08:00' },
+      testDb,
+    );
+    await addFoodToMealPlanSlot(plan.id, slot.id, yogurt.id, 1, testDb);
 
     const split = await configureSplitComposition(4, 1, testDb);
     await setCycleStartDate('2026-06-15', testDb);
@@ -109,29 +117,26 @@ describe('TodayMealsSection', () => {
 
     expect(await screen.findByText('Training Day Plan')).toBeInTheDocument();
     expect(screen.getByText('0 of 1 done')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Breakfast' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Morning Fuel' })).toBeInTheDocument();
+    expect(screen.getByText('8:00 AM')).toBeInTheDocument();
     expect(screen.getByText('Greek Yogurt')).toBeInTheDocument();
     expect(screen.getByText(`${expectedPct}%`)).toBeInTheDocument();
 
-    // Unplanned slots must NOT be shown on Today
-    expect(screen.queryByRole('heading', { name: 'Lunch' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Before Bed' })).not.toBeInTheDocument();
-
-    // Complete Breakfast slot
-    fireEvent.click(screen.getByRole('button', { name: 'Mark Breakfast complete' }));
+    // Complete slot
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Morning Fuel complete' }));
     expect(await screen.findByText('1 of 1 done')).toBeInTheDocument();
 
     // Add Extra Meal
     fireEvent.click(screen.getByRole('button', { name: /add extra meal/i }));
     fireEvent.change(screen.getByLabelText(/meal name/i), {
-      target: { value: 'Midnight Shake' },
+      target: { value: 'Post-Gym Shake' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add meal/i }));
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(await screen.findByRole('heading', { name: 'Midnight Shake' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Post-Gym Shake' })).toBeInTheDocument();
     expect(screen.getByText('1 of 2 done')).toBeInTheDocument();
   });
 });

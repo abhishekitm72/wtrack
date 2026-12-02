@@ -46,8 +46,9 @@ describe('trends.service', () => {
             {
               id: 'slot-1',
               dailyMealLogId: 'log-1',
-              slotType: 'breakfast',
+              planSlotId: null,
               title: 'Breakfast',
+              time: '08:00',
               orderIndex: 0,
               isExtra: false,
               isCompleted: true,
@@ -83,8 +84,9 @@ describe('trends.service', () => {
             {
               id: 'slot-2',
               dailyMealLogId: 'log-2',
-              slotType: 'lunch',
+              planSlotId: null,
               title: 'Lunch',
+              time: '13:00',
               orderIndex: 1,
               isExtra: false,
               isCompleted: true,

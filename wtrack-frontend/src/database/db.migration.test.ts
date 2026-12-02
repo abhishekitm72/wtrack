@@ -1,6 +1,5 @@
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
-import { STANDARD_MEAL_SLOTS } from '../constants/nutrition.constants.ts';
 import { ACTIVE_SPLIT_CONFIG_ID } from '../constants/split.constants.ts';
 import { createWTrackDatabase, getAllExercises, getSplitState } from './index.ts';
 
@@ -133,10 +132,7 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
 
     const plan = await v3Db.mealPlans.get('mp-legacy');
     expect(plan?.name).toBe('Working day Meal');
-    expect(plan?.slots).toHaveLength(STANDARD_MEAL_SLOTS.length);
-    expect(plan?.slots.map((s) => s.slotType)).toEqual(
-      STANDARD_MEAL_SLOTS.map((s) => s.slotType),
-    );
+    expect(Array.isArray(plan?.slots)).toBe(true);
 
     v3Db.close();
   });
@@ -268,5 +264,69 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
     expect(loadedProfile?.age).toBe(30);
 
     v5Db.close();
+  });
+
+  it('upgrades a v5 database to v6 migrating legacy meal plan slots to dynamic user-named meals with time', async () => {
+    const dbName = `wtrack-v5-v6-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    createdDbNames.push(dbName);
+
+    const v5Db = new Dexie(dbName);
+    v5Db.version(5).stores({
+      exercises: 'id, name, createdAt, updatedAt',
+      splitDays: 'id, dayIndex, type, mealPlanId',
+      splitConfig: 'id',
+      mealPlans: 'id, name',
+      workoutSessions: 'id, &date, splitDayId, isRestOverride',
+      exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+      workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+      foods: 'id, name, createdAt, updatedAt',
+      nutritionGoals: 'id',
+      dailyMealLogs: 'id, &date, mealPlanId',
+      dailyMealSlots: 'id, dailyMealLogId, slotType, orderIndex, [dailyMealLogId+orderIndex]',
+      bodyStats: 'id, date, createdAt',
+      userProfile: 'id',
+      bodyStatsGoals: 'id',
+      appleIntegration: 'id',
+    });
+
+    await v5Db.open();
+    await v5Db.table('mealPlans').add({
+      id: 'mp-v5',
+      name: 'Legacy Plan',
+      slots: [
+        {
+          slotType: 'pre-workout',
+          items: [
+            {
+              id: 'item-1',
+              foodId: 'food-1',
+              foodName: 'Banana',
+              servingSize: '1 medium',
+              servings: 1,
+              caloriesPerServing: 105,
+              proteinPerServing: 1,
+              carbsPerServing: 27,
+              fatPerServing: 0,
+              order: 0,
+            },
+          ],
+        },
+        { slotType: 'lunch', items: [] },
+      ],
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    v5Db.close();
+
+    const v6Db = createWTrackDatabase(dbName);
+    await v6Db.open();
+
+    const migrated = await v6Db.mealPlans.get('mp-v5');
+    expect(migrated?.slots).toHaveLength(1);
+    expect(migrated?.slots[0].title).toBe('Pre Workout');
+    expect(migrated?.slots[0].time).toBe('');
+    expect(migrated?.slots[0].items[0].foodName).toBe('Banana');
+
+    v6Db.close();
   });
 });

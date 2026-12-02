@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   addFoodToMealPlanSlot,
+  addMealSlotToPlan,
   createFood,
   createMealPlanRecord,
   deleteMealPlanRecord,
+  deleteMealSlotFromPlan,
   getAllFoods,
   getAllMealPlans,
   getSplitState,
   removeFoodFromMealPlanSlot,
-  updateMealPlanItemServings,
+  reorderMealSlotsInPlan,
   updateMealPlanName,
+  updateMealSlotInPlan,
+  type AddMealPlanSlotInput,
   type CreateFoodInput,
   type FoodItem,
   type MealPlan,
+  type MealPlanSlot,
   type SplitDay,
-  type StandardMealSlotType,
+  type UpdateMealPlanSlotInput,
   type WTrackDatabase,
 } from '../../../database/index.ts';
 
@@ -28,23 +33,21 @@ export interface UseMealPlansResult {
   createPlan: (name: string) => Promise<MealPlan>;
   renamePlan: (id: string, name: string) => Promise<MealPlan>;
   deletePlan: (id: string) => Promise<void>;
+  addMealSlot: (planId: string, input: AddMealPlanSlotInput) => Promise<MealPlanSlot>;
+  updateMealSlot: (
+    planId: string,
+    slotId: string,
+    patch: UpdateMealPlanSlotInput,
+  ) => Promise<MealPlan>;
+  reorderMealSlots: (planId: string, orderedSlotIds: string[]) => Promise<MealPlan>;
+  deleteMealSlot: (planId: string, slotId: string) => Promise<MealPlan>;
   addFoodToSlot: (
     planId: string,
-    slotType: StandardMealSlotType,
+    slotId: string,
     foodId: string,
     servings: number,
   ) => Promise<MealPlan>;
-  updateItemServings: (
-    planId: string,
-    slotType: StandardMealSlotType,
-    itemId: string,
-    servings: number,
-  ) => Promise<MealPlan>;
-  removeFoodFromSlot: (
-    planId: string,
-    slotType: StandardMealSlotType,
-    itemId: string,
-  ) => Promise<MealPlan>;
+  removeFoodFromSlot: (planId: string, slotId: string, itemId: string) => Promise<MealPlan>;
   quickCreateFood: (input: CreateFoodInput) => Promise<FoodItem>;
 }
 
@@ -104,18 +107,45 @@ export function useMealPlans(database?: WTrackDatabase): UseMealPlansResult {
     [database, refresh],
   );
 
-  const addFoodToSlot = useCallback(
-    async (planId: string, slotType: StandardMealSlotType, foodId: string, servings: number) => {
-      const updated = await addFoodToMealPlanSlot(planId, slotType, foodId, servings, database);
+  const addMealSlot = useCallback(
+    async (planId: string, input: AddMealPlanSlotInput) => {
+      const { slot } = await addMealSlotToPlan(planId, input, database);
+      await refresh();
+      return slot;
+    },
+    [database, refresh],
+  );
+
+  const updateMealSlot = useCallback(
+    async (planId: string, slotId: string, patch: UpdateMealPlanSlotInput) => {
+      const updated = await updateMealSlotInPlan(planId, slotId, patch, database);
       await refresh();
       return updated;
     },
     [database, refresh],
   );
 
-  const updateItemServings = useCallback(
-    async (planId: string, slotType: StandardMealSlotType, itemId: string, servings: number) => {
-      const updated = await updateMealPlanItemServings(planId, slotType, itemId, servings, database);
+  const reorderMealSlots = useCallback(
+    async (planId: string, orderedSlotIds: string[]) => {
+      const updated = await reorderMealSlotsInPlan(planId, orderedSlotIds, database);
+      await refresh();
+      return updated;
+    },
+    [database, refresh],
+  );
+
+  const deleteMealSlot = useCallback(
+    async (planId: string, slotId: string) => {
+      const updated = await deleteMealSlotFromPlan(planId, slotId, database);
+      await refresh();
+      return updated;
+    },
+    [database, refresh],
+  );
+
+  const addFoodToSlot = useCallback(
+    async (planId: string, slotId: string, foodId: string, servings: number) => {
+      const updated = await addFoodToMealPlanSlot(planId, slotId, foodId, servings, database);
       await refresh();
       return updated;
     },
@@ -123,8 +153,8 @@ export function useMealPlans(database?: WTrackDatabase): UseMealPlansResult {
   );
 
   const removeFoodFromSlot = useCallback(
-    async (planId: string, slotType: StandardMealSlotType, itemId: string) => {
-      const updated = await removeFoodFromMealPlanSlot(planId, slotType, itemId, database);
+    async (planId: string, slotId: string, itemId: string) => {
+      const updated = await removeFoodFromMealPlanSlot(planId, slotId, itemId, database);
       await refresh();
       return updated;
     },
@@ -151,8 +181,11 @@ export function useMealPlans(database?: WTrackDatabase): UseMealPlansResult {
     createPlan,
     renamePlan,
     deletePlan,
+    addMealSlot,
+    updateMealSlot,
+    reorderMealSlots,
+    deleteMealSlot,
     addFoodToSlot,
-    updateItemServings,
     removeFoodFromSlot,
     quickCreateFood,
   };

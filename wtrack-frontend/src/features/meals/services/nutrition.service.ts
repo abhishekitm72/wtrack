@@ -2,15 +2,11 @@ import {
   KCAL_PER_GRAM_CARBS,
   KCAL_PER_GRAM_FAT,
   KCAL_PER_GRAM_PROTEIN,
-  MAX_CALORIE_GOAL,
   MAX_FOOD_CALORIES,
   MAX_FOOD_MACRO_G,
   MAX_FOOD_NAME_LENGTH,
-  MAX_MACRO_GOAL_G,
   MAX_SERVING_SIZE_LENGTH,
   MIN_FOOD_MACRO,
-  MIN_NUTRITION_GOAL,
-  STANDARD_MEAL_SLOTS,
 } from '../../../constants/nutrition.constants.ts';
 import type {
   DailyMealSlot,
@@ -62,22 +58,8 @@ export interface FoodFormErrors {
   fatGrams?: string;
 }
 
-export interface NutritionGoalsErrors {
-  calories?: string;
-  proteinGrams?: string;
-  carbsGrams?: string;
-  fatGrams?: string;
-}
-
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
-}
-
-export function createEmptyMealPlanSlots(): MealPlanSlot[] {
-  return STANDARD_MEAL_SLOTS.map(({ slotType }) => ({
-    slotType,
-    items: [],
-  }));
 }
 
 export function calculateCaloriesFromMacros(
@@ -90,6 +72,18 @@ export function calculateCaloriesFromMacros(
       carbsGrams * KCAL_PER_GRAM_CARBS +
       fatGrams * KCAL_PER_GRAM_FAT,
   );
+}
+
+export function formatMealTime(time: string | undefined): string {
+  const trimmed = (time ?? '').trim();
+  if (!trimmed) return '';
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(trimmed);
+  if (!match) return trimmed;
+  const hours24 = Number(match[1]);
+  const minutes = match[2];
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  return `${hours12}:${minutes} ${period}`;
 }
 
 export function scaleFoodMacros(
@@ -110,6 +104,28 @@ export function scalePlanItemMacros(item: MealPlanFoodItem): MacroTotals {
     proteinGrams: round1(item.proteinPerServing * item.servings),
     carbsGrams: round1(item.carbsPerServing * item.servings),
     fatGrams: round1(item.fatPerServing * item.servings),
+  };
+}
+
+export function sumPlanSlotMacros(slot: Pick<MealPlanSlot, 'items'>): MacroTotals {
+  let calories = 0;
+  let proteinGrams = 0;
+  let carbsGrams = 0;
+  let fatGrams = 0;
+
+  for (const item of slot.items) {
+    const scaled = scalePlanItemMacros(item);
+    calories += scaled.calories;
+    proteinGrams += scaled.proteinGrams;
+    carbsGrams += scaled.carbsGrams;
+    fatGrams += scaled.fatGrams;
+  }
+
+  return {
+    calories: Math.round(calories),
+    proteinGrams: round1(proteinGrams),
+    carbsGrams: round1(carbsGrams),
+    fatGrams: round1(fatGrams),
   };
 }
 
@@ -220,16 +236,32 @@ export function validateFoodForm(values: FoodFormValues): FoodFormErrors {
     errors.servingSize = `Serving size must be at most ${MAX_SERVING_SIZE_LENGTH} characters.`;
   }
 
-  if (!Number.isFinite(values.calories) || values.calories < MIN_FOOD_MACRO || values.calories > MAX_FOOD_CALORIES) {
+  if (
+    !Number.isFinite(values.calories) ||
+    values.calories < MIN_FOOD_MACRO ||
+    values.calories > MAX_FOOD_CALORIES
+  ) {
     errors.calories = `Calories must be between ${MIN_FOOD_MACRO} and ${MAX_FOOD_CALORIES}.`;
   }
-  if (!Number.isFinite(values.proteinGrams) || values.proteinGrams < MIN_FOOD_MACRO || values.proteinGrams > MAX_FOOD_MACRO_G) {
+  if (
+    !Number.isFinite(values.proteinGrams) ||
+    values.proteinGrams < MIN_FOOD_MACRO ||
+    values.proteinGrams > MAX_FOOD_MACRO_G
+  ) {
     errors.proteinGrams = `Protein must be between ${MIN_FOOD_MACRO} and ${MAX_FOOD_MACRO_G}g.`;
   }
-  if (!Number.isFinite(values.carbsGrams) || values.carbsGrams < MIN_FOOD_MACRO || values.carbsGrams > MAX_FOOD_MACRO_G) {
+  if (
+    !Number.isFinite(values.carbsGrams) ||
+    values.carbsGrams < MIN_FOOD_MACRO ||
+    values.carbsGrams > MAX_FOOD_MACRO_G
+  ) {
     errors.carbsGrams = `Carbs must be between ${MIN_FOOD_MACRO} and ${MAX_FOOD_MACRO_G}g.`;
   }
-  if (!Number.isFinite(values.fatGrams) || values.fatGrams < MIN_FOOD_MACRO || values.fatGrams > MAX_FOOD_MACRO_G) {
+  if (
+    !Number.isFinite(values.fatGrams) ||
+    values.fatGrams < MIN_FOOD_MACRO ||
+    values.fatGrams > MAX_FOOD_MACRO_G
+  ) {
     errors.fatGrams = `Fat must be between ${MIN_FOOD_MACRO} and ${MAX_FOOD_MACRO_G}g.`;
   }
 
@@ -245,23 +277,4 @@ export function hasFoodFormErrors(errors: FoodFormErrors): boolean {
       errors.carbsGrams ||
       errors.fatGrams,
   );
-}
-
-export function validateNutritionGoals(
-  goals: Pick<NutritionGoals, 'calories' | 'proteinGrams' | 'carbsGrams' | 'fatGrams'>,
-): NutritionGoalsErrors {
-  const errors: NutritionGoalsErrors = {};
-  if (!Number.isFinite(goals.calories) || goals.calories < MIN_NUTRITION_GOAL || goals.calories > MAX_CALORIE_GOAL) {
-    errors.calories = `Calories must be between ${MIN_NUTRITION_GOAL} and ${MAX_CALORIE_GOAL}.`;
-  }
-  if (!Number.isFinite(goals.proteinGrams) || goals.proteinGrams < MIN_NUTRITION_GOAL || goals.proteinGrams > MAX_MACRO_GOAL_G) {
-    errors.proteinGrams = `Protein must be between ${MIN_NUTRITION_GOAL} and ${MAX_MACRO_GOAL_G}g.`;
-  }
-  if (!Number.isFinite(goals.carbsGrams) || goals.carbsGrams < MIN_NUTRITION_GOAL || goals.carbsGrams > MAX_MACRO_GOAL_G) {
-    errors.carbsGrams = `Carbs must be between ${MIN_NUTRITION_GOAL} and ${MAX_MACRO_GOAL_G}g.`;
-  }
-  if (!Number.isFinite(goals.fatGrams) || goals.fatGrams < MIN_NUTRITION_GOAL || goals.fatGrams > MAX_MACRO_GOAL_G) {
-    errors.fatGrams = `Fat must be between ${MIN_NUTRITION_GOAL} and ${MAX_MACRO_GOAL_G}g.`;
-  }
-  return errors;
 }

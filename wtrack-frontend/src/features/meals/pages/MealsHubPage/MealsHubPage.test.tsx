@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STANDARD_MEAL_SLOTS } from '../../../../constants/nutrition.constants.ts';
 import { AppThemeProvider } from '../../../../context/ThemeContext/ThemeContext.tsx';
 import { createWTrackDatabase, type WTrackDatabase } from '../../../../database/index.ts';
 import { MealsHubPage } from './MealsHubPage.tsx';
@@ -22,7 +21,7 @@ describe('MealsHubPage', () => {
     await testDb.delete();
   });
 
-  it('shows inline meal slots for a plan, accesses Food Library from inside the food picker, and populates Breakfast', async () => {
+  it('opens Food Library via inline header Library button, creates a Meal Plan, and adds a custom-named timed meal with foods', async () => {
     render(
       <AppThemeProvider>
         <MealsHubPage database={testDb} />
@@ -30,31 +29,9 @@ describe('MealsHubPage', () => {
     );
 
     expect(await screen.findByText(/no meal plans yet/i)).toBeInTheDocument();
-    // Food Library is NOT directly exposed as a floating button on the main Meals page
-    expect(screen.queryByRole('button', { name: 'Food Library' })).not.toBeInTheDocument();
 
-    // Create "Working day Meal"
-    fireEvent.click(screen.getByRole('button', { name: 'Create Meal Plan' }));
-    fireEvent.change(screen.getByLabelText(/meal plan name/i), {
-      target: { value: 'Working day Meal' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /create plan/i }));
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-
-    // All 7 standard meal slots render directly inline on Meals page
-    expect(await screen.findByRole('heading', { name: 'Working day Meal' })).toBeInTheDocument();
-    for (const slotDef of STANDARD_MEAL_SLOTS) {
-      expect(screen.getByRole('heading', { name: slotDef.title })).toBeInTheDocument();
-    }
-
-    // Tap Breakfast to open FoodPickerDialog -> click Food Library inside picker
-    fireEvent.click(screen.getByRole('button', { name: 'Add food to Breakfast' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Food Library' }));
-
-    // Create Egg Whites in Food Library
+    // Access Food Library via inline Library button on Meals header line
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
     fireEvent.click(await screen.findByRole('button', { name: /create first food/i }));
     fireEvent.change(screen.getByLabelText(/food name/i), { target: { value: 'Egg Whites' } });
     fireEvent.change(screen.getByLabelText(/protein/i), { target: { value: '20' } });
@@ -66,18 +43,52 @@ describe('MealsHubPage', () => {
     });
     expect(await screen.findByText('Egg Whites')).toBeInTheDocument();
 
-    // Return to Meals and add Egg Whites to Breakfast
+    // Return to Meals and create "Working day Meal"
     fireEvent.click(screen.getByRole('button', { name: /back to meals/i }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Add food to Breakfast' }));
-
-    const foodList = await screen.findByRole('list', { name: /available foods/i });
-    fireEvent.click(within(foodList).getByText('Egg Whites'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create Meal Plan' }));
+    fireEvent.change(screen.getByLabelText(/meal plan name/i), {
+      target: { value: 'Working day Meal' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create plan/i }));
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    expect(await screen.findByText('Egg Whites')).toBeInTheDocument();
+    // No hardcoded standard slots — user creates their own meal with custom name & time
+    expect(await screen.findByText(/no meals added to this plan yet/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Meal' }));
+
+    fireEvent.change(screen.getByLabelText(/meal name/i), {
+      target: { value: 'Morning Fuel' },
+    });
+    fireEvent.change(screen.getByLabelText(/meal time/i), {
+      target: { value: '08:00' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create meal/i }));
+
+    // Editor opens -> add Egg Whites
+    fireEvent.click(await screen.findByRole('button', { name: 'Add food to Morning Fuel' }));
+    const foodList = await screen.findByRole('list', { name: /available foods/i });
+    fireEvent.click(within(foodList).getByText('Egg Whites'));
+
+    // Wait for FoodPickerDialog to finish adding food and unmount
+    await waitFor(() => {
+      expect(screen.queryByRole('list', { name: /available foods/i })).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText('Foods (1)')).toBeInTheDocument();
+
+    // Close mobile editor dialog if open
+    const closeBtn = screen.queryByRole('button', { name: 'Close dialog' });
+    if (closeBtn) {
+      fireEvent.click(closeBtn);
+    }
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Morning Fuel' })).toBeInTheDocument();
+    expect(screen.getByText('8:00 AM')).toBeInTheDocument();
     expect(screen.getByText(/1 food/i)).toBeInTheDocument();
     expect(screen.getByText(/not attached to any split day/i)).toBeInTheDocument();
   });

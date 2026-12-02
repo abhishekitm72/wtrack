@@ -1,38 +1,14 @@
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import AddIcon from '@mui/icons-material/Add';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined';
-import NightsStayOutlinedIcon from '@mui/icons-material/NightsStayOutlined';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
-import WbTwilightIcon from '@mui/icons-material/WbTwilight';
 import { Button, IconButton, Tooltip, Typography } from '@mui/material';
 import { AppCard, MacroSummary } from '../../../../components/index.ts';
-import type { DailyMealSlotType } from '../../../../database/index.ts';
-import { sumLoggedItemMacros } from '../../services/nutrition.service.ts';
+import { formatMealTime, sumLoggedItemMacros } from '../../services/nutrition.service.ts';
 import type { MealSlotCardProps } from './MealSlotCard.ts';
 import './MealSlotCard.css';
-
-function renderSlotIcon(slotType: DailyMealSlotType) {
-  switch (slotType) {
-    case 'breakfast':
-      return <WbTwilightIcon fontSize="small" />;
-    case 'lunch':
-      return <WbSunnyOutlinedIcon fontSize="small" />;
-    case 'pre-workout':
-    case 'post-workout':
-      return <FitnessCenterIcon fontSize="small" />;
-    case 'snacks1':
-    case 'snacks2':
-      return <LocalCafeOutlinedIcon fontSize="small" />;
-    case 'before-bed':
-      return <NightsStayOutlinedIcon fontSize="small" />;
-    default:
-      return <RestaurantIcon fontSize="small" />;
-  }
-}
 
 export function MealSlotCard({
   slot,
@@ -42,6 +18,7 @@ export function MealSlotCard({
   onDeleteExtraSlot,
 }: MealSlotCardProps) {
   const slotTotals = sumLoggedItemMacros(slot.items);
+  const formattedTime = formatMealTime(slot.time);
 
   return (
     <AppCard selected={slot.isCompleted}>
@@ -49,7 +26,9 @@ export function MealSlotCard({
         <div className="wtrack-meal-slot__header">
           <div className="wtrack-meal-slot__left">
             <Tooltip
-              title={slot.isCompleted ? `Mark ${slot.title} incomplete` : `Mark ${slot.title} complete`}
+              title={
+                slot.isCompleted ? `Mark ${slot.title} incomplete` : `Mark ${slot.title} complete`
+              }
             >
               <IconButton
                 aria-label={
@@ -66,16 +45,24 @@ export function MealSlotCard({
             </Tooltip>
 
             <span className="wtrack-meal-slot__icon" aria-hidden="true">
-              {renderSlotIcon(slot.slotType)}
+              <RestaurantIcon fontSize="small" />
             </span>
 
-            <Typography
-              variant="h4"
-              component="h3"
-              className={slot.isCompleted ? 'wtrack-meal-slot__title-done' : undefined}
-            >
-              {slot.title}
-            </Typography>
+            <div className="wtrack-meal-slot__title-wrap">
+              <Typography
+                variant="h4"
+                component="h3"
+                className={slot.isCompleted ? 'wtrack-meal-slot__title-done' : undefined}
+              >
+                {slot.title}
+              </Typography>
+              {formattedTime ? (
+                <span className="wtrack-meal-slot__time-pill">
+                  <AccessTimeIcon fontSize="inherit" aria-hidden="true" />
+                  <span>{formattedTime}</span>
+                </span>
+              ) : null}
+            </div>
           </div>
 
           <div className="wtrack-meal-slot__actions">
@@ -117,7 +104,8 @@ export function MealSlotCard({
                       {item.foodName}
                     </Typography>
                     <Typography variant="caption" className="wtrack-meal-slot__item-sub">
-                      {item.servings} × {item.servingSize} · {item.calories} kcal · P {item.proteinGrams}g · C {item.carbsGrams}g · F {item.fatGrams}g
+                      {item.servings} × {item.servingSize} · {item.calories} kcal · P{' '}
+                      {item.proteinGrams}g · C {item.carbsGrams}g · F {item.fatGrams}g
                     </Typography>
                   </div>
                   <Tooltip title={`Remove ${item.foodName}`}>
