@@ -60,7 +60,9 @@ describe('ProfilePage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /save details/i }));
 
-    expect(await screen.findByText('User details saved.')).toBeInTheDocument();
+    const detailsToast = await screen.findByText('User details saved.');
+    expect(detailsToast).toBeInTheDocument();
+    expect(detailsToast.closest('.wtrack-toast')).not.toBeNull();
 
     const storedProfile = await getUserProfile(testDb);
     expect(storedProfile.name).toBe('Abhishek Mishra');
@@ -87,7 +89,9 @@ describe('ProfilePage', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Fats' }), { target: { value: '60' } });
     expect(screen.getByText('2,060')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save Meal & Nutrition Goals' }));
-    expect(await screen.findByText('Meal goals saved.')).toBeInTheDocument();
+    const mealToast = await screen.findByText('Meal goals saved.');
+    expect(mealToast).toBeInTheDocument();
+    expect(mealToast.closest('.wtrack-toast')).not.toBeNull();
 
     // Card 2: Body Stats Goals -> Edit -> Save
     fireEvent.click(screen.getByRole('button', { name: 'Edit Body Stats Goals' }));
@@ -95,7 +99,9 @@ describe('ProfilePage', () => {
     fireEvent.change(screen.getByLabelText(/target body fat/i), { target: { value: '14' } });
     fireEvent.change(screen.getByLabelText(/target waist/i), { target: { value: '78' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Body Stats Goals' }));
-    expect(await screen.findByText('Body stats goals saved.')).toBeInTheDocument();
+    const bodyToast = await screen.findByText('Body stats goals saved.');
+    expect(bodyToast).toBeInTheDocument();
+    expect(bodyToast.closest('.wtrack-toast')).not.toBeNull();
 
     // Card 3: Workout Split Setup (starts in edit mode when unconfigured) -> Save -> switches to read card with Edit
     expect(screen.getByText(/4 working \+ 1 rest = 5-day repeating cycle/i)).toBeInTheDocument();
@@ -104,7 +110,9 @@ describe('ProfilePage', () => {
     });
     expect(screen.getByText(/5 working \+ 1 rest = 6-day repeating cycle/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save Workout Split Setup' }));
-    expect(await screen.findByText('Workout split setup saved.')).toBeInTheDocument();
+    const splitToast = await screen.findByText('Workout split setup saved.');
+    expect(splitToast).toBeInTheDocument();
+    expect(splitToast.closest('.wtrack-toast')).not.toBeNull();
     expect(
       screen.getByRole('button', { name: 'Edit Workout Split Setup' }),
     ).toBeInTheDocument();

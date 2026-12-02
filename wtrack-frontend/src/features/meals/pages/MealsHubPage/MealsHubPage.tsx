@@ -6,7 +6,6 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import {
-  Alert,
   Button,
   CircularProgress,
   IconButton,
@@ -22,6 +21,7 @@ import {
   AppDialog,
   AppEmptyState,
   AppTextField,
+  AppToast,
   ConfirmDialog,
   MacroSummary,
 } from '../../../../components/index.ts';
@@ -344,8 +344,6 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
                 : 'Create a meal plan and build custom meals with times and foods.'}
             </Typography>
           </header>
-
-          {displayedError ? <Alert severity="error">{displayedError}</Alert> : null}
 
           {loading ? (
             <div className="wtrack-meals-hub__loading" role="status" aria-label="Loading meal plans">
@@ -679,6 +677,13 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
             loading={deletingSlot}
             onConfirm={() => void handleConfirmDeleteSlot()}
             onCancel={() => setDeleteSlotTarget(null)}
+          />
+
+          <AppToast
+            open={Boolean(displayedError)}
+            severity="error"
+            message={displayedError}
+            onClose={() => setActionError(null)}
           />
         </section>
       )}

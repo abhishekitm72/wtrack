@@ -3,7 +3,6 @@ import AddIcon from '@mui/icons-material/Add';
 import LunchDiningOutlinedIcon from '@mui/icons-material/LunchDiningOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import {
-  Alert,
   Button,
   CircularProgress,
   LinearProgress,
@@ -16,6 +15,7 @@ import {
   AppDialog,
   AppEmptyState,
   AppTextField,
+  AppToast,
   MacroProgress,
   ProgressRing,
 } from '../../../../components/index.ts';
@@ -121,8 +121,6 @@ export function TodayMealsSection({
 
   return (
     <div className="wtrack-today-meals">
-      {error ? <Alert severity="error">{error}</Alert> : null}
-
       {visibleSlots.length === 0 ? (
         <AppEmptyState
           icon={<RestaurantIcon />}
@@ -309,6 +307,8 @@ export function TodayMealsSection({
           />
         </form>
       </AppDialog>
+
+      <AppToast open={Boolean(error)} severity="error" message={error} />
     </div>
   );
 }

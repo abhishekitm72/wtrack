@@ -15,7 +15,6 @@ import SettingsBrightnessOutlinedIcon from '@mui/icons-material/SettingsBrightne
 import SyncIcon from '@mui/icons-material/Sync';
 import WatchOutlinedIcon from '@mui/icons-material/WatchOutlined';
 import {
-  Alert,
   Button,
   CircularProgress,
   Switch,
@@ -29,6 +28,8 @@ import {
   AppCard,
   AppNumberInput,
   AppTextField,
+  AppToast,
+  type AppToastState,
 } from '../../../../components/index.ts';
 import {
   MAX_MACRO_GOAL_G,
@@ -101,16 +102,24 @@ export function ProfilePage({
     }
   }, [initialSection]);
 
+  // Unified bottom-of-page toast notification
+  const [toast, setToast] = useState<AppToastState | null>(null);
+  const showToast = (severity: AppToastState['severity'], message: string) => {
+    setToast({ id: Date.now() + Math.random(), severity, message });
+  };
+
+  useEffect(() => {
+    if (error) {
+      showToast('error', error);
+    }
+  }, [error]);
+
   // User Details state
   const [nameInput, setNameInput] = useState('');
   const [ageInput, setAgeInput] = useState('');
   const [mobileInput, setMobileInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [savingDetails, setSavingDetails] = useState(false);
-  const [detailsFeedback, setDetailsFeedback] = useState<{
-    severity: 'success' | 'error';
-    message: string;
-  } | null>(null);
 
   // Meal Goals card state
   const [proteinGoal, setProteinGoal] = useState(snapshot.nutritionGoals.proteinGrams);
@@ -118,10 +127,6 @@ export function ProfilePage({
   const [fatGoal, setFatGoal] = useState(snapshot.nutritionGoals.fatGrams);
   const [editingMealGoals, setEditingMealGoals] = useState(false);
   const [savingMealGoals, setSavingMealGoals] = useState(false);
-  const [mealGoalsFeedback, setMealGoalsFeedback] = useState<{
-    severity: 'success' | 'error';
-    message: string;
-  } | null>(null);
 
   // Body Stats Goals card state
   const [targetWeightInput, setTargetWeightInput] = useState('');
@@ -132,28 +137,16 @@ export function ProfilePage({
   const [targetThighInput, setTargetThighInput] = useState('');
   const [editingBodyGoals, setEditingBodyGoals] = useState(false);
   const [savingBodyGoals, setSavingBodyGoals] = useState(false);
-  const [bodyGoalsFeedback, setBodyGoalsFeedback] = useState<{
-    severity: 'success' | 'error';
-    message: string;
-  } | null>(null);
 
   // Workout Split Setup card state
   const [workingDaysInput, setWorkingDaysInput] = useState<number>(DEFAULT_WORKING_DAYS);
   const [restDaysInput, setRestDaysInput] = useState<number>(DEFAULT_REST_DAYS);
   const [editingSplitSetup, setEditingSplitSetup] = useState(false);
   const [savingSplitSetup, setSavingSplitSetup] = useState(false);
-  const [splitSetupFeedback, setSplitSetupFeedback] = useState<{
-    severity: 'success' | 'error';
-    message: string;
-  } | null>(null);
 
   // Apple Watch & Fitness state
   const [deviceNameInput, setDeviceNameInput] = useState('Apple Watch');
   const [appleBusy, setAppleBusy] = useState(false);
-  const [appleFeedback, setAppleFeedback] = useState<{
-    severity: 'success' | 'error';
-    message: string;
-  } | null>(null);
 
   useEffect(() => {
     setNameInput(snapshot.profile.name);
@@ -199,17 +192,11 @@ export function ProfilePage({
 
   const handleOpenSection = (section: ProfileSection) => {
     setActiveSection(section);
-    setDetailsFeedback(null);
-    setMealGoalsFeedback(null);
-    setBodyGoalsFeedback(null);
-    setSplitSetupFeedback(null);
-    setAppleFeedback(null);
   };
 
   const handleSaveDetails = async (event?: FormEvent) => {
     event?.preventDefault();
     setSavingDetails(true);
-    setDetailsFeedback(null);
     try {
       const parsedAge = parseOptionalInteger(ageInput);
       if (parsedAge !== null && Number.isNaN(parsedAge)) {
@@ -221,12 +208,12 @@ export function ProfilePage({
         mobileNumber: mobileInput,
         email: emailInput,
       });
-      setDetailsFeedback({ severity: 'success', message: 'User details saved.' });
+      showToast('success', 'User details saved.');
     } catch (err) {
-      setDetailsFeedback({
-        severity: 'error',
-        message: err instanceof Error ? err.message : 'Unable to save user details.',
-      });
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Unable to save user details.',
+      );
     } finally {
       setSavingDetails(false);
     }
@@ -238,7 +225,6 @@ export function ProfilePage({
   const handleSaveMealGoals = async (event?: FormEvent) => {
     event?.preventDefault();
     setSavingMealGoals(true);
-    setMealGoalsFeedback(null);
     try {
       const computedCalories = calculateCaloriesFromMacros(proteinGoal, carbsGoal, fatGoal);
       await saveMealGoals({
@@ -248,12 +234,12 @@ export function ProfilePage({
         fatGrams: fatGoal,
       });
       setEditingMealGoals(false);
-      setMealGoalsFeedback({ severity: 'success', message: 'Meal goals saved.' });
+      showToast('success', 'Meal goals saved.');
     } catch (err) {
-      setMealGoalsFeedback({
-        severity: 'error',
-        message: err instanceof Error ? err.message : 'Unable to save meal goals.',
-      });
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Unable to save meal goals.',
+      );
     } finally {
       setSavingMealGoals(false);
     }
@@ -263,14 +249,12 @@ export function ProfilePage({
     setProteinGoal(snapshot.nutritionGoals.proteinGrams);
     setCarbsGoal(snapshot.nutritionGoals.carbsGrams);
     setFatGoal(snapshot.nutritionGoals.fatGrams);
-    setMealGoalsFeedback(null);
     setEditingMealGoals(false);
   };
 
   const handleSaveBodyGoals = async (event?: FormEvent) => {
     event?.preventDefault();
     setSavingBodyGoals(true);
-    setBodyGoalsFeedback(null);
     try {
       await saveBodyGoals({
         targetWeightKg: parseOptionalNumber(targetWeightInput),
@@ -281,12 +265,12 @@ export function ProfilePage({
         targetThighCm: parseOptionalNumber(targetThighInput),
       });
       setEditingBodyGoals(false);
-      setBodyGoalsFeedback({ severity: 'success', message: 'Body stats goals saved.' });
+      showToast('success', 'Body stats goals saved.');
     } catch (err) {
-      setBodyGoalsFeedback({
-        severity: 'error',
-        message: err instanceof Error ? err.message : 'Unable to save body stats goals.',
-      });
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Unable to save body stats goals.',
+      );
     } finally {
       setSavingBodyGoals(false);
     }
@@ -300,27 +284,25 @@ export function ProfilePage({
     setTargetChestInput(g.targetChestCm !== null ? String(g.targetChestCm) : '');
     setTargetArmInput(g.targetArmCm !== null ? String(g.targetArmCm) : '');
     setTargetThighInput(g.targetThighCm !== null ? String(g.targetThighCm) : '');
-    setBodyGoalsFeedback(null);
     setEditingBodyGoals(false);
   };
 
   const handleSaveSplitSetup = async (event?: FormEvent) => {
     event?.preventDefault();
     if (splitCompositionError) {
-      setSplitSetupFeedback({ severity: 'error', message: splitCompositionError });
+      showToast('error', splitCompositionError);
       return;
     }
     setSavingSplitSetup(true);
-    setSplitSetupFeedback(null);
     try {
       await saveSplitComposition(workingDaysInput, restDaysInput);
       setEditingSplitSetup(false);
-      setSplitSetupFeedback({ severity: 'success', message: 'Workout split setup saved.' });
+      showToast('success', 'Workout split setup saved.');
     } catch (err) {
-      setSplitSetupFeedback({
-        severity: 'error',
-        message: err instanceof Error ? err.message : 'Unable to save split setup.',
-      });
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Unable to save split setup.',
+      );
     } finally {
       setSavingSplitSetup(false);
     }
@@ -335,7 +317,6 @@ export function ProfilePage({
       setRestDaysInput(restCount);
       setEditingSplitSetup(false);
     }
-    setSplitSetupFeedback(null);
   };
 
   const handleUpdateApple = async (
@@ -343,17 +324,16 @@ export function ProfilePage({
     successMessage?: string,
   ) => {
     setAppleBusy(true);
-    setAppleFeedback(null);
     try {
       await saveAppleSettings(patch);
       if (successMessage) {
-        setAppleFeedback({ severity: 'success', message: successMessage });
+        showToast('success', successMessage);
       }
     } catch (err) {
-      setAppleFeedback({
-        severity: 'error',
-        message: err instanceof Error ? err.message : 'Unable to update Apple integration.',
-      });
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Unable to update Apple integration.',
+      );
     } finally {
       setAppleBusy(false);
     }
@@ -494,19 +474,12 @@ export function ProfilePage({
             onSubmit={(event) => void handleSaveDetails(event)}
             noValidate
           >
-            {detailsFeedback ? (
-              <Alert severity={detailsFeedback.severity}>{detailsFeedback.message}</Alert>
-            ) : null}
-
             <div className="wtrack-profile__field-grid">
               <AppTextField
                 id="profile-name"
                 label="Full Name"
                 value={nameInput}
-                onChange={(next) => {
-                  setNameInput(next);
-                  setDetailsFeedback(null);
-                }}
+                onChange={setNameInput}
                 placeholder="e.g., Alex Morgan"
                 maxLength={MAX_PROFILE_NAME_LENGTH}
                 disabled={savingDetails}
@@ -517,10 +490,7 @@ export function ProfilePage({
                 label="Age"
                 type="number"
                 value={ageInput}
-                onChange={(next) => {
-                  setAgeInput(next);
-                  setDetailsFeedback(null);
-                }}
+                onChange={setAgeInput}
                 placeholder="e.g., 28"
                 disabled={savingDetails}
               />
@@ -530,10 +500,7 @@ export function ProfilePage({
                 label="Mobile Number"
                 type="tel"
                 value={mobileInput}
-                onChange={(next) => {
-                  setMobileInput(next);
-                  setDetailsFeedback(null);
-                }}
+                onChange={setMobileInput}
                 placeholder="e.g., +91 98765 43210"
                 maxLength={MAX_PROFILE_MOBILE_LENGTH}
                 disabled={savingDetails}
@@ -544,10 +511,7 @@ export function ProfilePage({
                 label="Email"
                 type="email"
                 value={emailInput}
-                onChange={(next) => {
-                  setEmailInput(next);
-                  setDetailsFeedback(null);
-                }}
+                onChange={setEmailInput}
                 placeholder="e.g., alex@example.com"
                 maxLength={MAX_PROFILE_EMAIL_LENGTH}
                 disabled={savingDetails}
@@ -582,19 +546,12 @@ export function ProfilePage({
                       size="small"
                       startIcon={<EditOutlinedIcon fontSize="small" />}
                       aria-label="Edit Meal & Nutrition Goals"
-                      onClick={() => {
-                        setMealGoalsFeedback(null);
-                        setEditingMealGoals(true);
-                      }}
+                      onClick={() => setEditingMealGoals(true)}
                     >
                       Edit
                     </Button>
                   ) : null}
                 </div>
-
-                {mealGoalsFeedback ? (
-                  <Alert severity={mealGoalsFeedback.severity}>{mealGoalsFeedback.message}</Alert>
-                ) : null}
 
                 {editingMealGoals ? (
                   <>
@@ -612,10 +569,7 @@ export function ProfilePage({
                         id="profile-goal-protein"
                         label="Protein"
                         value={proteinGoal}
-                        onChange={(next) => {
-                          setProteinGoal(next);
-                          setMealGoalsFeedback(null);
-                        }}
+                        onChange={setProteinGoal}
                         min={MIN_NUTRITION_GOAL}
                         max={MAX_MACRO_GOAL_G}
                         step={5}
@@ -626,10 +580,7 @@ export function ProfilePage({
                         id="profile-goal-carbs"
                         label="Carbs"
                         value={carbsGoal}
-                        onChange={(next) => {
-                          setCarbsGoal(next);
-                          setMealGoalsFeedback(null);
-                        }}
+                        onChange={setCarbsGoal}
                         min={MIN_NUTRITION_GOAL}
                         max={MAX_MACRO_GOAL_G}
                         step={5}
@@ -640,10 +591,7 @@ export function ProfilePage({
                         id="profile-goal-fat"
                         label="Fats"
                         value={fatGoal}
-                        onChange={(next) => {
-                          setFatGoal(next);
-                          setMealGoalsFeedback(null);
-                        }}
+                        onChange={setFatGoal}
                         min={MIN_NUTRITION_GOAL}
                         max={MAX_MACRO_GOAL_G}
                         step={5}
@@ -727,19 +675,12 @@ export function ProfilePage({
                       size="small"
                       startIcon={<EditOutlinedIcon fontSize="small" />}
                       aria-label="Edit Body Stats Goals"
-                      onClick={() => {
-                        setBodyGoalsFeedback(null);
-                        setEditingBodyGoals(true);
-                      }}
+                      onClick={() => setEditingBodyGoals(true)}
                     >
                       Edit
                     </Button>
                   ) : null}
                 </div>
-
-                {bodyGoalsFeedback ? (
-                  <Alert severity={bodyGoalsFeedback.severity}>{bodyGoalsFeedback.message}</Alert>
-                ) : null}
 
                 {editingBodyGoals ? (
                   <>
@@ -749,10 +690,7 @@ export function ProfilePage({
                         label="Target Weight (kg)"
                         type="number"
                         value={targetWeightInput}
-                        onChange={(next) => {
-                          setTargetWeightInput(next);
-                          setBodyGoalsFeedback(null);
-                        }}
+                        onChange={setTargetWeightInput}
                         placeholder="e.g., 72.0"
                         disabled={savingBodyGoals}
                       />
@@ -761,10 +699,7 @@ export function ProfilePage({
                         label="Target Body Fat (%)"
                         type="number"
                         value={targetBodyFatInput}
-                        onChange={(next) => {
-                          setTargetBodyFatInput(next);
-                          setBodyGoalsFeedback(null);
-                        }}
+                        onChange={setTargetBodyFatInput}
                         placeholder="e.g., 14.0"
                         disabled={savingBodyGoals}
                       />
@@ -773,10 +708,7 @@ export function ProfilePage({
                         label="Target Waist (cm)"
                         type="number"
                         value={targetWaistInput}
-                        onChange={(next) => {
-                          setTargetWaistInput(next);
-                          setBodyGoalsFeedback(null);
-                        }}
+                        onChange={setTargetWaistInput}
                         placeholder="e.g., 78.0"
                         disabled={savingBodyGoals}
                       />
@@ -785,10 +717,7 @@ export function ProfilePage({
                         label="Target Chest (cm)"
                         type="number"
                         value={targetChestInput}
-                        onChange={(next) => {
-                          setTargetChestInput(next);
-                          setBodyGoalsFeedback(null);
-                        }}
+                        onChange={setTargetChestInput}
                         placeholder="e.g., 104.0"
                         disabled={savingBodyGoals}
                       />
@@ -797,10 +726,7 @@ export function ProfilePage({
                         label="Target Arms (cm)"
                         type="number"
                         value={targetArmInput}
-                        onChange={(next) => {
-                          setTargetArmInput(next);
-                          setBodyGoalsFeedback(null);
-                        }}
+                        onChange={setTargetArmInput}
                         placeholder="e.g., 38.0"
                         disabled={savingBodyGoals}
                       />
@@ -809,10 +735,7 @@ export function ProfilePage({
                         label="Target Thighs (cm)"
                         type="number"
                         value={targetThighInput}
-                        onChange={(next) => {
-                          setTargetThighInput(next);
-                          setBodyGoalsFeedback(null);
-                        }}
+                        onChange={setTargetThighInput}
                         placeholder="e.g., 58.0"
                         disabled={savingBodyGoals}
                       />
@@ -895,19 +818,12 @@ export function ProfilePage({
                       size="small"
                       startIcon={<EditOutlinedIcon fontSize="small" />}
                       aria-label="Edit Workout Split Setup"
-                      onClick={() => {
-                        setSplitSetupFeedback(null);
-                        setEditingSplitSetup(true);
-                      }}
+                      onClick={() => setEditingSplitSetup(true)}
                     >
                       Edit
                     </Button>
                   ) : null}
                 </div>
-
-                {splitSetupFeedback ? (
-                  <Alert severity={splitSetupFeedback.severity}>{splitSetupFeedback.message}</Alert>
-                ) : null}
 
                 {editingSplitSetup ? (
                   <>
@@ -917,10 +833,7 @@ export function ProfilePage({
                         label="Working Days"
                         ariaLabel="Working Days"
                         value={workingDaysInput}
-                        onChange={(next) => {
-                          setWorkingDaysInput(next);
-                          setSplitSetupFeedback(null);
-                        }}
+                        onChange={setWorkingDaysInput}
                         min={1}
                         max={MAX_SPLIT_CYCLE_DAYS}
                         step={1}
@@ -932,10 +845,7 @@ export function ProfilePage({
                         label="Rest Days"
                         ariaLabel="Rest Days"
                         value={restDaysInput}
-                        onChange={(next) => {
-                          setRestDaysInput(next);
-                          setSplitSetupFeedback(null);
-                        }}
+                        onChange={setRestDaysInput}
                         min={0}
                         max={MAX_SPLIT_CYCLE_DAYS - 1}
                         step={1}
@@ -1059,10 +969,6 @@ export function ProfilePage({
       case 'apple-watch':
         return (
           <div className="wtrack-profile__form">
-            {appleFeedback ? (
-              <Alert severity={appleFeedback.severity}>{appleFeedback.message}</Alert>
-            ) : null}
-
             <AppTextField
               id="apple-watch-device-name"
               label="Paired Watch Name"
@@ -1182,10 +1088,6 @@ export function ProfilePage({
       case 'apple-fitness':
         return (
           <div className="wtrack-profile__form">
-            {appleFeedback ? (
-              <Alert severity={appleFeedback.severity}>{appleFeedback.message}</Alert>
-            ) : null}
-
             <div className="wtrack-profile__toggle-group">
               <div className="wtrack-profile__toggle-row">
                 <div className="wtrack-profile__toggle-copy">
@@ -1306,8 +1208,6 @@ export function ProfilePage({
       className="wtrack-profile page-container page-container--wide"
       aria-label="Profile"
     >
-      {error ? <Alert severity="error">{error}</Alert> : null}
-
       {loading ? (
         <div className="wtrack-profile__loading" role="status" aria-label="Loading profile">
           <CircularProgress />
@@ -1404,6 +1304,14 @@ export function ProfilePage({
           ) : null}
         </div>
       )}
+
+      <AppToast
+        open={Boolean(toast)}
+        toastKey={toast?.id}
+        severity={toast?.severity}
+        message={toast?.message ?? null}
+        onClose={() => setToast(null)}
+      />
     </section>
   );
 }

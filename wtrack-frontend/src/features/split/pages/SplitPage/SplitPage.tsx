@@ -4,7 +4,6 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import {
-  Alert,
   Button,
   CircularProgress,
   Tooltip,
@@ -16,6 +15,7 @@ import {
   AppCard,
   AppDialog,
   AppEmptyState,
+  AppToast,
   ConfirmDialog,
 } from '../../../../components/index.ts';
 import type { SplitDay } from '../../../../database/index.ts';
@@ -219,8 +219,6 @@ export function SplitPage({
         </Typography>
       </header>
 
-      {displayedError ? <Alert severity="error">{displayedError}</Alert> : null}
-
       {loading ? (
         <div className="wtrack-split-page__loading" role="status" aria-label="Loading split">
           <CircularProgress />
@@ -308,6 +306,13 @@ export function SplitPage({
         loading={deletingDay}
         onConfirm={() => void handleConfirmDeleteDay()}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <AppToast
+        open={Boolean(displayedError)}
+        severity="error"
+        message={displayedError}
+        onClose={() => setActionError(null)}
       />
     </section>
   );

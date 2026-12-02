@@ -3,13 +3,14 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import { Alert, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
+import { CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import {
   AppButton,
   AppCard,
   AppEmptyState,
   AppPageHeader,
   AppSearch,
+  AppToast,
   ConfirmDialog,
   MacroSummary,
 } from '../../../../components/index.ts';
@@ -96,8 +97,6 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
           <AppButton label="New Food" startIcon={<AddIcon />} onClick={handleOpenCreate} />
         }
       />
-
-      {error ? <Alert severity="error">{error}</Alert> : null}
 
       {foods.length > 0 ? (
         <AppSearch
@@ -196,6 +195,8 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      <AppToast open={Boolean(error)} severity="error" message={error} />
     </section>
   );
 }

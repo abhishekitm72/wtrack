@@ -3,7 +3,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import { Alert, CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
+import { CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import {
   AppBadge,
   AppButton,
@@ -11,6 +11,7 @@ import {
   AppEmptyState,
   AppPageHeader,
   AppSearch,
+  AppToast,
   ConfirmDialog,
 } from '../../../../components/index.ts';
 import type { Exercise } from '../../../../database/index.ts';
@@ -120,8 +121,6 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
         }
       />
 
-      {error ? <Alert severity="error">{error}</Alert> : null}
-
       {exercises.length > 0 ? (
         <div className="wtrack-exercise-library__controls">
           <AppSearch
@@ -224,6 +223,8 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
         onConfirm={() => void handleConfirmDelete()}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      <AppToast open={Boolean(error)} severity="error" message={error} />
     </section>
   );
 }

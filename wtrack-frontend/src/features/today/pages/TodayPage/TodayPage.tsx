@@ -5,14 +5,13 @@ import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import {
-  Alert,
   Button,
   CircularProgress,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import { AppEmptyState } from '../../../../components/index.ts';
+import { AppEmptyState, AppToast } from '../../../../components/index.ts';
 import { formatTodayDateSubtitle, toLocalDateKey } from '../../../../utils/date.ts';
 import { TodayMealsSection } from '../../../meals/components/TodayMealsSection/TodayMealsSection.tsx';
 import { AddExtraExerciseDialog } from '../../components/AddExtraExerciseDialog/AddExtraExerciseDialog.tsx';
@@ -208,8 +207,6 @@ export function TodayPage({
         </div>
       ) : (
         <>
-          {displayedError ? <Alert severity="error">{displayedError}</Alert> : null}
-
           {!snapshot || snapshot.status === 'no-split' ? (
             <AppEmptyState
               icon={<CalendarMonthIcon />}
@@ -336,6 +333,13 @@ export function TodayPage({
           )}
         </>
       )}
+
+      <AppToast
+        open={Boolean(displayedError)}
+        severity="error"
+        message={displayedError}
+        onClose={() => setActionError(null)}
+      />
     </section>
   );
 }
