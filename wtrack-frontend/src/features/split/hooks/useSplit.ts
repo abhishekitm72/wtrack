@@ -6,6 +6,7 @@ import {
   deleteSplitDay,
   getAllExercises,
   getAllMealPlans,
+  getAllRestOverrideDates,
   getSplitState,
   removeExerciseFromDay,
   reorderDayExercises,
@@ -27,6 +28,7 @@ export interface UseSplitResult {
   splitState: SplitState;
   exercises: Exercise[];
   mealPlans: MealPlan[];
+  restOverrideDates: string[];
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -48,6 +50,7 @@ export function useSplit(database?: WTrackDatabase): UseSplitResult {
   const [splitState, setSplitState] = useState<SplitState>(EMPTY_SPLIT_STATE);
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [mealPlans, setMealPlans] = useState<MealPlan[]>([]);
+  const [restOverrideDates, setRestOverrideDates] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,14 +58,16 @@ export function useSplit(database?: WTrackDatabase): UseSplitResult {
     setLoading(true);
     setError(null);
     try {
-      const [nextSplit, nextExercises, nextMealPlans] = await Promise.all([
+      const [nextSplit, nextExercises, nextMealPlans, nextOverrides] = await Promise.all([
         getSplitState(database),
         getAllExercises(database),
         getAllMealPlans(database),
+        getAllRestOverrideDates(database),
       ]);
       setSplitState(nextSplit);
       setExercises(nextExercises);
       setMealPlans(nextMealPlans);
+      setRestOverrideDates(nextOverrides);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load workout split.');
     } finally {
@@ -174,6 +179,7 @@ export function useSplit(database?: WTrackDatabase): UseSplitResult {
     splitState,
     exercises,
     mealPlans,
+    restOverrideDates,
     loading,
     error,
     refresh,

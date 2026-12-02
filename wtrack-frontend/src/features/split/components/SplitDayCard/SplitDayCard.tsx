@@ -1,13 +1,12 @@
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import HotelIcon from '@mui/icons-material/Hotel';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import { IconButton, Tooltip, Typography } from '@mui/material';
 import { AppBadge, AppButton, AppCard } from '../../../../components/index.ts';
-import { formatSetsLabel } from '../../../exercises/services/exercise.service.ts';
 import {
   getSplitDayDisplayName,
   getSplitDayNumberLabel,
@@ -16,6 +15,8 @@ import {
 import {
   canMoveDayDown,
   canMoveDayUp,
+  formatDayShortCode,
+  formatExercisePreviewLine,
   type SplitDayCardProps,
 } from './SplitDayCard.ts';
 import './SplitDayCard.css';
@@ -24,6 +25,7 @@ export function SplitDayCard({
   day,
   totalDays,
   selected,
+  isToday = false,
   canDelete,
   exerciseMap,
   mealPlan,
@@ -35,10 +37,23 @@ export function SplitDayCard({
   const dayNumber = getSplitDayNumberLabel(day.dayIndex);
   const displayName = getSplitDayDisplayName(day);
   const assignedExercises = resolveDayExercises(day, exerciseMap);
+  const previewNames = assignedExercises.map(({ exercise }) =>
+    exercise ? exercise.name : 'Removed exercise',
+  );
+  const previewLine = formatExercisePreviewLine(previewNames, day.type === 'rest');
+
+  const tileClasses = [
+    'wtrack-split-day-card__tile',
+    isToday ? 'wtrack-split-day-card__tile--today' : '',
+    day.type === 'rest' && !isToday ? 'wtrack-split-day-card__tile--rest' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <AppCard
       selected={selected}
+      className={isToday ? 'wtrack-split-day-card--today' : undefined}
       footer={
         <div className="wtrack-split-day-card__footer">
           <div className="wtrack-split-day-card__reorder">
@@ -94,21 +109,22 @@ export function SplitDayCard({
         </div>
       }
     >
-      <div className="wtrack-split-day-card__body">
-        <div>
-          <div className="wtrack-split-day-card__badges">
-            <AppBadge label={dayNumber} tone="primary" />
-            <AppBadge
-              label={day.type === 'workout' ? 'Workout' : 'Rest'}
-              tone={day.type === 'workout' ? 'secondary' : 'default'}
-              icon={
-                day.type === 'workout' ? (
-                  <FitnessCenterIcon fontSize="small" />
-                ) : (
-                  <HotelIcon fontSize="small" />
-                )
-              }
-            />
+      <div className="wtrack-split-day-card__row">
+        <div className={tileClasses} aria-hidden="true">
+          {day.type === 'rest' && !isToday ? (
+            <HotelIcon fontSize="small" />
+          ) : (
+            formatDayShortCode(day.dayIndex)
+          )}
+        </div>
+
+        <div className="wtrack-split-day-card__info">
+          <div className="wtrack-split-day-card__eyebrow-row">
+            <span className="wtrack-split-day-card__eyebrow">
+              {dayNumber.toUpperCase()}
+              {day.type === 'rest' ? ' · REST' : ''}
+            </span>
+            {isToday ? <span className="wtrack-split-day-card__today-pill">TODAY</span> : null}
             {mealPlan ? (
               <AppBadge
                 label={mealPlan.name}
@@ -117,36 +133,24 @@ export function SplitDayCard({
               />
             ) : null}
           </div>
+
           <Typography variant="h4" component="h3">
             {displayName}
           </Typography>
+
+          <Typography variant="body2" className="wtrack-split-day-card__preview">
+            {previewLine}
+          </Typography>
         </div>
 
-        {day.type === 'rest' ? (
-          <Typography variant="body2" className="wtrack-split-day-card__empty-text">
-            Scheduled rest day in the repeating cycle.
-          </Typography>
-        ) : assignedExercises.length === 0 ? (
-          <Typography variant="body2" className="wtrack-split-day-card__empty-text">
-            No exercises assigned yet.
-          </Typography>
-        ) : (
-          <ol className="wtrack-split-day-card__exercises" aria-label={`${dayNumber} exercises`}>
-            {assignedExercises.map(({ assignment, exercise }, index) => (
-              <li key={assignment.id} className="wtrack-split-day-card__exercise-row">
-                <div className="wtrack-split-day-card__exercise-name">
-                  <Typography variant="caption" className="wtrack-split-day-card__order">
-                    {index + 1}.
-                  </Typography>
-                  <Typography variant="body2" className="truncate">
-                    {exercise ? exercise.name : 'Removed exercise'}
-                  </Typography>
-                </div>
-                <AppBadge label={formatSetsLabel(assignment.sets)} />
-              </li>
-            ))}
-          </ol>
-        )}
+        {day.type === 'workout' ? (
+          <div className="wtrack-split-day-card__trailing" aria-hidden="true">
+            <span className="wtrack-split-day-card__count-circle">
+              {assignedExercises.length}
+            </span>
+            <ChevronRightIcon fontSize="small" className="wtrack-split-day-card__chevron" />
+          </div>
+        ) : null}
       </div>
     </AppCard>
   );

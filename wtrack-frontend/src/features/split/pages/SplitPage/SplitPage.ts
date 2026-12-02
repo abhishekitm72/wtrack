@@ -3,6 +3,7 @@ import type { SplitDay, WTrackDatabase } from '../../../../database/index.ts';
 
 export interface SplitPageProps {
   database?: WTrackDatabase;
+  todayDateKey?: string;
 }
 
 export function canAddSplitDay(currentDayCount: number): boolean {

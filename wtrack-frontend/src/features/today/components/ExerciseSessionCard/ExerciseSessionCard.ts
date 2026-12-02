@@ -23,6 +23,13 @@ export function formatLogDefaultSetsLabel(defaultSets: number): string {
   return `Log ${defaultSets} ${defaultSets === 1 ? 'Set' : 'Sets'}`;
 }
 
+export function formatExerciseSetSummary(loggedCount: number, defaultSets: number): string {
+  if (loggedCount === 0) {
+    return `${defaultSets} ${defaultSets === 1 ? 'set' : 'sets'} planned`;
+  }
+  return `${loggedCount} ${loggedCount === 1 ? 'set' : 'sets'} logged`;
+}
+
 export function canLogDefaultSets(existingSetCount: number, defaultSets: number): boolean {
   return existingSetCount < defaultSets;
 }

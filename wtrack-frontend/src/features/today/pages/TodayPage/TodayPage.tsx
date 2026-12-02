@@ -1,28 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import HotelIcon from '@mui/icons-material/Hotel';
-import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
+import RestaurantIcon from '@mui/icons-material/Restaurant';
 import {
   Alert,
+  Button,
   CircularProgress,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
-import {
-  AppBadge,
-  AppButton,
-  AppEmptyState,
-  AppSectionHeader,
-} from '../../../../components/index.ts';
-import {
-  formatFullLocalDate,
-  formatWeekday,
-  getTimeGreeting,
-  toLocalDateKey,
-} from '../../../../utils/date.ts';
+import { AppEmptyState } from '../../../../components/index.ts';
+import { formatTodayDateSubtitle, toLocalDateKey } from '../../../../utils/date.ts';
 import { AddExtraExerciseDialog } from '../../components/AddExtraExerciseDialog/AddExtraExerciseDialog.tsx';
 import { ExerciseSessionCard } from '../../components/ExerciseSessionCard/ExerciseSessionCard.tsx';
 import { RestDayDialog } from '../../components/RestDayDialog/RestDayDialog.tsx';
@@ -87,6 +78,7 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
         totalExercises: 0,
         completedExercises: 0,
         totalSets: 0,
+        totalVolumeKg: 0,
         loggedPlannedSets: 0,
         extraExercisesCount: 0,
       };
@@ -163,35 +155,19 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
     }
   };
 
-  const weekdayLabel = formatWeekday(effectiveDate);
-  const fullDateLabel = formatFullLocalDate(effectiveDate);
-  const greeting = getTimeGreeting();
+  const dateSubtitle = formatTodayDateSubtitle(effectiveDate);
   const displayedError = actionError ?? error;
-
-  const headerStatusBadge = (() => {
-    if (!snapshot || snapshot.status === 'no-split') return null;
-    if (snapshot.status === 'rest-override') {
-      return <AppBadge label="Rest Override" tone="warning" />;
-    }
-    if (snapshot.status === 'scheduled-rest') {
-      return <AppBadge label="Rest Day" tone="secondary" />;
-    }
-    return <AppBadge label="Workout" tone="primary" />;
-  })();
 
   return (
     <section className="wtrack-today-page page-container" aria-label="Today">
       <header className="wtrack-today-page__header">
-        <div className="wtrack-today-page__header-top">
-          <div>
-            <Typography variant="body2" className="wtrack-today-page__date-meta">
-              {weekdayLabel} · {fullDateLabel}
-            </Typography>
-            <Typography variant="h2" component="h1">
-              {greeting}
-            </Typography>
-          </div>
-          {headerStatusBadge}
+        <div className="wtrack-today-page__title-block">
+          <Typography variant="h1" component="h1">
+            Today
+          </Typography>
+          <Typography variant="body2" className="wtrack-today-page__date-meta">
+            {dateSubtitle}
+          </Typography>
         </div>
 
         <ToggleButtonGroup
@@ -201,15 +177,14 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
             if (next) setMode(next);
           }}
           aria-label="Today mode"
-          color="primary"
-          className="wtrack-today-page__mode-toggle"
+          className="wtrack-today-page__mode-pill"
         >
-          <ToggleButton value="workout" className="wtrack-today-page__mode-button">
+          <ToggleButton value="workout">
             <FitnessCenterIcon fontSize="small" />
             <span>Workout</span>
           </ToggleButton>
-          <ToggleButton value="meals" className="wtrack-today-page__mode-button">
-            <RestaurantMenuIcon fontSize="small" />
+          <ToggleButton value="meals">
+            <RestaurantIcon fontSize="small" />
             <span>Meals</span>
           </ToggleButton>
         </ToggleButtonGroup>
@@ -217,7 +192,7 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
 
       {mode === 'meals' ? (
         <AppEmptyState
-          icon={<RestaurantMenuIcon />}
+          icon={<RestaurantIcon />}
           title="Today's Meals"
           description="Daily meal tracking and macro logging will be implemented in the upcoming Meals phase."
         />
@@ -255,6 +230,7 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
                 totalExercises={totals.totalExercises}
                 completedExercises={totals.completedExercises}
                 totalSets={totals.totalSets}
+                totalVolumeKg={totals.totalVolumeKg}
                 onRestToday={() => void handleRequestRestToday()}
                 onUndoRest={() => void handleUndoRest()}
                 busy={restBusy}
@@ -262,12 +238,14 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
 
               {snapshot.exerciseSessions.length > 0 ? (
                 <>
-                  <AppSectionHeader
-                    title={
-                      snapshot.status === 'workout' ? 'Exercises' : 'Extra Exercises'
-                    }
-                    count={snapshot.exerciseSessions.length}
-                  />
+                  <div className="wtrack-today-page__section-bar">
+                    <span className="wtrack-today-page__section-eyebrow">
+                      {snapshot.status === 'workout' ? 'EXERCISES' : 'EXTRA EXERCISES'}
+                    </span>
+                    <span className="wtrack-today-page__section-progress">
+                      {totals.completedExercises} of {totals.totalExercises} done
+                    </span>
+                  </div>
 
                   <div className="wtrack-today-page__exercise-list" aria-label="Today exercises">
                     {snapshot.exerciseSessions.map((exerciseSession, index) => {
@@ -304,28 +282,27 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
                   icon={<FitnessCenterIcon />}
                   title="No exercises scheduled for this day"
                   description="Assign exercises to this split day in Split Management, or add an extra exercise for today."
-                  primaryAction={{
-                    label: 'Add Extra Exercise',
-                    onClick: () => setExtraDialogOpen(true),
-                    startIcon: <AddIcon />,
-                  }}
                 />
               ) : (
-                <AppEmptyState
-                  icon={<HotelIcon />}
-                  title="Enjoy your rest day"
-                  description="Recovery is part of your repeating cycle. You can still log an extra exercise below if you decide to train."
-                />
+                <div className="wtrack-today-page__rest-centered">
+                  <div className="wtrack-today-page__rest-icon-circle">
+                    <DirectionsWalkIcon />
+                  </div>
+                  <Typography variant="body1">
+                    {snapshot.status === 'rest-override'
+                      ? 'Rest Taken Today'
+                      : 'Scheduled Rest Day'}
+                  </Typography>
+                </div>
               )}
 
-              <div className="wtrack-today-page__footer-actions">
-                <AppButton
-                  label="Add Extra Exercise"
-                  variant="outlined"
-                  startIcon={<AddIcon />}
-                  onClick={() => setExtraDialogOpen(true)}
-                />
-              </div>
+              <Button
+                startIcon={<AddIcon />}
+                onClick={() => setExtraDialogOpen(true)}
+                className="wtrack-today-page__extra-btn"
+              >
+                Add Extra Exercise
+              </Button>
 
               <AddExtraExerciseDialog
                 open={extraDialogOpen}

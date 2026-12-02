@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
+import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
-import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
+import RepeatIcon from '@mui/icons-material/Repeat';
+import RestaurantIcon from '@mui/icons-material/Restaurant';
 import SettingsBrightnessOutlinedIcon from '@mui/icons-material/SettingsBrightnessOutlined';
-import TodayIcon from '@mui/icons-material/Today';
 import {
   AppBar,
   BottomNavigation,
@@ -49,6 +49,10 @@ export default function App({
     return <SettingsBrightnessOutlinedIcon fontSize="small" />;
   };
 
+  const handleCycleTheme = () => {
+    setThemePreference(getNextThemePreference(preference));
+  };
+
   const renderContent = () => {
     switch (activeTab) {
       case 'today':
@@ -60,12 +64,12 @@ export default function App({
           />
         );
       case 'split':
-        return <SplitHubPage database={database} />;
+        return <SplitHubPage database={database} todayDateKey={todayDateKey} />;
       case 'meals':
         return (
           <section className="page-container" aria-label="Meals">
             <AppEmptyState
-              icon={<RestaurantMenuIcon />}
+              icon={<RestaurantIcon />}
               title="Meals"
               description="Meal plans and nutrition tracking will be built in a future phase."
             />
@@ -75,7 +79,7 @@ export default function App({
         return (
           <section className="page-container" aria-label="You">
             <AppEmptyState
-              icon={<PersonOutlineIcon />}
+              icon={<AccountCircleIcon />}
               title="You"
               description="Personal profile, trends, and preferences will be built in a future phase. All workout data is stored locally on your device."
             />
@@ -99,66 +103,76 @@ export default function App({
             </Typography>
           </div>
 
-          <div className="wtrack-app-shell__desktop-nav">
-            <Tabs
-              value={activeTab}
-              onChange={(_event, next: ActiveTab) => setActiveTab(next)}
-              aria-label="Primary navigation"
-            >
-              <Tab
-                value="today"
-                label="Today"
-                icon={<TodayIcon fontSize="small" />}
-                iconPosition="start"
-              />
-              <Tab
-                value="split"
-                label="Split"
-                icon={<CalendarMonthIcon fontSize="small" />}
-                iconPosition="start"
-              />
-              <Tab
-                value="meals"
-                label="Meals"
-                icon={<RestaurantMenuIcon fontSize="small" />}
-                iconPosition="start"
-              />
-              <Tab
-                value="you"
-                label="You"
-                icon={<PersonOutlineIcon fontSize="small" />}
-                iconPosition="start"
-              />
-            </Tabs>
-          </div>
+          <Tabs
+            value={activeTab}
+            onChange={(_event, next: ActiveTab) => setActiveTab(next)}
+            aria-label="Primary navigation"
+          >
+            <Tab
+              value="today"
+              label="Today"
+              icon={<FitnessCenterIcon fontSize="small" />}
+              iconPosition="start"
+            />
+            <Tab
+              value="split"
+              label="Split"
+              icon={<RepeatIcon fontSize="small" />}
+              iconPosition="start"
+            />
+            <Tab
+              value="meals"
+              label="Meals"
+              icon={<RestaurantIcon fontSize="small" />}
+              iconPosition="start"
+            />
+            <Tab
+              value="you"
+              label="You"
+              icon={<AccountCircleIcon fontSize="small" />}
+              iconPosition="start"
+            />
+          </Tabs>
 
           <Tooltip title={themeTooltip}>
-            <IconButton
-              aria-label={themeTooltip}
-              onClick={() => setThemePreference(getNextThemePreference(preference))}
-            >
+            <IconButton aria-label={themeTooltip} onClick={handleCycleTheme}>
               {renderThemeIcon()}
             </IconButton>
           </Tooltip>
         </Toolbar>
       </AppBar>
 
+      <div className="wtrack-app-shell__mobile-top-utility">
+        <Tooltip title={themeTooltip}>
+          <IconButton
+            aria-label={themeTooltip}
+            onClick={handleCycleTheme}
+            size="small"
+            className="wtrack-app-shell__theme-pill"
+          >
+            {renderThemeIcon()}
+          </IconButton>
+        </Tooltip>
+      </div>
+
       <Box component="main" aria-label={ariaLabel} className="wtrack-app-shell__main">
         {renderContent()}
       </Box>
 
-      <Paper elevation={0} className="wtrack-app-shell__bottom-nav">
-        <BottomNavigation
-          value={activeTab}
-          onChange={(_event, next: ActiveTab) => setActiveTab(next)}
-          showLabels
-        >
-          <BottomNavigationAction value="today" label="Today" icon={<TodayIcon />} />
-          <BottomNavigationAction value="split" label="Split" icon={<CalendarMonthIcon />} />
-          <BottomNavigationAction value="meals" label="Meals" icon={<RestaurantMenuIcon />} />
-          <BottomNavigationAction value="you" label="You" icon={<PersonOutlineIcon />} />
-        </BottomNavigation>
-      </Paper>
+      <div className="wtrack-app-shell__bottom-nav-wrap">
+        <Paper elevation={0} className="wtrack-app-shell__bottom-nav">
+          <BottomNavigation
+            value={activeTab}
+            onChange={(_event, next: ActiveTab) => setActiveTab(next)}
+            showLabels
+          >
+            <BottomNavigationAction value="today" label="Today" icon={<FitnessCenterIcon />} />
+            <BottomNavigationAction value="split" label="Split" icon={<RepeatIcon />} />
+            <BottomNavigationAction value="meals" label="Meals" icon={<RestaurantIcon />} />
+            <BottomNavigationAction value="you" label="You" icon={<AccountCircleIcon />} />
+          </BottomNavigation>
+        </Paper>
+      </div>
     </Box>
   );
 }

@@ -4,6 +4,7 @@ export interface SplitDayCardProps {
   day: SplitDay;
   totalDays: number;
   selected: boolean;
+  isToday?: boolean;
   canDelete: boolean;
   exerciseMap: ReadonlyMap<string, Exercise>;
   mealPlan?: MealPlan;
@@ -19,4 +20,21 @@ export function canMoveDayUp(dayIndex: number): boolean {
 
 export function canMoveDayDown(dayIndex: number, totalDays: number): boolean {
   return dayIndex < totalDays - 1;
+}
+
+export function formatDayShortCode(dayIndex: number): string {
+  return `D${dayIndex + 1}`;
+}
+
+export function formatExercisePreviewLine(
+  exerciseNames: readonly string[],
+  isRest: boolean,
+): string {
+  if (isRest) {
+    return 'Recovery & rest';
+  }
+  if (exerciseNames.length === 0) {
+    return 'No exercises assigned yet';
+  }
+  return exerciseNames.join(' · ');
 }

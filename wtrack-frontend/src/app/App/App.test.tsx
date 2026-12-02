@@ -54,11 +54,11 @@ describe('App', () => {
 
     await screen.findByText(/no workout split configured yet/i);
 
-    const themeButton = screen.getByRole('button', { name: /theme:/i });
-    fireEvent.click(themeButton); // system -> light
+    const themeButtons = screen.getAllByRole('button', { name: /theme:/i });
+    fireEvent.click(themeButtons[0]); // system -> light
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
 
-    fireEvent.click(screen.getByRole('button', { name: /theme:/i })); // light -> dark
+    fireEvent.click(screen.getAllByRole('button', { name: /theme:/i })[0]); // light -> dark
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 });

@@ -6,7 +6,6 @@
 .wtrack-exercise-session-card__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--spacing-2);
 }
 
@@ -15,6 +14,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-2);
   background: transparent;
   border: 0;
@@ -34,22 +34,25 @@
   flex: 1;
 }
 
+.wtrack-exercise-session-card__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
 .wtrack-exercise-session-card__title-completed {
   text-decoration: line-through;
   color: var(--color-text-secondary);
 }
 
-.wtrack-exercise-session-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-1);
+.wtrack-exercise-session-card__subtitle {
+  color: var(--color-text-secondary);
 }
 
-.wtrack-exercise-session-card__header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-1);
+.wtrack-exercise-session-card__chevron {
+  color: var(--color-text-muted);
+  flex: 0 0 auto;
 }
 
 .wtrack-exercise-session-card__body {
@@ -74,7 +77,35 @@
 
 .wtrack-exercise-session-card__actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-2);
+}
+
+.wtrack-exercise-session-card__log-btn {
+  flex: 1;
+  min-height: var(--touch-target-min);
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wtrack-exercise-session-card__log-btn:hover {
+  background-color: var(--color-primary-subtle);
+  opacity: 0.92;
+}
+
+.wtrack-exercise-session-card__add-set-btn {
+  flex: 0 0 auto;
+  min-height: var(--touch-target-min);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  padding-left: var(--spacing-4);
+  padding-right: var(--spacing-4);
+}
+
+.wtrack-exercise-session-card__add-set-btn:hover {
+  background-color: var(--color-surface-hover);
 }

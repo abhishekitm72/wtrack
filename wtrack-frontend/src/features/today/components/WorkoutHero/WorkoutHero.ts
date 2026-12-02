@@ -1,4 +1,3 @@
-import type { AppBadgeTone } from '../../../../components/index.ts';
 import type { TodayWorkoutStatus } from '../../../../database/index.ts';
 
 export interface WorkoutHeroProps {
@@ -8,14 +7,10 @@ export interface WorkoutHeroProps {
   totalExercises: number;
   completedExercises: number;
   totalSets: number;
+  totalVolumeKg: number;
   onRestToday: () => void;
   onUndoRest: () => void;
   busy?: boolean;
-}
-
-export interface HeroStatusMeta {
-  label: string;
-  tone: AppBadgeTone;
 }
 
 export function computeWorkoutProgressPercent(completed: number, total: number): number {
@@ -29,21 +24,4 @@ export function isWorkoutFullyCompleted(
   totalExercises: number,
 ): boolean {
   return status === 'workout' && totalExercises > 0 && completedExercises === totalExercises;
-}
-
-export function getHeroStatusMeta(
-  status: Exclude<TodayWorkoutStatus, 'no-split'>,
-  completedExercises: number,
-  totalExercises: number,
-): HeroStatusMeta {
-  if (status === 'rest-override') {
-    return { label: 'Rest Override', tone: 'warning' };
-  }
-  if (status === 'scheduled-rest') {
-    return { label: 'Rest Day', tone: 'secondary' };
-  }
-  if (isWorkoutFullyCompleted(status, completedExercises, totalExercises)) {
-    return { label: 'Workout Complete', tone: 'success' };
-  }
-  return { label: 'Workout Day', tone: 'primary' };
 }

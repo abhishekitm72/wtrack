@@ -1,4 +1,5 @@
 import type { ExerciseSession, WorkoutSet, WTrackDatabase } from '../../../../database/index.ts';
+import { computeWorkoutVolumeKg } from '../../services/exerciseHistory.service.ts';
 
 export type TodayMode = 'workout' | 'meals';
 
@@ -15,6 +16,7 @@ export interface TodayWorkoutTotals {
   totalExercises: number;
   completedExercises: number;
   totalSets: number;
+  totalVolumeKg: number;
   loggedPlannedSets: number;
   extraExercisesCount: number;
 }
@@ -46,6 +48,7 @@ export function computeTodayWorkoutTotals(
     totalExercises: exerciseSessions.length,
     completedExercises,
     totalSets,
+    totalVolumeKg: computeWorkoutVolumeKg(setsByExerciseSessionId),
     loggedPlannedSets,
     extraExercisesCount,
   };

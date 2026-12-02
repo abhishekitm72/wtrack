@@ -2,34 +2,36 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Backgrounds & Surfaces */
-  --color-bg: #faf8f5;
-  --color-bg-subtle: #f3efe9;
+  /* Backgrounds & Surfaces (matched to WTrack iOS) */
+  --color-bg: #f5f6f8;
+  --color-bg-subtle: #eef1f4;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-surface-hover: #f5f2ed;
+  --color-surface-hover: #f2f4f7;
+  --color-surface-glass: rgba(255, 255, 255, 0.88);
+  --color-nav-active-pill: #ebedf0;
 
   /* Text */
   --color-text-primary: #161b22;
-  --color-text-secondary: #57606a;
-  --color-text-muted: #76808c;
+  --color-text-secondary: #646c77;
+  --color-text-muted: #8b949e;
   --color-text-inverse: #ffffff;
 
   /* Borders & Dividers */
-  --color-border: #e5dfd6;
-  --color-border-strong: #cfc6ba;
-  --color-divider: #eae4dc;
+  --color-border: #e6e9ee;
+  --color-border-strong: #d3d8e0;
+  --color-divider: #eceff3;
 
-  /* Brand Accents (wtrack palette) */
+  /* Brand Accents (wtrack iOS palette) */
   --color-primary: #a9583f;
   --color-primary-hover: #914933;
   --color-primary-active: #7a3c29;
-  --color-primary-subtle: #f7eae5;
+  --color-primary-subtle: #f5eae6;
   --color-on-primary: #ffffff;
 
-  --color-secondary: #4f6d5a;
-  --color-secondary-hover: #3f5949;
-  --color-secondary-subtle: #eaf1ec;
+  --color-secondary: #5a7184;
+  --color-secondary-hover: #495d6e;
+  --color-secondary-subtle: #eaf0f4;
   --color-on-secondary: #ffffff;
 
   /* Semantic Colours */
@@ -43,10 +45,10 @@
   --color-info-subtle: #e8f2fa;
 
   /* Elevation Shadows */
-  --shadow-xs: 0 1px 2px rgba(22, 27, 34, 0.05);
-  --shadow-sm: 0 2px 6px rgba(22, 27, 34, 0.07);
-  --shadow-md: 0 6px 16px rgba(22, 27, 34, 0.09);
-  --shadow-lg: 0 12px 28px rgba(22, 27, 34, 0.12);
+  --shadow-xs: 0 1px 2px rgba(22, 27, 34, 0.04);
+  --shadow-sm: 0 2px 10px rgba(22, 27, 34, 0.05);
+  --shadow-md: 0 6px 18px rgba(22, 27, 34, 0.08);
+  --shadow-lg: 0 10px 30px rgba(22, 27, 34, 0.12);
 }
 
 [data-theme='dark'] {
@@ -54,10 +56,12 @@
 
   /* Backgrounds & Surfaces */
   --color-bg: #0d1117;
-  --color-bg-subtle: #12171f;
+  --color-bg-subtle: #1c222b;
   --color-surface: #161b22;
   --color-surface-elevated: #1e252e;
   --color-surface-hover: #242c37;
+  --color-surface-glass: rgba(22, 27, 34, 0.88);
+  --color-nav-active-pill: rgba(255, 255, 255, 0.1);
 
   /* Text */
   --color-text-primary: #f0f2f5;
@@ -70,16 +74,16 @@
   --color-border-strong: #3d4654;
   --color-divider: #232a33;
 
-  /* Brand Accents (wtrack palette) */
+  /* Brand Accents (wtrack iOS dark palette) */
   --color-primary: #c97358;
   --color-primary-hover: #d8866d;
   --color-primary-active: #b66147;
-  --color-primary-subtle: rgba(201, 115, 88, 0.16);
+  --color-primary-subtle: rgba(201, 115, 88, 0.18);
   --color-on-primary: #ffffff;
 
-  --color-secondary: #6f947c;
-  --color-secondary-hover: #83a890;
-  --color-secondary-subtle: rgba(111, 148, 124, 0.16);
+  --color-secondary: #7c96ab;
+  --color-secondary-hover: #90a9bd;
+  --color-secondary-subtle: rgba(124, 150, 171, 0.18);
   --color-on-secondary: #0d1117;
 
   /* Semantic Colours */
@@ -94,7 +98,7 @@
 
   /* Elevation Shadows */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.52);
 }

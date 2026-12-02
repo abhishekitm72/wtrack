@@ -35,9 +35,11 @@ import {
   formatShrinkCycleWarning,
   type SplitPageProps,
 } from './SplitPage.ts';
+import { resolveScheduledSplitDay } from '../../../today/services/splitCycle.service.ts';
+import { toLocalDateKey } from '../../../../utils/date.ts';
 import './SplitPage.css';
 
-export function SplitPage({ database }: SplitPageProps) {
+export function SplitPage({ database, todayDateKey }: SplitPageProps) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -45,6 +47,7 @@ export function SplitPage({ database }: SplitPageProps) {
     splitState,
     exercises,
     mealPlans,
+    restOverrideDates,
     loading,
     error,
     changeCycleLength,
@@ -100,6 +103,18 @@ export function SplitPage({ database }: SplitPageProps) {
   );
 
   const summary = useMemo(() => getSplitSummary(splitState.days), [splitState.days]);
+
+  const resolvedToday = useMemo(() => {
+    if (splitState.days.length === 0 || !splitState.cycleStartDate) {
+      return null;
+    }
+    return resolveScheduledSplitDay({
+      targetDate: todayDateKey ?? toLocalDateKey(new Date()),
+      cycleStartDate: splitState.cycleStartDate,
+      days: splitState.days,
+      restOverrideDates,
+    });
+  }, [splitState.days, splitState.cycleStartDate, todayDateKey, restOverrideDates]);
 
   const selectedDay = useMemo(
     () => splitState.days.find((day) => day.id === selectedDayId) ?? null,
@@ -233,7 +248,18 @@ export function SplitPage({ database }: SplitPageProps) {
 
       {displayedError ? <Alert severity="error">{displayedError}</Alert> : null}
 
-      <AppCard title="Repeating Cycle" description="Configure how many days repeat in your split (1–14 days).">
+      <AppCard
+        title={
+          summary.totalDays > 0
+            ? `${summary.totalDays}-Day Repeating Cycle`
+            : 'Repeating Cycle'
+        }
+        description={
+          resolvedToday
+            ? `Today: Day ${resolvedToday.cycleDayIndex + 1} · ${getSplitDayDisplayName(resolvedToday.splitDay)}`
+            : 'Configure how many days repeat in your split (1–14 days).'
+        }
+      >
         <div className="wtrack-split-page__cycle-bar">
           <div className="wtrack-split-page__cycle-controls">
             <div className="wtrack-split-page__cycle-input-row">
@@ -332,6 +358,7 @@ export function SplitPage({ database }: SplitPageProps) {
                 day={day}
                 totalDays={splitState.days.length}
                 selected={day.id === selectedDayId}
+                isToday={resolvedToday?.splitDay.id === day.id}
                 canDelete={canDeleteSplitDay(splitState.days.length)}
                 exerciseMap={exerciseMap}
                 mealPlan={day.mealPlanId ? mealPlanMap.get(day.mealPlanId) : undefined}

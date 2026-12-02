@@ -4,5 +4,6 @@ export type SplitSubView = 'split' | 'exercises';
 
 export interface SplitHubPageProps {
   database?: WTrackDatabase;
+  todayDateKey?: string;
   initialView?: SplitSubView;
 }

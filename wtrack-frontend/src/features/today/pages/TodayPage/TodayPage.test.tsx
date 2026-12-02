@@ -74,9 +74,10 @@ describe('TodayPage', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Push Day' })).toBeInTheDocument();
-    // First exercise auto-expanded -> notes and Log 3 Sets button are visible
+    // First exercise auto-expanded -> notes, PREVIOUS history, and VOLUME metric visible
     expect(screen.getByText('Pause on chest')).toBeInTheDocument();
-    expect(screen.getByText(/recent history/i)).toBeInTheDocument();
+    expect(screen.getByText('PREVIOUS')).toBeInTheDocument();
+    expect(screen.getByText('0 kg')).toBeInTheDocument();
 
     // Tap Log 3 Sets
     fireEvent.click(screen.getByRole('button', { name: 'Log 3 Sets' }));
@@ -103,7 +104,7 @@ describe('TodayPage', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(await screen.findByText(/2\. lateral raise/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Lateral Raise' })).toBeInTheDocument();
 
     // Rest Today with logged planned sets -> opens confirmation dialog
     fireEvent.click(screen.getByRole('button', { name: /rest today/i }));
@@ -118,13 +119,14 @@ describe('TodayPage', () => {
 
     // Planned Bench cleared, Extra Lateral Raise preserved, Undo Rest button shown
     expect(await screen.findByRole('button', { name: /undo rest/i })).toBeInTheDocument();
+    expect(screen.getByText(/push day moved to tomorrow/i)).toBeInTheDocument();
     expect(screen.queryByText(/barbell bench press/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/lateral raise/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lateral Raise' })).toBeInTheDocument();
 
     // Undo Rest -> restores Bench Press alongside Extra Lateral Raise
     fireEvent.click(screen.getByRole('button', { name: /undo rest/i }));
-    expect(await screen.findByText(/barbell bench press/i)).toBeInTheDocument();
-    expect(screen.getByText(/lateral raise/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Barbell Bench Press' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lateral Raise' })).toBeInTheDocument();
   });
 
   it('displays scheduled rest day cleanly', async () => {
@@ -138,7 +140,7 @@ describe('TodayPage', () => {
       </AppThemeProvider>,
     );
 
-    expect(await screen.findByText(/enjoy your rest day/i)).toBeInTheDocument();
-    expect(screen.getAllByText('Rest Day').length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByText('Scheduled Rest Day')).toBeInTheDocument();
+    expect(screen.getByText('Rest Day')).toBeInTheDocument();
   });
 });
