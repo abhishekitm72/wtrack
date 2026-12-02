@@ -2,13 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
-import { Alert, CircularProgress, useMediaQuery, useTheme } from '@mui/material';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import {
-  AppButton,
+  Alert,
+  Button,
+  CircularProgress,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import {
   AppCard,
   AppDialog,
   AppEmptyState,
-  AppPageHeader,
   ConfirmDialog,
 } from '../../../../components/index.ts';
 import type { SplitDay } from '../../../../database/index.ts';
@@ -186,24 +193,31 @@ export function SplitPage({
       className="wtrack-split-page page-container page-container--wide"
       aria-label="Workout Split"
     >
-      <AppPageHeader
-        title="Workout Split"
-        subtitle={
-          summary.totalDays > 0
-            ? `Repeating ${summary.totalDays}-day cycle · ${summary.workoutDays} working, ${summary.restDays} rest`
-            : 'Configure working and rest days in Profile → Goals, then assign exercises and meal plans here.'
-        }
-        actions={
-          splitState.days.length > 0 && canAddSplitDay(splitState.days.length) ? (
-            <AppButton
-              label="Add Day"
+      <header className="wtrack-split-page__header">
+        <div className="wtrack-split-page__title-row">
+          <Typography variant="h2" component="h1">
+            Workout Split
+          </Typography>
+
+          {onOpenExerciseLibrary ? (
+            <Button
+              variant="text"
               size="small"
-              startIcon={<AddIcon fontSize="small" />}
-              onClick={() => void handleAddDay()}
-            />
-          ) : undefined
-        }
-      />
+              startIcon={<MenuBookOutlinedIcon fontSize="small" />}
+              onClick={onOpenExerciseLibrary}
+              className="wtrack-split-page__library-btn"
+            >
+              Library
+            </Button>
+          ) : null}
+        </div>
+
+        <Typography variant="body2" className="wtrack-split-page__subtitle">
+          {summary.totalDays > 0
+            ? `Repeating ${summary.totalDays}-day cycle · ${summary.workoutDays} working, ${summary.restDays} rest`
+            : 'Configure working and rest days in Profile → Goals, then assign exercises and meal plans here.'}
+        </Typography>
+      </header>
 
       {displayedError ? <Alert severity="error">{displayedError}</Alert> : null}
 
@@ -265,6 +279,19 @@ export function SplitPage({
         >
           {editorNode}
         </AppDialog>
+      ) : null}
+
+      {splitState.days.length > 0 && canAddSplitDay(splitState.days.length) ? (
+        <Tooltip title="Add Day">
+          <button
+            type="button"
+            aria-label="Add Day"
+            className="wtrack-split-page__fab"
+            onClick={() => void handleAddDay()}
+          >
+            <AddIcon />
+          </button>
+        </Tooltip>
       ) : null}
 
       <ConfirmDialog

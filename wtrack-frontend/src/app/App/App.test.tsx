@@ -30,16 +30,18 @@ describe('App', () => {
     expect(main).toBeInTheDocument();
     expect(await screen.findByText(/no workout split configured yet/i)).toBeInTheDocument();
 
-    // Switch to Split -> empty state directs to Profile -> Goals to configure split setup
+    // Switch to Split -> Library text button sits on the Workout Split header line
     fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     expect(await screen.findByRole('heading', { name: 'Workout Split' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Exercise Library' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    expect(await screen.findByRole('heading', { name: 'Exercise Library' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /back to split/i }));
 
     fireEvent.click(await screen.findByRole('button', { name: /go to goals/i }));
     fireEvent.click(await screen.findByRole('button', { name: /save goals/i }));
     expect(await screen.findByText('Goals & split setup saved.')).toBeInTheDocument();
 
-    // Return to Split and access Exercise Library from inside the Day 1 exercise picker
+    // Return to Split and confirm Day 1 + Exercise Library inside picker also work
     fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Configure Day 1' }));
     const selectButtons = await screen.findAllByRole('button', {
