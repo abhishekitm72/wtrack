@@ -119,28 +119,29 @@ export function SplitDayCard({
         </div>
 
         <div className="wtrack-split-day-card__info">
-          <div className="wtrack-split-day-card__eyebrow-row">
-            <span className="wtrack-split-day-card__eyebrow">
-              {dayNumber.toUpperCase()}
-              {day.type === 'rest' ? ' · REST' : ''}
-            </span>
+          <div className="wtrack-split-day-card__title-row">
+            <Typography variant="h4" component="h3">
+              {displayName}
+            </Typography>
             {isToday ? <span className="wtrack-split-day-card__today-pill">TODAY</span> : null}
-            {mealPlan ? (
+            {day.type === 'rest' ? (
+              <span className="wtrack-split-day-card__rest-pill">REST</span>
+            ) : null}
+          </div>
+
+          <Typography variant="body2" className="wtrack-split-day-card__preview">
+            {previewLine}
+          </Typography>
+
+          {mealPlan ? (
+            <div className="wtrack-split-day-card__meal-row">
               <AppBadge
                 label={mealPlan.name}
                 tone="info"
                 icon={<RestaurantMenuIcon fontSize="small" />}
               />
-            ) : null}
-          </div>
-
-          <Typography variant="h4" component="h3">
-            {displayName}
-          </Typography>
-
-          <Typography variant="body2" className="wtrack-split-day-card__preview">
-            {previewLine}
-          </Typography>
+            </div>
+          ) : null}
         </div>
 
         {day.type === 'workout' ? (
