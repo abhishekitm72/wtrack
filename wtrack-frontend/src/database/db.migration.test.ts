@@ -205,4 +205,68 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
 
     v4Db.close();
   });
+
+  it('upgrades a v4 database to v5 preserving bodyStats and enabling profile, bodyStatsGoals, and appleIntegration tables', async () => {
+    const dbName = `wtrack-v4-v5-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    createdDbNames.push(dbName);
+
+    const v4Db = new Dexie(dbName);
+    v4Db.version(4).stores({
+      exercises: 'id, name, createdAt, updatedAt',
+      splitDays: 'id, dayIndex, type, mealPlanId',
+      splitConfig: 'id',
+      mealPlans: 'id, name',
+      workoutSessions: 'id, &date, splitDayId, isRestOverride',
+      exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+      workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+      foods: 'id, name, createdAt, updatedAt',
+      nutritionGoals: 'id',
+      dailyMealLogs: 'id, &date, mealPlanId',
+      dailyMealSlots: 'id, dailyMealLogId, slotType, orderIndex, [dailyMealLogId+orderIndex]',
+      bodyStats: 'id, date, createdAt',
+    });
+
+    await v4Db.open();
+    await v4Db.table('bodyStats').add({
+      id: 'bs-keep',
+      date: '2026-12-01',
+      bodyWeightKg: 75.0,
+      bodyFatPercent: 16.0,
+      neckCm: null,
+      chestCm: null,
+      bellyCm: null,
+      waistCm: null,
+      hipCm: null,
+      leftArmCm: null,
+      rightArmCm: null,
+      leftThighCm: null,
+      rightThighCm: null,
+      targetWeightKg: 72.0,
+      note: 'Pre-v5 check-in',
+      createdAt: '2026-12-01T07:00:00.000Z',
+      updatedAt: '2026-12-01T07:00:00.000Z',
+    });
+    v4Db.close();
+
+    const v5Db = createWTrackDatabase(dbName);
+    await v5Db.open();
+
+    const preserved = await v5Db.bodyStats.get('bs-keep');
+    expect(preserved?.bodyWeightKg).toBe(75.0);
+
+    await v5Db.userProfile.put({
+      id: 'active',
+      name: 'Alex',
+      age: 30,
+      mobileNumber: '+1 555 0100',
+      email: 'alex@example.com',
+      updatedAt: '2026-12-02T00:00:00.000Z',
+    });
+
+    const loadedProfile = await v5Db.userProfile.get('active');
+    expect(loadedProfile?.name).toBe('Alex');
+    expect(loadedProfile?.age).toBe(30);
+
+    v5Db.close();
+  });
 });

@@ -210,62 +210,6 @@ export async function resolveAndSyncTodayMealLog(
   );
 }
 
-/**
- * Switches today's active meal plan (or clears it to `null`), replacing untouched `fromPlan`
- * items with the newly chosen plan's items while preserving manually logged foods and extra meals.
- */
-export async function selectMealPlanForToday(
-  dateKey: string,
-  mealPlanId: string | null,
-  database: WTrackDatabase = db,
-): Promise<TodayMealsSnapshot> {
-  await database.transaction(
-    'rw',
-    database.dailyMealLogs,
-    database.dailyMealSlots,
-    database.mealPlans,
-    async () => {
-      const log = await database.dailyMealLogs.where('date').equals(dateKey).first();
-      if (!log) {
-        throw new Error('Daily meal log not found.');
-      }
-
-      const nextPlan = mealPlanId ? await database.mealPlans.get(mealPlanId) : undefined;
-      if (mealPlanId && !nextPlan) {
-        throw new Error('Selected meal plan not found.');
-      }
-
-      const now = new Date().toISOString();
-      await database.dailyMealLogs.put({
-        ...log,
-        mealPlanId: nextPlan?.id ?? null,
-        isManualPlanOverride: true,
-        updatedAt: now,
-      });
-
-      const slots = await database.dailyMealSlots
-        .where('dailyMealLogId')
-        .equals(log.id)
-        .toArray();
-
-      const updatedSlots = slots.map((slot) => {
-        if (slot.isExtra) return slot;
-        const manualItems = slot.items.filter((item) => !item.fromPlan);
-        const planItems = nextPlan ? buildPlanLoggedItems(nextPlan, slot.slotType) : [];
-        return {
-          ...slot,
-          items: [...planItems, ...manualItems],
-          updatedAt: now,
-        };
-      });
-
-      await database.dailyMealSlots.bulkPut(updatedSlots);
-    },
-  );
-
-  return resolveAndSyncTodayMealLog(dateKey, database);
-}
-
 export async function addFoodToDailySlot(
   slotId: string,
   foodId: string,
@@ -299,41 +243,6 @@ export async function addFoodToDailySlot(
     const updated: DailyMealSlot = {
       ...slot,
       items: [...slot.items, logged],
-      updatedAt: new Date().toISOString(),
-    };
-    await database.dailyMealSlots.put(updated);
-    return updated;
-  });
-}
-
-export async function updateDailySlotFoodServings(
-  slotId: string,
-  itemId: string,
-  servings: number,
-  database: WTrackDatabase = db,
-): Promise<DailyMealSlot> {
-  const validServings = validateServings(servings);
-
-  return database.transaction('rw', database.dailyMealSlots, async () => {
-    const slot = await database.dailyMealSlots.get(slotId);
-    if (!slot) throw new Error('Meal slot not found.');
-
-    const updatedItems = slot.items.map((item) => {
-      if (item.id !== itemId) return item;
-      const ratio = item.servings > 0 ? validServings / item.servings : validServings;
-      return {
-        ...item,
-        servings: validServings,
-        calories: Math.round(item.calories * ratio),
-        proteinGrams: Math.round(item.proteinGrams * ratio * 10) / 10,
-        carbsGrams: Math.round(item.carbsGrams * ratio * 10) / 10,
-        fatGrams: Math.round(item.fatGrams * ratio * 10) / 10,
-      };
-    });
-
-    const updated: DailyMealSlot = {
-      ...slot,
-      items: updatedItems,
       updatedAt: new Date().toISOString(),
     };
     await database.dailyMealSlots.put(updated);

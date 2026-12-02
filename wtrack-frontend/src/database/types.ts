@@ -2,6 +2,11 @@ import type {
   ACTIVE_NUTRITION_GOALS_ID,
   STANDARD_MEAL_SLOTS,
 } from '../constants/nutrition.constants.ts';
+import type {
+  ACTIVE_APPLE_INTEGRATION_ID,
+  ACTIVE_BODY_STATS_GOALS_ID,
+  ACTIVE_USER_PROFILE_ID,
+} from '../constants/profile.constants.ts';
 import type { ACTIVE_SPLIT_CONFIG_ID } from '../constants/split.constants.ts';
 
 export type SplitDayType = 'workout' | 'rest';
@@ -257,3 +262,58 @@ export interface CreateBodyStatInput {
 }
 
 export type UpdateBodyStatInput = Partial<CreateBodyStatInput>;
+
+export interface UserProfile {
+  id: typeof ACTIVE_USER_PROFILE_ID;
+  name: string;
+  age: number | null;
+  mobileNumber: string;
+  email: string;
+  updatedAt: string;
+}
+
+export interface UpdateUserProfileInput {
+  name: string;
+  age: number | null;
+  mobileNumber: string;
+  email: string;
+}
+
+export interface BodyStatsGoals {
+  id: typeof ACTIVE_BODY_STATS_GOALS_ID;
+  targetWeightKg: number | null;
+  targetBodyFatPercent: number | null;
+  targetWaistCm: number | null;
+  targetChestCm: number | null;
+  targetArmCm: number | null;
+  targetThighCm: number | null;
+  updatedAt: string;
+}
+
+export interface UpdateBodyStatsGoalsInput {
+  targetWeightKg: number | null;
+  targetBodyFatPercent: number | null;
+  targetWaistCm: number | null;
+  targetChestCm: number | null;
+  targetArmCm: number | null;
+  targetThighCm: number | null;
+}
+
+export interface AppleIntegrationSettings {
+  id: typeof ACTIVE_APPLE_INTEGRATION_ID;
+  appleWatchConnected: boolean;
+  appleFitnessConnected: boolean;
+  syncWorkouts: boolean;
+  syncActiveCalories: boolean;
+  syncHeartRate: boolean;
+  syncActivityRings: boolean;
+  syncBodyMeasurements: boolean;
+  restTimerHaptics: boolean;
+  deviceName: string;
+  lastSyncedAt: string | null;
+  updatedAt: string;
+}
+
+export type UpdateAppleIntegrationInput = Partial<
+  Omit<AppleIntegrationSettings, 'id' | 'updatedAt'>
+>;

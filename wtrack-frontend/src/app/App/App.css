@@ -38,15 +38,41 @@
   border-radius: var(--radius-sm);
 }
 
-.wtrack-app-shell__theme-pill {
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-primary);
+.wtrack-app-shell__profile-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
   border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.wtrack-app-shell__theme-pill:hover {
-  background-color: var(--color-surface-hover);
+.wtrack-app-shell__profile-pill:hover,
+.wtrack-app-shell__profile-pill--active {
+  background-color: var(--color-primary-subtle);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.wtrack-app-shell__profile-avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
 }
 
 /* Tablet Top Navigation (600-959px) & Desktop Left Sidebar Rail (>= 960px) */
@@ -137,23 +163,57 @@
   flex: 0 0 auto;
 }
 
-.wtrack-app-shell__theme-label {
-  display: none;
-}
-
-.wtrack-app-shell__theme-desktop {
+.wtrack-app-shell__profile-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--spacing-3);
+  padding: 2px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
   background-color: var(--color-bg-subtle);
   color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.wtrack-app-shell__theme-desktop:hover {
+.wtrack-app-shell__profile-trigger:hover {
   background-color: var(--color-surface-hover);
   border-color: var(--color-border-strong);
+}
+
+.wtrack-app-shell__profile-trigger--active {
+  background-color: var(--color-nav-active-pill);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.wtrack-app-shell__profile-copy {
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wtrack-app-shell__profile-name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wtrack-app-shell__profile-sub {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Main Content Area */
@@ -317,14 +377,17 @@
     margin-top: auto;
     padding-top: var(--spacing-4);
     border-top: 1px solid var(--color-divider);
-    justify-content: space-between;
   }
 
-  .wtrack-app-shell__theme-label {
-    display: inline;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
+  .wtrack-app-shell__profile-trigger {
+    width: 100%;
+    justify-content: flex-start;
+    padding: var(--spacing-2) var(--spacing-3);
+    border-radius: var(--radius-lg);
+  }
+
+  .wtrack-app-shell__profile-copy {
+    display: flex;
   }
 
   .wtrack-app-shell__main {

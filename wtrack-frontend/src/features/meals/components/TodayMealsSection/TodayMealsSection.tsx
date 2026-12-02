@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import LunchDiningOutlinedIcon from '@mui/icons-material/LunchDiningOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import TuneIcon from '@mui/icons-material/Tune';
 import {
   Alert,
   Button,
@@ -25,7 +24,6 @@ import { useTodayMeals } from '../../hooks/useTodayMeals.ts';
 import { computeDailyNutritionSummary } from '../../services/nutrition.service.ts';
 import { FoodPickerDialog } from '../FoodPickerDialog/FoodPickerDialog.tsx';
 import { MealSlotCard } from '../MealSlotCard/MealSlotCard.tsx';
-import { NutritionGoalsDialog } from '../NutritionGoalsDialog/NutritionGoalsDialog.tsx';
 import type { TodayMealsSectionProps } from './TodayMealsSection.ts';
 import './TodayMealsSection.css';
 
@@ -43,12 +41,8 @@ export function TodayMealsSection({
     setSlotCompleted,
     addExtraMeal,
     deleteExtraMeal,
-    updateGoals,
     quickCreateFood,
   } = useTodayMeals(dateKey, database);
-
-  const [goalsOpen, setGoalsOpen] = useState(false);
-  const [savingGoals, setSavingGoals] = useState(false);
 
   const [pickerSlot, setPickerSlot] = useState<DailyMealSlot | null>(null);
   const [addingFood, setAddingFood] = useState(false);
@@ -163,15 +157,6 @@ export function TodayMealsSection({
                     <LunchDiningOutlinedIcon fontSize="small" />
                     <span>{snapshot.activeMealPlan ? snapshot.activeMealPlan.name : 'Extra Meals'}</span>
                   </span>
-
-                  <Button
-                    size="small"
-                    startIcon={<TuneIcon fontSize="small" />}
-                    onClick={() => setGoalsOpen(true)}
-                    className="wtrack-today-meals__pill-btn"
-                  >
-                    Goals
-                  </Button>
                 </div>
 
                 <div className="wtrack-today-meals__calorie-row">
@@ -252,21 +237,6 @@ export function TodayMealsSection({
           </div>
         </div>
       )}
-
-      <NutritionGoalsDialog
-        open={goalsOpen}
-        goals={snapshot.goals}
-        saving={savingGoals}
-        onSave={async (input) => {
-          setSavingGoals(true);
-          try {
-            await updateGoals(input);
-          } finally {
-            setSavingGoals(false);
-          }
-        }}
-        onClose={() => setGoalsOpen(false)}
-      />
 
       <FoodPickerDialog
         open={Boolean(pickerSlot)}

@@ -6,14 +6,10 @@ import {
   deleteExtraMealSlot,
   removeFoodFromDailySlot,
   resolveAndSyncTodayMealLog,
-  saveNutritionGoals,
-  selectMealPlanForToday,
   toggleDailySlotCompletion,
-  updateDailySlotFoodServings,
   type CreateFoodInput,
   type FoodItem,
   type TodayMealsSnapshot,
-  type UpdateNutritionGoalsInput,
   type WTrackDatabase,
 } from '../../../database/index.ts';
 import { toLocalDateKey } from '../../../utils/date.ts';
@@ -23,14 +19,11 @@ export interface UseTodayMealsResult {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  selectMealPlan: (mealPlanId: string | null) => Promise<void>;
   addFoodToSlot: (slotId: string, foodId: string, servings: number) => Promise<void>;
-  updateFoodServings: (slotId: string, itemId: string, servings: number) => Promise<void>;
   removeFoodFromSlot: (slotId: string, itemId: string) => Promise<void>;
   setSlotCompleted: (slotId: string, isCompleted: boolean) => Promise<void>;
   addExtraMeal: (title: string) => Promise<void>;
   deleteExtraMeal: (slotId: string) => Promise<void>;
-  updateGoals: (input: UpdateNutritionGoalsInput) => Promise<void>;
   quickCreateFood: (input: CreateFoodInput) => Promise<FoodItem>;
 }
 
@@ -67,25 +60,9 @@ export function useTodayMeals(
     await loadSnapshot(false);
   }, [loadSnapshot]);
 
-  const selectMealPlan = useCallback(
-    async (mealPlanId: string | null) => {
-      const next = await selectMealPlanForToday(effectiveDate, mealPlanId, database);
-      setSnapshot(next);
-    },
-    [effectiveDate, database],
-  );
-
   const addFoodToSlot = useCallback(
     async (slotId: string, foodId: string, servings: number) => {
       await addFoodToDailySlot(slotId, foodId, servings, database);
-      await loadSnapshot(false);
-    },
-    [database, loadSnapshot],
-  );
-
-  const updateFoodServings = useCallback(
-    async (slotId: string, itemId: string, servings: number) => {
-      await updateDailySlotFoodServings(slotId, itemId, servings, database);
       await loadSnapshot(false);
     },
     [database, loadSnapshot],
@@ -131,14 +108,6 @@ export function useTodayMeals(
     [database, loadSnapshot],
   );
 
-  const updateGoals = useCallback(
-    async (input: UpdateNutritionGoalsInput) => {
-      const nextGoals = await saveNutritionGoals(input, database);
-      setSnapshot((prev) => (prev ? { ...prev, goals: nextGoals } : prev));
-    },
-    [database],
-  );
-
   const quickCreateFood = useCallback(
     async (input: CreateFoodInput) => {
       const created = await createFood(input, database);
@@ -153,14 +122,11 @@ export function useTodayMeals(
     loading,
     error,
     refresh,
-    selectMealPlan,
     addFoodToSlot,
-    updateFoodServings,
     removeFoodFromSlot,
     setSlotCompleted,
     addExtraMeal,
     deleteExtraMeal,
-    updateGoals,
     quickCreateFood,
   };
 }

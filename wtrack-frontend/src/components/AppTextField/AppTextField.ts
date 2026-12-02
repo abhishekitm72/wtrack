@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 export interface AppTextFieldProps {
   id?: string;
   label: string;
+  type?: 'text' | 'number' | 'email' | 'tel';
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;

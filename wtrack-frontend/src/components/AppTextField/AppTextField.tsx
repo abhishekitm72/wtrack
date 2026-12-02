@@ -5,6 +5,7 @@ import './AppTextField.css';
 export function AppTextField({
   id,
   label,
+  type = 'text',
   value,
   onChange,
   placeholder,
@@ -25,6 +26,7 @@ export function AppTextField({
     <TextField
       id={id}
       label={label}
+      type={type}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}

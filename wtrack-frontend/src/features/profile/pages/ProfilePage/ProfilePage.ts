@@ -1,0 +1,41 @@
+import type { UserProfile, WTrackDatabase } from '../../../../database/index.ts';
+
+export type ProfileTab = 'details' | 'goals' | 'apple' | 'appearance';
+
+export interface ProfilePageProps {
+  database?: WTrackDatabase;
+  onProfileUpdated?: (profile: UserProfile) => void;
+}
+
+export function getProfileInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function parseOptionalNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+export function parseOptionalInteger(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isInteger(parsed) ? parsed : Number.NaN;
+}
+
+export function formatSyncTimestamp(iso: string | null): string {
+  if (!iso) return 'Never synced';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Never synced';
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}

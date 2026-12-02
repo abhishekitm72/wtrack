@@ -51,9 +51,15 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Trends' }));
     expect(await screen.findByRole('heading', { name: 'Trends' })).toBeInTheDocument();
+
+    // Open Profile from the shell button that replaced the old Theme toggle
+    expect(screen.queryByRole('button', { name: /theme:/i })).not.toBeInTheDocument();
+    const profileButtons = screen.getAllByRole('button', { name: 'Profile' });
+    fireEvent.click(profileButtons[0]);
+    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
   });
 
-  it('cycles theme mode across light, dark, and system', async () => {
+  it('switches theme mode via Profile Appearance tab', async () => {
     render(
       <AppThemeProvider>
         <App todayDateKey="2026-06-10" database={testDb} />
@@ -62,11 +68,13 @@ describe('App', () => {
 
     await screen.findByText(/no workout split configured yet/i);
 
-    const themeButtons = screen.getAllByRole('button', { name: /theme:/i });
-    fireEvent.click(themeButtons[0]); // system -> light
+    fireEvent.click(screen.getAllByRole('button', { name: 'Profile' })[0]);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Appearance' }));
+
+    fireEvent.click(screen.getByRole('radio', { name: /^light\b/i }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
 
-    fireEvent.click(screen.getAllByRole('button', { name: /theme:/i })[0]); // light -> dark
+    fireEvent.click(screen.getByRole('radio', { name: /^dark\b/i }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 });

@@ -6,6 +6,7 @@ import {
   deleteBodyStat,
   getAllBodyStats,
   getAllRestOverrideDates,
+  getBodyStatsGoals,
   getNutritionGoals,
   getNutritionRangeLogs,
   getSplitState,
@@ -13,6 +14,7 @@ import {
   setCycleStartDate,
   updateBodyStat,
   type BodyStatCheckIn,
+  type BodyStatsGoals,
   type CreateBodyStatInput,
   type DailyMealLogWithSlots,
   type NutritionGoals,
@@ -31,6 +33,7 @@ import {
 export interface YouTrendsData {
   splitState: SplitState;
   goals: NutritionGoals;
+  bodyStatsGoals: BodyStatsGoals;
   checkIns: BodyStatCheckIn[];
   allRestOverrideDates: string[];
   weeklyMealLogs: DailyMealLogWithSlots[];
@@ -79,6 +82,7 @@ export function useYouTrends(
       const [
         splitState,
         goals,
+        bodyStatsGoals,
         checkIns,
         allRestOverrideDates,
         weeklyMealLogs,
@@ -87,6 +91,7 @@ export function useYouTrends(
       ] = await Promise.all([
         getSplitState(database),
         getNutritionGoals(database),
+        getBodyStatsGoals(database),
         getAllBodyStats(database),
         getAllRestOverrideDates(database),
         getNutritionRangeLogs(weekStart, effectiveToday, database),
@@ -97,6 +102,7 @@ export function useYouTrends(
       setData({
         splitState,
         goals: goals ?? createDefaultNutritionGoals(),
+        bodyStatsGoals,
         checkIns,
         allRestOverrideDates,
         weeklyMealLogs,

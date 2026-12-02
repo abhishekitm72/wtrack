@@ -26,14 +26,17 @@ import {
 } from '../../../../constants/nutrition.constants.ts';
 import type { MealPlan, StandardMealSlotType } from '../../../../database/index.ts';
 import { FoodPickerDialog } from '../../components/FoodPickerDialog/FoodPickerDialog.tsx';
-import { formatAttachedSplitDaysLabel } from '../../components/MealPlanCard/MealPlanCard.ts';
 import { useMealPlans } from '../../hooks/useMealPlans.ts';
 import {
   computeMealPlanSummary,
   scalePlanItemMacros,
 } from '../../services/nutrition.service.ts';
 import { FoodLibraryPage } from '../FoodLibraryPage/FoodLibraryPage.tsx';
-import type { MealsHubPageProps, MealsSubView } from './MealsHubPage.ts';
+import {
+  formatAttachedSplitDaysLabel,
+  type MealsHubPageProps,
+  type MealsSubView,
+} from './MealsHubPage.ts';
 import './MealsHubPage.css';
 
 function renderPlanSlotIcon(slotType: StandardMealSlotType) {

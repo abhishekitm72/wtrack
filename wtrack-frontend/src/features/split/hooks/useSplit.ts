@@ -12,7 +12,6 @@ import {
   removeExerciseFromDay,
   reorderDayExercises,
   reorderSplitDays,
-  setCycleLength,
   updateDayExerciseSets,
   updateSplitDay,
   type AddSplitDayInput,
@@ -33,7 +32,6 @@ export interface UseSplitResult {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  changeCycleLength: (length: number) => Promise<SplitState>;
   applySplitComposition: (workingDays: number, restDays: number) => Promise<SplitState>;
   createDay: (input?: AddSplitDayInput) => Promise<SplitDay>;
   saveDay: (dayId: string, patch: UpdateSplitDayInput) => Promise<SplitDay>;
@@ -80,15 +78,6 @@ export function useSplit(database?: WTrackDatabase): UseSplitResult {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
-  const changeCycleLength = useCallback(
-    async (length: number) => {
-      const next = await setCycleLength(length, database);
-      setSplitState(next);
-      return next;
-    },
-    [database],
-  );
 
   const applySplitComposition = useCallback(
     async (workingDays: number, restDays: number) => {
@@ -194,7 +183,6 @@ export function useSplit(database?: WTrackDatabase): UseSplitResult {
     loading,
     error,
     refresh,
-    changeCycleLength,
     applySplitComposition,
     createDay,
     saveDay,

@@ -17,12 +17,10 @@ import {
   removeFoodFromDailySlot,
   resolveAndSyncTodayMealLog,
   saveNutritionGoals,
-  selectMealPlanForToday,
   setCycleLength,
   setCycleStartDate,
   setDayMealPlan,
   toggleDailySlotCompletion,
-  updateDailySlotFoodServings,
   updateFood,
   type WTrackDatabase,
 } from '../index.ts';
@@ -130,22 +128,15 @@ describe('Phase 4 Nutrition Repositories & Persistence', () => {
 
     // Manually add whey to second standard slot and add an Extra Meal
     const manualSlot = snap2.slots.find((s) => s.slotType === manualSlotType)!;
-    const updatedManual = await addFoodToDailySlot(manualSlot.id, whey.id, 2, testDb);
-    expect(updatedManual.items[0].calories).toBe(240);
-
-    const scaledManual = await updateDailySlotFoodServings(
-      manualSlot.id,
-      updatedManual.items[0].id,
-      1,
-      testDb,
-    );
-    expect(scaledManual.items[0].calories).toBe(120);
+    const updatedManual = await addFoodToDailySlot(manualSlot.id, whey.id, 1, testDb);
+    expect(updatedManual.items[0].calories).toBe(120);
 
     const extra = await addExtraMealSlot(snap2.log.id, 'Post-Workout Shake', testDb);
     await toggleDailySlotCompletion(extra.id, true, testDb);
 
-    // Switch plan to Rest Day Meal -> replaces fromPlan items, preserves manual items & Extra Meal
-    const switched = await selectMealPlanForToday('2026-06-15', restPlan.id, testDb);
+    // Update attached meal plan on split day to Rest Day Meal -> syncs fromPlan items, preserves manual items & Extra Meal
+    await setDayMealPlan(split.days[0].id, restPlan.id, testDb);
+    const switched = await resolveAndSyncTodayMealLog('2026-06-15', testDb);
     expect(switched.activeMealPlan?.name).toBe('Rest Day Meal');
     expect(switched.slots.find((s) => s.slotType === 'breakfast')!.items).toHaveLength(0);
     expect(switched.slots.find((s) => s.slotType === secondSlotType)!.items[0].foodName).toBe('Whey Isolate');
@@ -170,7 +161,7 @@ describe('Phase 4 Nutrition Repositories & Persistence', () => {
 
     // Delete extra meal and remove manual item
     await deleteExtraMealSlot(extra.id, reopened);
-    await removeFoodFromDailySlot(manualSlot.id, scaledManual.items[0].id, reopened);
+    await removeFoodFromDailySlot(manualSlot.id, updatedManual.items[0].id, reopened);
 
     // Deleting meal plan unlinks both splitDays and dailyMealLogs safely
     await deleteMealPlanRecord(restPlan.id, reopened);

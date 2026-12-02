@@ -51,7 +51,9 @@ export function YouPage({ todayDateKey, database }: YouPageProps) {
   const [deletingEntry, setDeletingEntry] = useState<BodyStatCheckIn | null>(null);
 
   const latestTargetWeightKg =
-    data?.checkIns.find((entry) => entry.targetWeightKg !== null)?.targetWeightKg ?? null;
+    data?.bodyStatsGoals.targetWeightKg ??
+    data?.checkIns.find((entry) => entry.targetWeightKg !== null)?.targetWeightKg ??
+    null;
 
   const handleOpenNewLog = () => {
     setEditingEntry(null);
