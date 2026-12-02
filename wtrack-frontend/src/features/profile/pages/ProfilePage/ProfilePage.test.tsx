@@ -30,7 +30,7 @@ describe('ProfilePage', () => {
     await testDb.delete();
   });
 
-  it('renders the 5-item Profile menu and saves User Details, Goals, Appearance, Apple Watch, and Apple Fitness & Health', async () => {
+  it('renders the 6-item Profile menu and saves User Details, Goals, BMI Calculator, Appearance, Apple Watch, and Apple Fitness & Health', async () => {
     render(
       <AppThemeProvider>
         <ProfilePage database={testDb} />
@@ -42,9 +42,10 @@ describe('ProfilePage', () => {
     const buttons = Array.from(menuNav.querySelectorAll('button')).map((b) => b.textContent);
     expect(buttons[0]).toContain('User Details');
     expect(buttons[1]).toContain('Goals');
-    expect(buttons[2]).toContain('Appearance');
-    expect(buttons[3]).toContain('Apple Watch');
-    expect(buttons[4]).toContain('Apple Fitness & Health');
+    expect(buttons[2]).toContain('BMI Calculator');
+    expect(buttons[3]).toContain('Appearance');
+    expect(buttons[4]).toContain('Apple Watch');
+    expect(buttons[5]).toContain('Apple Fitness & Health');
 
     // 1. User Details
     fireEvent.click(screen.getByRole('button', { name: /user details/i }));
@@ -131,7 +132,20 @@ describe('ProfilePage', () => {
     expect(storedSplit.days.filter((d) => d.type === 'workout')).toHaveLength(5);
     expect(storedSplit.days.filter((d) => d.type === 'rest')).toHaveLength(1);
 
-    // 3. Appearance
+    // 3. BMI Calculator
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Profile' }));
+    fireEvent.click(await screen.findByRole('button', { name: /bmi calculator/i }));
+    fireEvent.change(await screen.findByLabelText(/height \(cm\)/i), { target: { value: '175' } });
+    fireEvent.change(screen.getByLabelText(/weight \(kg\)/i), { target: { value: '70' } });
+    expect(await screen.findByText('22.9')).toBeInTheDocument();
+    expect(screen.getByText('56.7 – 76.3 kg')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Height' }));
+    const heightToast = await screen.findByText('Height saved.');
+    expect(heightToast.closest('.wtrack-toast')).not.toBeNull();
+    const profileWithHeight = await getUserProfile(testDb);
+    expect(profileWithHeight.heightCm).toBe(175);
+
+    // 4. Appearance
     fireEvent.click(screen.getByRole('button', { name: 'Back to Profile' }));
     fireEvent.click(await screen.findByRole('button', { name: /appearance/i }));
     fireEvent.click(await screen.findByRole('radio', { name: /^dark\b/i }));

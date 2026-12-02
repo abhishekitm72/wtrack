@@ -8,6 +8,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
@@ -48,7 +49,9 @@ import {
 import { useAppTheme } from '../../../../context/ThemeContext/ThemeContext.ts';
 import type { ThemePreference } from '../../../../styles/mui-theme.ts';
 import { calculateCaloriesFromMacros } from '../../../meals/services/nutrition.service.ts';
+import { BmiCalculator } from '../../components/BmiCalculator/BmiCalculator.tsx';
 import { useProfile } from '../../hooks/useProfile.ts';
+import { calculateBmi } from '../../services/bmi.service.ts';
 import {
   formatSyncTimestamp,
   getProfileInitials,
@@ -86,6 +89,7 @@ export function ProfilePage({
     loading,
     error,
     saveDetails,
+    saveHeight,
     saveMealGoals,
     saveBodyGoals,
     saveSplitComposition,
@@ -339,9 +343,22 @@ export function ProfilePage({
     }
   };
 
+  const handleSaveHeight = async (heightCm: number | null) => {
+    try {
+      await saveHeight(heightCm);
+      showToast('success', 'Height saved.');
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Unable to save height.');
+    }
+  };
+
   const initials = getProfileInitials(snapshot.profile.name);
   const apple = snapshot.appleIntegration;
   const calculatedCalories = calculateCaloriesFromMacros(proteinGoal, carbsGoal, fatGoal);
+  const savedBmi =
+    snapshot.profile.heightCm && snapshot.latestWeightKg
+      ? calculateBmi(snapshot.latestWeightKg, snapshot.profile.heightCm)
+      : null;
 
   const primaryMenuItems: MenuEntry[] = [
     {
@@ -353,6 +370,12 @@ export function ProfilePage({
       id: 'goals',
       label: 'Goals',
       icon: <FlagOutlinedIcon fontSize="small" />,
+    },
+    {
+      id: 'bmi',
+      label: 'BMI Calculator',
+      hint: savedBmi ? `${savedBmi.bmi.toFixed(1)} · ${savedBmi.label}` : undefined,
+      icon: <MonitorWeightOutlinedIcon fontSize="small" />,
     },
     {
       id: 'appearance',
@@ -924,6 +947,16 @@ export function ProfilePage({
           </div>
         );
       }
+
+      case 'bmi':
+        return (
+          <BmiCalculator
+            savedHeightCm={snapshot.profile.heightCm ?? null}
+            latestWeightKg={snapshot.latestWeightKg}
+            fallbackWeightKg={snapshot.bodyStatsGoals.targetWeightKg}
+            onSaveHeight={handleSaveHeight}
+          />
+        );
 
       case 'appearance':
         return (

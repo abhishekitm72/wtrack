@@ -1,0 +1,192 @@
+.wtrack-bmi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-bmi__unit-row {
+  display: flex;
+  align-items: center;
+}
+
+.wtrack-bmi__inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.wtrack-bmi__inputs-grid--imperial {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wtrack-bmi__save-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wtrack-bmi__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-bmi__score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.wtrack-bmi__score-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wtrack-bmi__score-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+}
+
+.wtrack-bmi__score-value {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 15..35 Visual Scale: 15-18.5 (17.5%), 18.5-25 (32.5%), 25-30 (25%), 30-35 (25%) */
+.wtrack-bmi__scale {
+  position: relative;
+  padding: var(--spacing-2) 0;
+}
+
+.wtrack-bmi__scale-track {
+  display: grid;
+  grid-template-columns: 17.5fr 32.5fr 25fr 25fr;
+  gap: 2px;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.wtrack-bmi__scale-seg--underweight {
+  background-color: var(--color-info);
+}
+
+.wtrack-bmi__scale-seg--normal {
+  background-color: var(--color-success);
+}
+
+.wtrack-bmi__scale-seg--overweight {
+  background-color: var(--color-warning);
+}
+
+.wtrack-bmi__scale-seg--obese {
+  background-color: var(--color-error);
+}
+
+.wtrack-bmi__scale-marker {
+  position: absolute;
+  top: 50%;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 3px solid var(--color-text-primary);
+  box-shadow: var(--shadow-sm);
+  transform: translate(-50%, -50%);
+  transition: left var(--transition-base);
+}
+
+.wtrack-bmi__healthy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+}
+
+.wtrack-bmi__healthy-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.wtrack-bmi__healthy-value {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-bmi__ranges {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.wtrack-bmi__range-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: 1px solid var(--color-divider);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.wtrack-bmi__range-row:last-child {
+  border-bottom: 0;
+}
+
+.wtrack-bmi__range-row--active {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wtrack-bmi__range-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.wtrack-bmi__range-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.wtrack-bmi__range-dot--underweight {
+  background-color: var(--color-info);
+}
+
+.wtrack-bmi__range-dot--normal {
+  background-color: var(--color-success);
+}
+
+.wtrack-bmi__range-dot--overweight {
+  background-color: var(--color-warning);
+}
+
+.wtrack-bmi__range-dot--obese {
+  background-color: var(--color-error);
+}
+
+.wtrack-bmi__range-bounds {
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-bmi__empty {
+  color: var(--color-text-secondary);
+}

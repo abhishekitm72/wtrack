@@ -272,6 +272,7 @@ export interface UserProfile {
   id: typeof ACTIVE_USER_PROFILE_ID;
   name: string;
   age: number | null;
+  heightCm?: number | null;
   mobileNumber: string;
   email: string;
   updatedAt: string;
@@ -280,6 +281,7 @@ export interface UserProfile {
 export interface UpdateUserProfileInput {
   name: string;
   age: number | null;
+  heightCm?: number | null;
   mobileNumber: string;
   email: string;
 }

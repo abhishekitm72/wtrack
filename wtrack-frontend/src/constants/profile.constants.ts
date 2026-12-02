@@ -7,4 +7,6 @@ export const MAX_PROFILE_MOBILE_LENGTH = 24;
 export const MAX_PROFILE_EMAIL_LENGTH = 120;
 export const MIN_PROFILE_AGE = 10;
 export const MAX_PROFILE_AGE = 120;
+export const MIN_PROFILE_HEIGHT_CM = 50;
+export const MAX_PROFILE_HEIGHT_CM = 260;
 export const MAX_APPLE_DEVICE_NAME_LENGTH = 60;

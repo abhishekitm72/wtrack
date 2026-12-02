@@ -4,6 +4,7 @@ import type { UserProfile, WTrackDatabase } from '../../../../database/index.ts'
 export type ProfileSection =
   | 'user-details'
   | 'goals'
+  | 'bmi'
   | 'appearance'
   | 'apple-watch'
   | 'apple-fitness';
@@ -32,6 +33,7 @@ export function validateSplitComposition(workingDays: number, restDays: number):
 export const PROFILE_SECTION_TITLES: Record<ProfileSection, string> = {
   'user-details': 'User Details',
   goals: 'Goals',
+  bmi: 'BMI Calculator',
   appearance: 'Appearance',
   'apple-watch': 'Apple Watch',
   'apple-fitness': 'Apple Fitness & Health',

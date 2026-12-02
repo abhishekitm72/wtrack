@@ -6,6 +6,7 @@ import {
   createDefaultNutritionGoals,
   createDefaultUserProfile,
   db,
+  getAllBodyStats,
   getAppleIntegrationSettings,
   getBodyStatsGoals,
   getNutritionGoals,
@@ -33,6 +34,7 @@ export interface ProfileSnapshot {
   bodyStatsGoals: BodyStatsGoals;
   appleIntegration: AppleIntegrationSettings;
   splitState: SplitState;
+  latestWeightKg: number | null;
 }
 
 export interface UseProfileResult {
@@ -40,6 +42,7 @@ export interface UseProfileResult {
   loading: boolean;
   error: string | null;
   saveDetails: (input: UpdateUserProfileInput) => Promise<UserProfile>;
+  saveHeight: (heightCm: number | null) => Promise<UserProfile>;
   saveMealGoals: (input: UpdateNutritionGoalsInput) => Promise<NutritionGoals>;
   saveBodyGoals: (input: UpdateBodyStatsGoalsInput) => Promise<BodyStatsGoals>;
   saveSplitComposition: (workingDays: number, restDays: number) => Promise<SplitState>;
@@ -53,6 +56,7 @@ function createInitialSnapshot(): ProfileSnapshot {
     bodyStatsGoals: createDefaultBodyStatsGoals(),
     appleIntegration: createDefaultAppleIntegration(),
     splitState: { cycleLength: 0, cycleStartDate: null, days: [] },
+    latestWeightKg: null,
   };
 }
 
@@ -66,13 +70,14 @@ export function useProfile(
 
   const load = useCallback(async () => {
     try {
-      const [profile, nutritionGoals, bodyStatsGoals, appleIntegration, splitState] =
+      const [profile, nutritionGoals, bodyStatsGoals, appleIntegration, splitState, bodyStats] =
         await Promise.all([
           getUserProfile(database),
           getNutritionGoals(database),
           getBodyStatsGoals(database),
           getAppleIntegrationSettings(database),
           getSplitState(database),
+          getAllBodyStats(database),
         ]);
       setSnapshot({
         profile,
@@ -80,6 +85,7 @@ export function useProfile(
         bodyStatsGoals,
         appleIntegration,
         splitState,
+        latestWeightKg: bodyStats[0]?.bodyWeightKg ?? null,
       });
       setError(null);
     } catch (err) {
@@ -96,6 +102,26 @@ export function useProfile(
   const saveDetails = useCallback(
     async (input: UpdateUserProfileInput) => {
       const saved = await saveUserProfile(input, database);
+      setSnapshot((prev) => ({ ...prev, profile: saved }));
+      onProfileUpdated?.(saved);
+      return saved;
+    },
+    [database, onProfileUpdated],
+  );
+
+  const saveHeight = useCallback(
+    async (heightCm: number | null) => {
+      const current = await getUserProfile(database);
+      const saved = await saveUserProfile(
+        {
+          name: current.name,
+          age: current.age,
+          heightCm,
+          mobileNumber: current.mobileNumber,
+          email: current.email,
+        },
+        database,
+      );
       setSnapshot((prev) => ({ ...prev, profile: saved }));
       onProfileUpdated?.(saved);
       return saved;
@@ -144,6 +170,7 @@ export function useProfile(
     loading,
     error,
     saveDetails,
+    saveHeight,
     saveMealGoals,
     saveBodyGoals,
     saveSplitComposition,

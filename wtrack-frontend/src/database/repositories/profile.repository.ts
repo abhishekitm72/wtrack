@@ -13,9 +13,11 @@ import {
   MAX_APPLE_DEVICE_NAME_LENGTH,
   MAX_PROFILE_AGE,
   MAX_PROFILE_EMAIL_LENGTH,
+  MAX_PROFILE_HEIGHT_CM,
   MAX_PROFILE_MOBILE_LENGTH,
   MAX_PROFILE_NAME_LENGTH,
   MIN_PROFILE_AGE,
+  MIN_PROFILE_HEIGHT_CM,
 } from '../../constants/profile.constants.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type {
@@ -50,6 +52,7 @@ export function createDefaultUserProfile(): UserProfile {
     id: ACTIVE_USER_PROFILE_ID,
     name: '',
     age: null,
+    heightCm: null,
     mobileNumber: '',
     email: '',
     updatedAt: new Date().toISOString(),
@@ -88,13 +91,20 @@ export function createDefaultAppleIntegration(): AppleIntegrationSettings {
 
 export async function getUserProfile(database: WTrackDatabase = db): Promise<UserProfile> {
   const existing = await database.userProfile.get(ACTIVE_USER_PROFILE_ID);
-  return existing ?? createDefaultUserProfile();
+  if (!existing) {
+    return createDefaultUserProfile();
+  }
+  return {
+    ...existing,
+    heightCm: existing.heightCm ?? null,
+  };
 }
 
 export async function saveUserProfile(
   input: UpdateUserProfileInput,
   database: WTrackDatabase = db,
 ): Promise<UserProfile> {
+  const existing = await database.userProfile.get(ACTIVE_USER_PROFILE_ID);
   const name = input.name.trim();
   const mobileNumber = input.mobileNumber.trim();
   const email = input.email.trim();
@@ -120,10 +130,22 @@ export async function saveUserProfile(
     age = input.age;
   }
 
+  const heightCm =
+    input.heightCm !== undefined
+      ? validateOptionalGoal(
+          input.heightCm,
+          MIN_PROFILE_HEIGHT_CM,
+          MAX_PROFILE_HEIGHT_CM,
+          'Height',
+          'cm',
+        )
+      : (existing?.heightCm ?? null);
+
   const profile: UserProfile = {
     id: ACTIVE_USER_PROFILE_ID,
     name,
     age,
+    heightCm,
     mobileNumber,
     email,
     updatedAt: new Date().toISOString(),
