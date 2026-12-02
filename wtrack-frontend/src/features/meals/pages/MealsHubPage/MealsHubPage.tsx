@@ -188,7 +188,6 @@ export function MealsHubPage({ database, initialView = 'meals' }: MealsHubPagePr
           await removeFood(mealId, itemId);
         },
         onQuickCreateFood: quickCreateFood,
-        onOpenFoodLibrary: () => setSubView('library'),
       }
     : null;
 
@@ -285,7 +284,7 @@ export function MealsHubPage({ database, initialView = 'meals' }: MealsHubPagePr
               maxWidth="sm"
               onClose={() => setMobileEditorOpen(false)}
             >
-              <MealEditor {...editorProps} onClose={() => setMobileEditorOpen(false)} />
+              <MealEditor {...editorProps} />
             </AppDialog>
           ) : null}
 

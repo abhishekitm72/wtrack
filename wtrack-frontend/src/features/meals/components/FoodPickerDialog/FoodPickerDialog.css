@@ -7,7 +7,35 @@
 .wtrack-food-picker__toolbar {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
+}
+
+.wtrack-food-picker__search-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.wtrack-food-picker__add-circle {
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border-radius: var(--radius-full);
+  border: 0;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.wtrack-food-picker__add-circle:hover {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
 .wtrack-food-picker__list {

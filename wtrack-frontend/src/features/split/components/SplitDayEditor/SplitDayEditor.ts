@@ -18,8 +18,6 @@ export interface SplitDayEditorProps {
   onChangeExerciseSets: (dayId: string, assignmentId: string, sets: number) => Promise<void>;
   onRemoveExercise: (dayId: string, assignmentId: string) => Promise<void>;
   onQuickCreateExercise: (values: ExerciseFormValues) => Promise<void>;
-  onOpenExerciseLibrary?: () => void;
-  onClose?: () => void;
 }
 
 export function canMoveExerciseUp(index: number): boolean {

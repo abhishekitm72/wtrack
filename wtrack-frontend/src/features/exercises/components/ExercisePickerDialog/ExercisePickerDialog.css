@@ -1,13 +1,41 @@
 .wtrack-exercise-picker {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--spacing-4);
 }
 
 .wtrack-exercise-picker__toolbar {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
+}
+
+.wtrack-exercise-picker__search-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.wtrack-exercise-picker__add-circle {
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border-radius: var(--radius-full);
+  border: 0;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.wtrack-exercise-picker__add-circle:hover {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
 .wtrack-exercise-picker__summary {
@@ -21,27 +49,33 @@
 .wtrack-exercise-picker__list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
   padding: 0;
-}
-
-.wtrack-exercise-picker__item {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background-color: var(--color-surface);
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
+  overflow: hidden;
 }
 
-.wtrack-exercise-picker__item--selected {
-  border-color: var(--color-primary);
+.wtrack-exercise-picker__item.MuiListItemButton-root {
+  border-bottom: 1px solid var(--color-divider);
+  transition: background-color var(--transition-fast);
+}
+
+.wtrack-exercise-picker__item.MuiListItemButton-root:last-child {
+  border-bottom: 0;
+}
+
+.wtrack-exercise-picker__item--selected.MuiListItemButton-root {
   background-color: var(--color-primary-subtle);
+}
+
+.wtrack-exercise-picker__check-wrap.MuiListItemIcon-root {
+  min-width: 2.5rem;
 }
 
 .wtrack-exercise-picker__item-meta {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
-  flex-wrap: wrap;
+  flex-shrink: 0;
 }

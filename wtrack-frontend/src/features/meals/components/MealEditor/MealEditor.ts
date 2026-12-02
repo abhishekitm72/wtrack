@@ -14,6 +14,4 @@ export interface MealEditorProps {
   onUpdateFoodServings: (mealId: string, itemId: string, servings: number) => Promise<void>;
   onRemoveFood: (mealId: string, itemId: string) => Promise<void>;
   onQuickCreateFood: (input: CreateFoodInput) => Promise<FoodItem>;
-  onOpenFoodLibrary?: () => void;
-  onClose?: () => void;
 }

@@ -24,8 +24,6 @@ export function MealEditor({
   onUpdateFoodServings,
   onRemoveFood,
   onQuickCreateFood,
-  onOpenFoodLibrary,
-  onClose,
 }: MealEditorProps) {
   const [titleInput, setTitleInput] = useState(meal.title);
   const [timeInput, setTimeInput] = useState(meal.time);
@@ -240,15 +238,6 @@ export function MealEditor({
         submitting={addingFood}
         onSelectFood={handleSelectFood}
         onCreateFood={onQuickCreateFood}
-        onOpenLibrary={
-          onOpenFoodLibrary
-            ? () => {
-                setPickerOpen(false);
-                onClose?.();
-                onOpenFoodLibrary();
-              }
-            : undefined
-        }
         onClose={() => setPickerOpen(false)}
       />
     </div>

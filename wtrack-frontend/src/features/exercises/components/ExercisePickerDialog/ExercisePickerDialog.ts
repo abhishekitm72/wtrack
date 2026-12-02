@@ -6,7 +6,6 @@ export interface ExercisePickerDialogProps {
   alreadyAssignedIds?: readonly string[];
   onConfirm: (selectedExerciseIds: string[]) => Promise<void> | void;
   onCreateExercise?: () => void;
-  onOpenLibrary?: () => void;
   onClose: () => void;
   submitting?: boolean;
 }

@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import { Checkbox, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
+import {
+  Checkbox,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Tooltip,
+  Typography,
+} from '@mui/material';
 import {
   AppBadge,
   AppButton,
@@ -27,7 +35,6 @@ export function ExercisePickerDialog({
   alreadyAssignedIds = [],
   onConfirm,
   onCreateExercise,
-  onOpenLibrary,
   onClose,
   submitting = false,
 }: ExercisePickerDialogProps) {
@@ -63,7 +70,6 @@ export function ExercisePickerDialog({
     <AppDialog
       open={open}
       title="Select Exercises"
-      subtitle="Tap exercises in the order you want them added to this workout day."
       maxWidth="sm"
       disableClose={submitting}
       onClose={onClose}
@@ -87,38 +93,33 @@ export function ExercisePickerDialog({
     >
       <div className="wtrack-exercise-picker">
         <div className="wtrack-exercise-picker__toolbar">
-          <AppSearch
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search exercises..."
-            ariaLabel="Search exercises to assign"
-          />
-          {onOpenLibrary ? (
-            <AppButton
-              label="Exercise Library"
-              variant="outlined"
-              color="secondary"
-              size="small"
-              startIcon={<FitnessCenterIcon fontSize="small" />}
-              onClick={onOpenLibrary}
+          <div className="wtrack-exercise-picker__search-wrap">
+            <AppSearch
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search exercises..."
+              ariaLabel="Search exercises to assign"
             />
-          ) : null}
+          </div>
           {onCreateExercise ? (
-            <AppButton
-              label="New"
-              variant="outlined"
-              size="small"
-              startIcon={<AddIcon />}
-              onClick={onCreateExercise}
-            />
+            <Tooltip title="New Exercise">
+              <button
+                type="button"
+                className="wtrack-exercise-picker__add-circle"
+                aria-label="New Exercise"
+                onClick={onCreateExercise}
+              >
+                <AddIcon />
+              </button>
+            </Tooltip>
           ) : null}
         </div>
 
         {exercises.length === 0 ? (
           <AppEmptyState
             icon={<FitnessCenterIcon />}
-            title="No saved exercises yet"
-            description="Create exercises in your library first, then assign them to workout days."
+            title="No exercises yet"
+            description="Add an exercise to save it to your library and assign it here."
             primaryAction={
               onCreateExercise
                 ? {
@@ -132,7 +133,7 @@ export function ExercisePickerDialog({
         ) : filtered.length === 0 ? (
           <AppEmptyState
             title="No matching exercises"
-            description="Try a different search term or clear the filter."
+            description="Try a different search."
             primaryAction={{
               label: 'Clear Search',
               onClick: () => setSearchQuery(''),
@@ -140,21 +141,19 @@ export function ExercisePickerDialog({
           />
         ) : (
           <>
-            <div className="wtrack-exercise-picker__summary">
-              <Typography variant="caption">
-                {selectedIds.length > 0
-                  ? `${selectedIds.length} selected (order preserved)`
-                  : `${filtered.length} available`}
-              </Typography>
-              {selectedIds.length > 0 ? (
+            {selectedIds.length > 0 ? (
+              <div className="wtrack-exercise-picker__summary">
+                <Typography variant="caption">
+                  {selectedIds.length} selected
+                </Typography>
                 <AppButton
                   label="Clear selection"
                   variant="text"
                   size="small"
                   onClick={() => setSelectedIds([])}
                 />
-              ) : null}
-            </div>
+              </div>
+            ) : null}
 
             <List className="wtrack-exercise-picker__list" aria-label="Available exercises">
               {filtered.map((exercise) => {
@@ -174,7 +173,7 @@ export function ExercisePickerDialog({
                       .filter(Boolean)
                       .join(' ')}
                   >
-                    <ListItemIcon>
+                    <ListItemIcon className="wtrack-exercise-picker__check-wrap">
                       <Checkbox
                         edge="start"
                         checked={isSelected}
@@ -185,15 +184,12 @@ export function ExercisePickerDialog({
                     </ListItemIcon>
                     <ListItemText
                       primary={exercise.name}
-                      secondary={exercise.notes || undefined}
+                      secondary={formatSetsAndRepsLabel(exercise.defaultSets, exercise.repRange)}
                     />
                     <div className="wtrack-exercise-picker__item-meta">
                       {isAlreadyAssigned ? (
                         <AppBadge label="In day" tone="secondary" />
                       ) : null}
-                      <AppBadge
-                        label={formatSetsAndRepsLabel(exercise.defaultSets, exercise.repRange)}
-                      />
                       {order !== null ? (
                         <AppBadge label={`#${order}`} tone="primary" />
                       ) : null}

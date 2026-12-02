@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppThemeProvider } from '../../context/ThemeContext/ThemeContext.tsx';
 import { createWTrackDatabase, type WTrackDatabase } from '../../database/index.ts';
@@ -41,7 +41,7 @@ describe('App', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Save Workout Split Setup' }));
     expect(await screen.findByText('Workout split setup saved.')).toBeInTheDocument();
 
-    // Return to Split and confirm Day 1 + Exercise Library inside picker also work
+    // Return to Split and confirm Day 1 picker has circular New Exercise (+) button and no Exercise Library button
     fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Configure Day 1' }));
     const selectButtons = await screen.findAllByRole('button', {
@@ -49,8 +49,25 @@ describe('App', () => {
     });
     fireEvent.click(selectButtons[0]);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Exercise Library' }));
-    expect(await screen.findByRole('region', { name: 'Exercise Library' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Exercise Library' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'New Exercise' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('button', { name: 'New Exercise' })).not.toBeInTheDocument();
+      },
+      { timeout: 4000 },
+    );
+    const closeBtn = screen.queryByRole('button', { name: 'Close dialog' });
+    if (closeBtn) {
+      fireEvent.click(closeBtn);
+    }
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      },
+      { timeout: 4000 },
+    );
 
     // Switch to Meals and Trends destinations
     fireEvent.click(screen.getByRole('button', { name: 'Meals' }));

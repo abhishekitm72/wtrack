@@ -202,7 +202,6 @@ export function SplitPage({
         ) => {
           await quickCreateExercise(values);
         },
-        onOpenExerciseLibrary,
       }
     : null;
 
@@ -298,7 +297,7 @@ export function SplitPage({
           maxWidth="sm"
           onClose={() => setMobileEditorOpen(false)}
         >
-          <SplitDayEditor {...editorProps} onClose={() => setMobileEditorOpen(false)} />
+          <SplitDayEditor {...editorProps} />
         </AppDialog>
       ) : null}
 

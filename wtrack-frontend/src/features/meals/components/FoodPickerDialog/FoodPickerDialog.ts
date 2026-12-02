@@ -7,6 +7,5 @@ export interface FoodPickerDialogProps {
   submitting?: boolean;
   onSelectFood: (foodId: string, servings: number) => Promise<void> | void;
   onCreateFood?: (input: CreateFoodInput) => Promise<FoodItem>;
-  onOpenLibrary?: () => void;
   onClose: () => void;
 }

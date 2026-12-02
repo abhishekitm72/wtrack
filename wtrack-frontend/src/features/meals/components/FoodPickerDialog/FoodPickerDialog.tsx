@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
-import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import { List, ListItemButton } from '@mui/material';
+import { List, ListItemButton, Tooltip } from '@mui/material';
 import {
   AppButton,
   AppDialog,
@@ -31,7 +30,6 @@ export function FoodPickerDialog({
   submitting = false,
   onSelectFood,
   onCreateFood,
-  onOpenLibrary,
   onClose,
 }: FoodPickerDialogProps) {
   const [query, setQuery] = useState('');
@@ -83,33 +81,28 @@ export function FoodPickerDialog({
       >
         <div className="wtrack-food-picker">
           <div className="wtrack-food-picker__toolbar">
-            <AppSearch
-              value={query}
-              onChange={setQuery}
-              placeholder="Search foods..."
-              ariaLabel="Search food library"
-            />
-            {onOpenLibrary ? (
-              <AppButton
-                label="Food Library"
-                variant="outlined"
-                color="secondary"
-                size="small"
-                startIcon={<MenuBookOutlinedIcon fontSize="small" />}
-                onClick={onOpenLibrary}
+            <div className="wtrack-food-picker__search-wrap">
+              <AppSearch
+                value={query}
+                onChange={setQuery}
+                placeholder="Search foods..."
+                ariaLabel="Search food library"
               />
-            ) : null}
+            </div>
             {onCreateFood ? (
-              <AppButton
-                label="New"
-                variant="outlined"
-                size="small"
-                startIcon={<AddIcon />}
-                onClick={() => {
-                  setCreateError(null);
-                  setCreateOpen(true);
-                }}
-              />
+              <Tooltip title="New Food">
+                <button
+                  type="button"
+                  className="wtrack-food-picker__add-circle"
+                  aria-label="New Food"
+                  onClick={() => {
+                    setCreateError(null);
+                    setCreateOpen(true);
+                  }}
+                >
+                  <AddIcon />
+                </button>
+              </Tooltip>
             ) : null}
           </div>
 

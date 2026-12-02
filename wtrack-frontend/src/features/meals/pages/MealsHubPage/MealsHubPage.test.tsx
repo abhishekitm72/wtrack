@@ -61,8 +61,10 @@ describe('MealsHubPage', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add Meal' }));
 
-    // Editor opens -> add Egg Whites (1 serving)
+    // Editor opens -> add Egg Whites (1 serving); picker has circular New Food (+) button and no Food Library button
     fireEvent.click(await screen.findByRole('button', { name: 'Add food to Breakfast' }));
+    expect(screen.queryByRole('button', { name: 'Food Library' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New Food' })).toBeInTheDocument();
     const foodList = await screen.findByRole('list', { name: /available foods/i });
     fireEvent.click(within(foodList).getByText('Egg Whites'));
 
