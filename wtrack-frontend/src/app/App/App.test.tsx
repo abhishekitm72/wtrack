@@ -69,9 +69,9 @@ describe('App', () => {
     await screen.findByText(/no workout split configured yet/i);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Profile' })[0]);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Appearance' }));
+    fireEvent.click(await screen.findByRole('button', { name: /appearance/i }));
 
-    fireEvent.click(screen.getByRole('radio', { name: /^light\b/i }));
+    fireEvent.click(await screen.findByRole('radio', { name: /^light\b/i }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
 
     fireEvent.click(screen.getByRole('radio', { name: /^dark\b/i }));

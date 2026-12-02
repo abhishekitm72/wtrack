@@ -35,7 +35,17 @@ export default function App({
   database,
 }: AppProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
+  const [lastMainTab, setLastMainTab] = useState<Exclude<ActiveTab, 'profile'>>(
+    initialTab === 'profile' ? 'today' : initialTab,
+  );
   const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  const handleSelectTab = (next: ActiveTab) => {
+    if (next !== 'profile') {
+      setLastMainTab(next);
+    }
+    setActiveTab(next);
+  };
 
   useEffect(() => {
     let active = true;
@@ -64,8 +74,8 @@ export default function App({
           <TodayPage
             dateKey={todayDateKey}
             database={database}
-            onNavigateToSplit={() => setActiveTab('split')}
-            onNavigateToMeals={() => setActiveTab('meals')}
+            onNavigateToSplit={() => handleSelectTab('split')}
+            onNavigateToMeals={() => handleSelectTab('meals')}
           />
         );
       case 'split':
@@ -75,7 +85,13 @@ export default function App({
       case 'you':
         return <YouPage database={database} todayDateKey={todayDateKey} />;
       case 'profile':
-        return <ProfilePage database={database} onProfileUpdated={setProfile} />;
+        return (
+          <ProfilePage
+            database={database}
+            onProfileUpdated={setProfile}
+            onBack={() => handleSelectTab(lastMainTab)}
+          />
+        );
     }
   };
 
@@ -99,7 +115,7 @@ export default function App({
             type="button"
             aria-label="Profile"
             aria-current={isProfileActive ? 'page' : undefined}
-            onClick={() => setActiveTab('profile')}
+            onClick={() => handleSelectTab('profile')}
             className={[
               'wtrack-app-shell__profile-pill',
               isProfileActive ? 'wtrack-app-shell__profile-pill--active' : '',
@@ -133,7 +149,7 @@ export default function App({
 
           <Tabs
             value={isProfileActive ? false : activeTab}
-            onChange={(_event, next: ActiveTab) => setActiveTab(next)}
+            onChange={(_event, next: ActiveTab) => handleSelectTab(next)}
             aria-label="Primary navigation"
             className="wtrack-app-shell__nav-tabs"
           >
@@ -169,7 +185,7 @@ export default function App({
                 type="button"
                 aria-label="Profile"
                 aria-current={isProfileActive ? 'page' : undefined}
-                onClick={() => setActiveTab('profile')}
+                onClick={() => handleSelectTab('profile')}
                 className={[
                   'wtrack-app-shell__profile-trigger',
                   isProfileActive ? 'wtrack-app-shell__profile-trigger--active' : '',
@@ -199,7 +215,7 @@ export default function App({
         <Paper elevation={0} className="wtrack-app-shell__bottom-nav">
           <BottomNavigation
             value={isProfileActive ? '' : activeTab}
-            onChange={(_event, next: ActiveTab) => setActiveTab(next)}
+            onChange={(_event, next: ActiveTab) => handleSelectTab(next)}
             showLabels
           >
             <BottomNavigationAction value="today" label="Today" icon={<FitnessCenterIcon />} />

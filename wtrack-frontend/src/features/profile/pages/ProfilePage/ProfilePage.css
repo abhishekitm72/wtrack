@@ -1,286 +1,474 @@
-.wtrack-profile-page {
+.wtrack-profile {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
 }
 
-.wtrack-profile-page__loading {
+.wtrack-profile__loading {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--spacing-12) 0;
 }
 
-.wtrack-profile-page__hero-card {
+.wtrack-profile__shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-6);
+  align-items: start;
+}
+
+/* Shared Surface Pane (Left Menu Screen & Right Detail Screen) */
+.wtrack-profile__pane {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.wtrack-profile__pane--menu {
   background: var(--color-hero-gradient);
 }
 
-.wtrack-profile-page__hero {
+/* Minimalist Top Bar with Circular Back Button + Centered Title */
+.wtrack-profile__topbar {
+  display: grid;
+  grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min);
+  align-items: center;
+  padding: var(--spacing-4) var(--spacing-4) var(--spacing-2);
+}
+
+.wtrack-profile__back-circle {
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.wtrack-profile__back-circle:hover {
+  background-color: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.wtrack-profile__back-circle:active {
+  transform: scale(0.96);
+}
+
+.wtrack-profile__topbar-title {
+  text-align: center;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+/* Centered Editorial Profile Identity Hero */
+.wtrack-profile__hero {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
-}
-
-.wtrack-profile-page__identity {
-  display: flex;
   align-items: center;
-  gap: var(--spacing-4);
-  min-width: 0;
+  text-align: center;
+  padding: var(--spacing-4) var(--spacing-5) var(--spacing-6);
+  gap: var(--spacing-2);
 }
 
-.wtrack-profile-page__avatar {
-  width: 3.75rem;
-  height: 3.75rem;
+.wtrack-profile__avatar-ring {
+  width: 5rem;
+  height: 5rem;
   border-radius: var(--radius-full);
   background: var(--color-primary-subtle);
   color: var(--color-primary);
-  border: 2px solid var(--color-border-strong);
+  border: 3px solid var(--color-surface);
+  box-shadow: var(--shadow-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.02em;
+  margin-bottom: var(--spacing-1);
 }
 
-.wtrack-profile-page__identity-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-  min-width: 0;
+.wtrack-profile__hero-name {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin: 0;
 }
 
-.wtrack-profile-page__meta-list {
+.wtrack-profile__hero-sub {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  margin: 0;
+  word-break: break-word;
+}
+
+.wtrack-profile__hero-meta {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--spacing-2);
+  margin-top: var(--spacing-1);
 }
 
-.wtrack-profile-page__meta-chip {
+.wtrack-profile__hero-chip {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-1);
-  padding: var(--spacing-1) var(--spacing-3);
+  padding: 2px var(--spacing-2);
   border-radius: var(--radius-full);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-medium);
-  max-width: 100%;
-  word-break: break-word;
 }
 
-.wtrack-profile-page__meta-empty {
-  color: var(--color-text-secondary);
+/* Rounded Bottom Sheet Holding Grouped Menu Rows */
+.wtrack-profile__menu-sheet {
+  background-color: var(--color-surface);
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  box-shadow: 0 -4px 20px rgba(17, 22, 29, 0.03);
 }
 
-/* 4-Tab Bar */
-.wtrack-profile-page__tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-2);
-  padding: var(--spacing-1);
-  border-radius: var(--radius-lg);
+.wtrack-profile__menu-group {
   background-color: var(--color-bg-subtle);
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-.wtrack-profile-page__tab-btn {
-  display: inline-flex;
+.wtrack-profile__menu-item {
+  width: 100%;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--spacing-1);
-  min-height: var(--touch-target-min);
-  padding: var(--spacing-2) var(--spacing-3);
-  border: none;
-  border-radius: var(--radius-md);
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  min-height: 3.375rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-divider);
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   font-family: var(--font-family-base);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
+  text-align: left;
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
-    color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    color var(--transition-fast);
 }
 
-.wtrack-profile-page__tab-btn:hover {
-  color: var(--color-text-primary);
+.wtrack-profile__menu-item:last-child {
+  border-bottom: none;
 }
 
-.wtrack-profile-page__tab-btn--active {
-  background-color: var(--color-surface);
-  color: var(--color-primary);
-  box-shadow: var(--shadow-xs);
+.wtrack-profile__menu-item:hover {
+  background-color: var(--color-surface-hover);
 }
 
-/* Forms & Grids */
-.wtrack-profile-page__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-}
-
-.wtrack-profile-page__form-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-3);
-}
-
-.wtrack-profile-page__form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-}
-
-.wtrack-profile-page__goals-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-4);
-  align-items: start;
-}
-
-.wtrack-profile-page__calc-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-}
-
-/* Apple Integration */
-.wtrack-profile-page__apple-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-4);
-  align-items: start;
-}
-
-.wtrack-profile-page__apple-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-}
-
-.wtrack-profile-page__apple-title {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-}
-
-.wtrack-profile-page__apple-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-md);
+.wtrack-profile__menu-item--active {
   background-color: var(--color-primary-subtle);
-  color: var(--color-primary);
+}
+
+.wtrack-profile__menu-item-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.wtrack-profile__menu-item-icon {
+  color: var(--color-text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.wtrack-profile-page__toggle-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
+.wtrack-profile__menu-item--active .wtrack-profile__menu-item-icon {
+  color: var(--color-primary);
 }
 
-.wtrack-profile-page__toggle-row {
+.wtrack-profile__menu-item-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wtrack-profile__menu-item-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  line-height: var(--line-height-snug);
+}
+
+.wtrack-profile__menu-item--active .wtrack-profile__menu-item-label {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wtrack-profile__menu-item-hint {
+  font-size: var(--font-size-2xs);
+  color: var(--color-text-secondary);
+}
+
+.wtrack-profile__menu-item-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex-shrink: 0;
+}
+
+.wtrack-profile__status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-success);
+}
+
+.wtrack-profile__arrow-circle {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-xs);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.wtrack-profile__menu-item:hover .wtrack-profile__arrow-circle {
+  border-color: var(--color-border-strong);
+  transform: translateX(2px);
+}
+
+.wtrack-profile__menu-item--active .wtrack-profile__arrow-circle {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Right Detail Screen */
+.wtrack-profile__detail-body {
+  padding: var(--spacing-4) var(--spacing-5) var(--spacing-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  flex: 1;
+}
+
+.wtrack-profile__detail-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-2);
+  padding-top: var(--spacing-1);
+}
+
+.wtrack-profile__detail-emblem {
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-subtle);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--spacing-1);
+}
+
+.wtrack-profile__detail-heading {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.wtrack-profile__detail-sub {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+  max-width: 34rem;
+}
+
+.wtrack-profile__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-profile__soft-panel {
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.wtrack-profile__panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.wtrack-profile__panel-eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.wtrack-profile__field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-3);
+}
+
+.wtrack-profile__calc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+/* Toggle Rows inside Apple Watch & Apple Fitness Detail Views */
+.wtrack-profile__toggle-group {
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.wtrack-profile__toggle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-3);
-  padding: var(--spacing-2) 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-bottom: 1px solid var(--color-divider);
 }
 
-.wtrack-profile-page__toggle-row:last-child {
+.wtrack-profile__toggle-row:last-child {
   border-bottom: none;
 }
 
-.wtrack-profile-page__toggle-copy {
+.wtrack-profile__toggle-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-.wtrack-profile-page__toggle-sub {
+.wtrack-profile__toggle-sub {
   color: var(--color-text-secondary);
 }
 
-.wtrack-profile-page__apple-meta {
+.wtrack-profile__sync-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-2);
-  padding-top: var(--spacing-2);
-  border-top: 1px solid var(--color-border);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
   color: var(--color-text-secondary);
 }
 
-/* Appearance Theme Cards */
-.wtrack-profile-page__theme-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+/* Theme Radio List */
+.wtrack-profile__theme-list {
+  display: flex;
+  flex-direction: column;
   gap: var(--spacing-3);
 }
 
-.wtrack-profile-page__theme-option {
+.wtrack-profile__theme-card {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-3);
-  width: 100%;
-  text-align: left;
   padding: var(--spacing-4);
   border-radius: var(--radius-lg);
   border: 1.5px solid var(--color-border);
-  background-color: var(--color-surface);
+  background-color: var(--color-bg-subtle);
   color: var(--color-text-primary);
   font-family: var(--font-family-base);
+  text-align: left;
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
     background-color var(--transition-fast),
+    border-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
 
-.wtrack-profile-page__theme-option:hover {
+.wtrack-profile__theme-card:hover {
   border-color: var(--color-border-strong);
   background-color: var(--color-surface-hover);
 }
 
-.wtrack-profile-page__theme-option--active {
+.wtrack-profile__theme-card--active {
   border-color: var(--color-primary);
   background-color: var(--color-primary-subtle);
   box-shadow: var(--shadow-xs);
 }
 
-.wtrack-profile-page__theme-option-left {
+.wtrack-profile__theme-card-left {
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
 }
 
-.wtrack-profile-page__theme-icon {
+.wtrack-profile__theme-icon {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--radius-md);
-  background-color: var(--color-bg-subtle);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   color: var(--color-primary);
   display: inline-flex;
   align-items: center;
@@ -288,33 +476,52 @@
   flex-shrink: 0;
 }
 
-.wtrack-profile-page__theme-copy {
+.wtrack-profile__theme-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.wtrack-profile-page__theme-desc {
+.wtrack-profile__theme-desc {
   color: var(--color-text-secondary);
 }
 
+/* Full-Width Pill Primary CTA (inspired by reference bottom CTA) */
+.wtrack-profile__pill-cta-wrap {
+  margin-top: auto;
+  padding-top: var(--spacing-2);
+}
+
+.wtrack-profile__pill-cta {
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
 @media (min-width: 600px) {
-  .wtrack-profile-page__tabs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .wtrack-profile-page__form-grid {
+  .wtrack-profile__field-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wtrack-profile-page__theme-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 960px) {
-  .wtrack-profile-page__goals-grid,
-  .wtrack-profile-page__apple-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .wtrack-profile__shell {
+    grid-template-columns: minmax(320px, 370px) minmax(0, 1fr);
+    gap: var(--spacing-6);
+  }
+
+  .wtrack-profile__pane--menu {
+    position: sticky;
+    top: var(--spacing-8);
+  }
+
+  .wtrack-profile__pane--detail {
+    min-height: 36rem;
+  }
+
+  .wtrack-profile__detail-body {
+    padding: var(--spacing-6) var(--spacing-8) var(--spacing-8);
   }
 }

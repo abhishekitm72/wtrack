@@ -1,11 +1,25 @@
 import type { UserProfile, WTrackDatabase } from '../../../../database/index.ts';
 
-export type ProfileTab = 'details' | 'goals' | 'apple' | 'appearance';
+export type ProfileSection =
+  | 'user-details'
+  | 'goals'
+  | 'appearance'
+  | 'apple-watch'
+  | 'apple-fitness';
 
 export interface ProfilePageProps {
   database?: WTrackDatabase;
   onProfileUpdated?: (profile: UserProfile) => void;
+  onBack?: () => void;
 }
+
+export const PROFILE_SECTION_TITLES: Record<ProfileSection, string> = {
+  'user-details': 'User Details',
+  goals: 'Goals',
+  appearance: 'Appearance',
+  'apple-watch': 'Apple Watch',
+  'apple-fitness': 'Apple Fitness & Health',
+};
 
 export function getProfileInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
