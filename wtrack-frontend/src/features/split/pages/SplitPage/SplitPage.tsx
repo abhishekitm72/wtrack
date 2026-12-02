@@ -28,7 +28,6 @@ import { useSplit } from '../../hooks/useSplit.ts';
 import {
   getSplitDayDisplayName,
   getSplitDayNumberLabel,
-  getSplitSummary,
   moveItem,
 } from '../../services/split.service.ts';
 import {
@@ -114,8 +113,6 @@ export function SplitPage({
     () => splitState.days.find((day) => day.id === selectedDayId) ?? null,
     [splitState.days, selectedDayId],
   );
-
-  const summary = useMemo(() => getSplitSummary(splitState.days), [splitState.days]);
 
   const handleSelectDay = (dayId: string) => {
     setSelectedDayId(dayId);
@@ -223,8 +220,8 @@ export function SplitPage({
           {onOpenExerciseLibrary ? (
             <Button
               variant="text"
-              size="small"
-              startIcon={<MenuBookOutlinedIcon fontSize="small" />}
+              size="medium"
+              startIcon={<MenuBookOutlinedIcon />}
               onClick={onOpenExerciseLibrary}
               className="wtrack-split-page__library-btn"
             >
@@ -232,12 +229,6 @@ export function SplitPage({
             </Button>
           ) : null}
         </div>
-
-        {summary.totalDays > 0 ? (
-          <Typography variant="body2" className="wtrack-split-page__subtitle">
-            {summary.totalDays}-day cycle · {summary.workoutDays} working, {summary.restDays} rest
-          </Typography>
-        ) : null}
       </header>
 
       {loading ? (

@@ -10,20 +10,6 @@
   gap: var(--spacing-3);
 }
 
-.wtrack-split-day-editor__top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  flex-wrap: wrap;
-}
-
-.wtrack-split-day-editor__type-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1);
-}
-
 .wtrack-split-day-editor__name-row {
   display: flex;
   align-items: flex-end;
@@ -80,14 +66,27 @@
   gap: var(--spacing-2);
 }
 
+.wtrack-split-day-editor__exercise-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  min-width: 0;
+  flex: 1;
+}
+
 .wtrack-split-day-editor__exercise-name {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.wtrack-split-day-editor__exercise-reps {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 .wtrack-split-day-editor__exercise-icons {

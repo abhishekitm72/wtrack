@@ -11,7 +11,7 @@ import {
 } from '../../../../components/index.ts';
 import {
   filterExercises,
-  formatSetsLabel,
+  formatSetsAndRepsLabel,
   getSelectionOrder,
   toggleOrderedSelection,
 } from '../../services/exercise.service.ts';
@@ -191,7 +191,9 @@ export function ExercisePickerDialog({
                       {isAlreadyAssigned ? (
                         <AppBadge label="In day" tone="secondary" />
                       ) : null}
-                      <AppBadge label={formatSetsLabel(exercise.defaultSets)} />
+                      <AppBadge
+                        label={formatSetsAndRepsLabel(exercise.defaultSets, exercise.repRange)}
+                      />
                       {order !== null ? (
                         <AppBadge label={`#${order}`} tone="primary" />
                       ) : null}

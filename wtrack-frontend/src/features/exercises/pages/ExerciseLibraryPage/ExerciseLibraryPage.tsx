@@ -4,7 +4,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import { CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
+import { CircularProgress, IconButton, Tooltip } from '@mui/material';
 import {
   AppEmptyState,
   AppSearch,
@@ -17,7 +17,7 @@ import { ExerciseFormDialog } from '../../components/ExerciseFormDialog/Exercise
 import { useExercises } from '../../hooks/useExercises.ts';
 import {
   filterExercises,
-  formatSetsLabel,
+  formatSetsAndRepsLabel,
   type ExerciseFormValues,
 } from '../../services/exercise.service.ts';
 import {
@@ -117,10 +117,12 @@ export function ExerciseLibraryPage({ database, onBack }: ExerciseLibraryPagePro
     }
   };
 
+  const showTopBar = Boolean(onBack) || exercises.length > 0;
+
   return (
     <section className="wtrack-exercise-library page-container" aria-label="Exercise Library">
-      <header className="wtrack-exercise-library__header">
-        <div className="wtrack-exercise-library__title-row">
+      {showTopBar ? (
+        <div className="wtrack-exercise-library__topbar">
           {onBack ? (
             <button
               type="button"
@@ -131,22 +133,18 @@ export function ExerciseLibraryPage({ database, onBack }: ExerciseLibraryPagePro
               <ArrowBackIcon fontSize="small" />
             </button>
           ) : null}
-          <Typography variant="h2" component="h1">
-            Exercise Library
-          </Typography>
+
           {exercises.length > 0 ? (
-            <span className="wtrack-exercise-library__count">{exercises.length}</span>
+            <div className="wtrack-exercise-library__search-wrap">
+              <AppSearch
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search exercises..."
+                ariaLabel="Search exercises"
+              />
+            </div>
           ) : null}
         </div>
-      </header>
-
-      {exercises.length > 0 ? (
-        <AppSearch
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder="Search exercises..."
-          ariaLabel="Search exercises"
-        />
       ) : null}
 
       {loading ? (
@@ -176,9 +174,8 @@ export function ExerciseLibraryPage({ database, onBack }: ExerciseLibraryPagePro
       ) : (
         <div className="wtrack-exercise-library__list" role="list" aria-label="Exercises">
           {filteredExercises.map((exercise) => {
-            const subline = exercise.notes
-              ? `${formatSetsLabel(exercise.defaultSets)} · ${exercise.notes}`
-              : formatSetsLabel(exercise.defaultSets);
+            const prescription = formatSetsAndRepsLabel(exercise.defaultSets, exercise.repRange);
+            const subline = exercise.notes ? `${prescription} · ${exercise.notes}` : prescription;
 
             return (
               <div key={exercise.id} className="wtrack-exercise-library__row" role="listitem">
@@ -239,11 +236,7 @@ export function ExerciseLibraryPage({ database, onBack }: ExerciseLibraryPagePro
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete Exercise"
-        message={
-          deleteTarget
-            ? `Delete "${deleteTarget.name}"?`
-            : ''
-        }
+        message={deleteTarget ? `Delete "${deleteTarget.name}"?` : ''}
         warningDetail={formatExerciseUsageWarning(deleteUsageCount)}
         confirmLabel="Delete"
         tone="danger"

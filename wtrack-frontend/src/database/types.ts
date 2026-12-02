@@ -13,6 +13,7 @@ export interface Exercise {
   name: string;
   notes: string;
   defaultSets: number;
+  repRange?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -21,12 +22,14 @@ export interface CreateExerciseInput {
   name: string;
   notes?: string;
   defaultSets: number;
+  repRange?: string;
 }
 
 export interface UpdateExerciseInput {
   name?: string;
   notes?: string;
   defaultSets?: number;
+  repRange?: string;
 }
 
 export interface SplitDayExercise {

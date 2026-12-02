@@ -82,12 +82,14 @@ describe('SplitPage', () => {
 
     expect(await screen.findByRole('button', { name: 'Configure Day 1' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /split setup/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/day cycle/i)).not.toBeInTheDocument();
 
     // Open Day 1 editor
     fireEvent.click(screen.getByRole('button', { name: 'Configure Day 1' }));
 
-    // Meal plan selector has been removed from Split
+    // Meal plan selector and Workout/Rest toggle are removed from Split
     expect(screen.queryByLabelText(/attached meal plan/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Split day type' })).not.toBeInTheDocument();
 
     // Open Add Exercises picker
     const selectButtons = await screen.findAllByRole('button', { name: /add exercises/i });

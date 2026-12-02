@@ -9,6 +9,7 @@ import {
 import {
   MAX_EXERCISE_NAME_LENGTH,
   MAX_EXERCISE_NOTES_LENGTH,
+  MAX_EXERCISE_REP_RANGE_LENGTH,
   MAX_EXERCISE_SETS,
   MIN_EXERCISE_SETS,
 } from '../../../../constants/split.constants.ts';
@@ -57,6 +58,7 @@ export function ExerciseFormDialog({
       name: values.name.trim(),
       notes: values.notes.trim(),
       defaultSets: values.defaultSets,
+      repRange: values.repRange.trim(),
     });
   };
 
@@ -105,7 +107,7 @@ export function ExerciseFormDialog({
           disabled={submitting}
         />
 
-        <div className="wtrack-exercise-form__sets">
+        <div className="wtrack-exercise-form__prescription">
           <AppNumberInput
             id="exercise-default-sets"
             label="Default Sets"
@@ -120,8 +122,25 @@ export function ExerciseFormDialog({
             max={MAX_EXERCISE_SETS}
             step={1}
             unit="sets"
-            helperText={`Allowed range: ${MIN_EXERCISE_SETS}–${MAX_EXERCISE_SETS} sets`}
+            helperText={`Allowed: ${MIN_EXERCISE_SETS}–${MAX_EXERCISE_SETS} sets`}
             error={errors.defaultSets}
+            disabled={submitting}
+          />
+
+          <AppTextField
+            id="exercise-rep-range"
+            label="Rep Range"
+            value={values.repRange}
+            onChange={(next) => {
+              setValues((prev) => ({ ...prev, repRange: next }));
+              if (errors.repRange) {
+                setErrors((prev) => ({ ...prev, repRange: undefined }));
+              }
+            }}
+            placeholder="e.g., 8-12"
+            maxLength={MAX_EXERCISE_REP_RANGE_LENGTH}
+            helperText="Optional target reps"
+            error={errors.repRange}
             disabled={submitting}
           />
         </div>

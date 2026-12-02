@@ -4,21 +4,15 @@
   gap: var(--spacing-4);
 }
 
-.wtrack-exercise-library__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-}
-
-.wtrack-exercise-library__title-row {
+.wtrack-exercise-library__topbar {
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
 }
 
 .wtrack-exercise-library__back-btn {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
   background-color: var(--color-surface);
@@ -35,13 +29,9 @@
   background-color: var(--color-surface-hover);
 }
 
-.wtrack-exercise-library__count {
-  padding: 2px var(--spacing-2);
-  border-radius: var(--radius-full);
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+.wtrack-exercise-library__search-wrap {
+  flex: 1;
+  min-width: 0;
 }
 
 .wtrack-exercise-library__loading {

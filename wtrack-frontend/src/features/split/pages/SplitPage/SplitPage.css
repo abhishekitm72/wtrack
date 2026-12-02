@@ -17,14 +17,11 @@
   gap: var(--spacing-3);
 }
 
-.wtrack-split-page__library-btn {
+.wtrack-split-page__library-btn.MuiButton-root {
   flex-shrink: 0;
   color: var(--color-primary);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-}
-
-.wtrack-split-page__subtitle {
-  color: var(--color-text-secondary);
 }
 
 .wtrack-split-page__loading {

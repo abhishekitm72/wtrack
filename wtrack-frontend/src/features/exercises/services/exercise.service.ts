@@ -2,6 +2,7 @@ import {
   DEFAULT_EXERCISE_SETS,
   MAX_EXERCISE_NAME_LENGTH,
   MAX_EXERCISE_NOTES_LENGTH,
+  MAX_EXERCISE_REP_RANGE_LENGTH,
   MAX_EXERCISE_SETS,
   MIN_EXERCISE_SETS,
 } from '../../../constants/split.constants.ts';
@@ -11,12 +12,14 @@ export interface ExerciseFormValues {
   name: string;
   notes: string;
   defaultSets: number;
+  repRange: string;
 }
 
 export interface ExerciseFormErrors {
   name?: string;
   notes?: string;
   defaultSets?: string;
+  repRange?: string;
 }
 
 export function createInitialExerciseFormValues(exercise?: Exercise | null): ExerciseFormValues {
@@ -25,12 +28,14 @@ export function createInitialExerciseFormValues(exercise?: Exercise | null): Exe
       name: '',
       notes: '',
       defaultSets: DEFAULT_EXERCISE_SETS,
+      repRange: '',
     };
   }
   return {
     name: exercise.name,
     notes: exercise.notes,
     defaultSets: exercise.defaultSets,
+    repRange: exercise.repRange ?? '',
   };
 }
 
@@ -38,6 +43,7 @@ export function validateExerciseForm(values: ExerciseFormValues): ExerciseFormEr
   const errors: ExerciseFormErrors = {};
   const trimmedName = values.name.trim();
   const trimmedNotes = values.notes.trim();
+  const trimmedRepRange = values.repRange.trim();
 
   if (!trimmedName) {
     errors.name = 'Exercise name is required.';
@@ -47,6 +53,10 @@ export function validateExerciseForm(values: ExerciseFormValues): ExerciseFormEr
 
   if (trimmedNotes.length > MAX_EXERCISE_NOTES_LENGTH) {
     errors.notes = `Notes must be at most ${MAX_EXERCISE_NOTES_LENGTH} characters.`;
+  }
+
+  if (trimmedRepRange.length > MAX_EXERCISE_REP_RANGE_LENGTH) {
+    errors.repRange = `Rep range must be at most ${MAX_EXERCISE_REP_RANGE_LENGTH} characters.`;
   }
 
   if (
@@ -61,7 +71,7 @@ export function validateExerciseForm(values: ExerciseFormValues): ExerciseFormEr
 }
 
 export function hasExerciseFormErrors(errors: ExerciseFormErrors): boolean {
-  return Boolean(errors.name || errors.notes || errors.defaultSets);
+  return Boolean(errors.name || errors.notes || errors.defaultSets || errors.repRange);
 }
 
 export function filterExercises(exercises: readonly Exercise[], query: string): Exercise[] {
@@ -72,12 +82,27 @@ export function filterExercises(exercises: readonly Exercise[], query: string): 
   return exercises.filter(
     (exercise) =>
       exercise.name.toLowerCase().includes(normalized) ||
-      exercise.notes.toLowerCase().includes(normalized),
+      exercise.notes.toLowerCase().includes(normalized) ||
+      (exercise.repRange ?? '').toLowerCase().includes(normalized),
   );
 }
 
 export function formatSetsLabel(sets: number): string {
   return `${sets} ${sets === 1 ? 'set' : 'sets'}`;
+}
+
+export function formatRepRangeLabel(repRange?: string): string {
+  const trimmed = (repRange ?? '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  return /\breps?\b/i.test(trimmed) ? trimmed : `${trimmed} reps`;
+}
+
+export function formatSetsAndRepsLabel(sets: number, repRange?: string): string {
+  const setsLabel = formatSetsLabel(sets);
+  const repsLabel = formatRepRangeLabel(repRange);
+  return repsLabel ? `${setsLabel} · ${repsLabel}` : setsLabel;
 }
 
 export function toggleOrderedSelection(selectedIds: readonly string[], id: string): string[] {

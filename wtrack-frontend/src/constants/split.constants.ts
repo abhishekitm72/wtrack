@@ -9,5 +9,6 @@ export const MAX_EXERCISE_SETS = 12;
 export const DEFAULT_EXERCISE_SETS = 3;
 
 export const MAX_EXERCISE_NAME_LENGTH = 80;
+export const MAX_EXERCISE_REP_RANGE_LENGTH = 24;
 export const MAX_EXERCISE_NOTES_LENGTH = 500;
 export const MAX_SPLIT_DAY_NAME_LENGTH = 60;

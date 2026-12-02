@@ -48,6 +48,9 @@ describe('ExerciseLibraryPage', () => {
       target: { value: 'Romanian Deadlift' },
     });
     fireEvent.click(screen.getByRole('button', { name: /increase default sets/i }));
+    fireEvent.change(screen.getByLabelText(/rep range/i), {
+      target: { value: '8-12' },
+    });
     fireEvent.change(screen.getByLabelText(/notes/i), {
       target: { value: 'Slow eccentric, hinge at hips' },
     });
@@ -59,7 +62,8 @@ describe('ExerciseLibraryPage', () => {
     });
 
     expect(await screen.findByText('Romanian Deadlift')).toBeInTheDocument();
-    expect(screen.getByText('4 sets · Slow eccentric, hinge at hips')).toBeInTheDocument();
+    expect(screen.getByText('4 sets · 8-12 reps · Slow eccentric, hinge at hips')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Exercise Library' })).not.toBeInTheDocument();
   });
 
   it('edits an exercise and supports searching with no-results empty state', async () => {

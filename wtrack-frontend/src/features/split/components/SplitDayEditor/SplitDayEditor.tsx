@@ -3,15 +3,11 @@ import AddIcon from '@mui/icons-material/Add';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import HotelIcon from '@mui/icons-material/Hotel';
 import {
   Alert,
   Button,
   Divider,
   IconButton,
-  ToggleButton,
-  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -25,10 +21,12 @@ import {
   MAX_SPLIT_DAY_NAME_LENGTH,
   MIN_EXERCISE_SETS,
 } from '../../../../constants/split.constants.ts';
-import type { SplitDayType } from '../../../../database/index.ts';
 import { ExerciseFormDialog } from '../../../exercises/components/ExerciseFormDialog/ExerciseFormDialog.tsx';
 import { ExercisePickerDialog } from '../../../exercises/components/ExercisePickerDialog/ExercisePickerDialog.tsx';
-import type { ExerciseFormValues } from '../../../exercises/services/exercise.service.ts';
+import {
+  formatRepRangeLabel,
+  type ExerciseFormValues,
+} from '../../../exercises/services/exercise.service.ts';
 import {
   getSplitDayNumberLabel,
   moveItem,
@@ -58,7 +56,6 @@ export function SplitDayEditor({
   onClose,
 }: SplitDayEditorProps) {
   const [name, setName] = useState(day.name);
-  const [type, setType] = useState<SplitDayType>(day.type);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [createExerciseOpen, setCreateExerciseOpen] = useState(false);
@@ -68,9 +65,8 @@ export function SplitDayEditor({
 
   useEffect(() => {
     setName(day.name);
-    setType(day.type);
     setLocalError(null);
-  }, [day.id, day.name, day.type]);
+  }, [day.id, day.name]);
 
   const exerciseMap = useMemo(
     () => new Map(exercises.map((exercise) => [exercise.id, exercise])),
@@ -90,29 +86,9 @@ export function SplitDayEditor({
     try {
       await onSaveDay(day.id, {
         name: name.trim(),
-        type,
       });
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Unable to save day settings.');
-    }
-  };
-
-  const handleTypeChange = async (
-    _event: React.MouseEvent<HTMLElement>,
-    nextType: SplitDayType | null,
-  ) => {
-    if (!nextType || nextType === type) {
-      return;
-    }
-    setType(nextType);
-    setLocalError(null);
-    try {
-      await onSaveDay(day.id, {
-        name: name.trim(),
-        type: nextType,
-      });
-    } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Unable to change day type.');
     }
   };
 
@@ -166,28 +142,9 @@ export function SplitDayEditor({
       {activeError ? <Alert severity="error">{activeError}</Alert> : null}
 
       <div className="wtrack-split-day-editor__section">
-        <div className="wtrack-split-day-editor__top-row">
-          <Typography variant="h4" component="h2">
-            {dayNumber}
-          </Typography>
-          <ToggleButtonGroup
-            value={type}
-            exclusive
-            size="small"
-            onChange={(event, next) => void handleTypeChange(event, next)}
-            aria-label="Split day type"
-            color="primary"
-          >
-            <ToggleButton value="workout" className="wtrack-split-day-editor__type-btn">
-              <FitnessCenterIcon fontSize="small" />
-              <span>Workout</span>
-            </ToggleButton>
-            <ToggleButton value="rest" className="wtrack-split-day-editor__type-btn">
-              <HotelIcon fontSize="small" />
-              <span>Rest</span>
-            </ToggleButton>
-          </ToggleButtonGroup>
-        </div>
+        <Typography variant="h4" component="h2">
+          {dayNumber}
+        </Typography>
 
         <div className="wtrack-split-day-editor__name-row">
           <AppTextField
@@ -195,7 +152,9 @@ export function SplitDayEditor({
             label="Day Name"
             value={name}
             onChange={setName}
-            placeholder={type === 'workout' ? 'e.g., Push, Upper Body, Legs' : 'e.g., Rest Day'}
+            placeholder={
+              day.type === 'workout' ? 'e.g., Push, Upper Body, Legs' : 'e.g., Rest Day'
+            }
             maxLength={MAX_SPLIT_DAY_NAME_LENGTH}
           />
           {hasNameChanges ? (
@@ -210,7 +169,7 @@ export function SplitDayEditor({
         </div>
       </div>
 
-      {type === 'workout' ? (
+      {day.type === 'workout' ? (
         <>
           <Divider />
 
@@ -239,12 +198,20 @@ export function SplitDayEditor({
               >
                 {assignedExercises.map(({ assignment, exercise }, index) => {
                   const exerciseLabel = exercise ? exercise.name : 'Removed exercise';
+                  const repRangeLabel = formatRepRangeLabel(exercise?.repRange);
                   return (
                     <li key={assignment.id} className="wtrack-split-day-editor__exercise-item">
                       <div className="wtrack-split-day-editor__exercise-top">
-                        <span className="wtrack-split-day-editor__exercise-name">
-                          {exerciseLabel}
-                        </span>
+                        <div className="wtrack-split-day-editor__exercise-title-group">
+                          <span className="wtrack-split-day-editor__exercise-name">
+                            {exerciseLabel}
+                          </span>
+                          {repRangeLabel ? (
+                            <span className="wtrack-split-day-editor__exercise-reps">
+                              {repRangeLabel}
+                            </span>
+                          ) : null}
+                        </div>
                         <div className="wtrack-split-day-editor__exercise-icons">
                           <Tooltip title="Move up">
                             <span>
@@ -303,7 +270,7 @@ export function SplitDayEditor({
         </>
       ) : (
         <Typography variant="body2" className="wtrack-split-day-editor__empty">
-          Rest day — switch to Workout to assign exercises.
+          Rest day configured in Profile → Goals.
         </Typography>
       )}
 

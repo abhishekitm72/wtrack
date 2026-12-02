@@ -1,6 +1,7 @@
 import {
   MAX_EXERCISE_NAME_LENGTH,
   MAX_EXERCISE_NOTES_LENGTH,
+  MAX_EXERCISE_REP_RANGE_LENGTH,
   MAX_EXERCISE_SETS,
   MIN_EXERCISE_SETS,
 } from '../../constants/split.constants.ts';
@@ -36,16 +37,27 @@ function validateDefaultSets(sets: number): number {
   return sets;
 }
 
+function validateRepRange(repRange: string | undefined): string {
+  const trimmed = (repRange ?? '').trim();
+  if (trimmed.length > MAX_EXERCISE_REP_RANGE_LENGTH) {
+    throw new Error(`Rep range must be at most ${MAX_EXERCISE_REP_RANGE_LENGTH} characters.`);
+  }
+  return trimmed;
+}
+
 export async function getAllExercises(database: WTrackDatabase = db): Promise<Exercise[]> {
   const rows = await database.exercises.toArray();
-  return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  return rows
+    .map((row) => ({ ...row, repRange: row.repRange ?? '' }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
 export async function getExerciseById(
   id: string,
   database: WTrackDatabase = db,
 ): Promise<Exercise | undefined> {
-  return database.exercises.get(id);
+  const row = await database.exercises.get(id);
+  return row ? { ...row, repRange: row.repRange ?? '' } : undefined;
 }
 
 export async function createExercise(
@@ -55,6 +67,7 @@ export async function createExercise(
   const name = validateExerciseName(input.name);
   const notes = validateExerciseNotes(input.notes);
   const defaultSets = validateDefaultSets(input.defaultSets);
+  const repRange = validateRepRange(input.repRange);
   const now = new Date().toISOString();
 
   const exercise: Exercise = {
@@ -62,6 +75,7 @@ export async function createExercise(
     name,
     notes,
     defaultSets,
+    repRange,
     createdAt: now,
     updatedAt: now,
   };
@@ -89,6 +103,10 @@ export async function updateExercise(
         patch.defaultSets !== undefined
           ? validateDefaultSets(patch.defaultSets)
           : existing.defaultSets,
+      repRange:
+        patch.repRange !== undefined
+          ? validateRepRange(patch.repRange)
+          : (existing.repRange ?? ''),
       updatedAt: new Date().toISOString(),
     };
 
