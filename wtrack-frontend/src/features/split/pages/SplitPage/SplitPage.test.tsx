@@ -8,6 +8,7 @@ import {
   createMealPlanRecord,
   createWTrackDatabase,
   getSplitState,
+  setCycleLength,
   type WTrackDatabase,
 } from '../../../../database/index.ts';
 import { SplitPage } from './SplitPage.tsx';
@@ -30,20 +31,29 @@ describe('SplitPage', () => {
     await testDb.delete();
   });
 
-  it('shows empty state, configures cycle length, reorders, and deletes days with confirmation', async () => {
+  it('shows empty state, adds a day, and deletes a day with confirmation', async () => {
+    const targetCycleLength = MIN_SPLIT_CYCLE_DAYS + 1;
+    await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
+
     render(
       <AppThemeProvider>
         <SplitPage database={testDb} />
       </AppThemeProvider>,
     );
 
-    expect(await screen.findByText(/no split cycle configured yet/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: `Configure Day ${MIN_SPLIT_CYCLE_DAYS}` }),
+    ).toBeInTheDocument();
 
-    // Increase cycle length to MIN + 1 and apply
-    const targetCycleLength = MIN_SPLIT_CYCLE_DAYS + 1;
-    const increaseCycleBtn = screen.getByRole('button', { name: /increase cycle length/i });
-    fireEvent.click(increaseCycleBtn);
-    fireEvent.click(screen.getByRole('button', { name: /apply cycle/i }));
+    // Add an extra day via header CTA
+    fireEvent.click(screen.getByRole('button', { name: 'Add Day' }));
+
+    // On mobile viewport (jsdom default), editor dialog opens for the new day -> close it first
+    const closeBtn = await screen.findByRole('button', { name: 'Close dialog' });
+    fireEvent.click(closeBtn);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
 
     expect(
       await screen.findByRole('button', { name: `Configure Day ${targetCycleLength}` }),

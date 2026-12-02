@@ -1,23 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import LoopIcon from '@mui/icons-material/Loop';
-import { Alert, CircularProgress, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, CircularProgress, useMediaQuery, useTheme } from '@mui/material';
 import {
-  AppBadge,
   AppButton,
   AppCard,
   AppDialog,
   AppEmptyState,
-  AppNumberInput,
   AppPageHeader,
   ConfirmDialog,
 } from '../../../../components/index.ts';
-import {
-  MAX_SPLIT_CYCLE_DAYS,
-  MIN_SPLIT_CYCLE_DAYS,
-} from '../../../../constants/split.constants.ts';
 import type { SplitDay } from '../../../../database/index.ts';
+import { toLocalDateKey } from '../../../../utils/date.ts';
+import { resolveScheduledSplitDay } from '../../../today/services/splitCycle.service.ts';
 import { SplitDayCard } from '../../components/SplitDayCard/SplitDayCard.tsx';
 import { SplitDayEditor } from '../../components/SplitDayEditor/SplitDayEditor.tsx';
 import { useSplit } from '../../hooks/useSplit.ts';
@@ -26,17 +21,13 @@ import {
   getSplitDayNumberLabel,
   getSplitSummary,
   moveItem,
-  validateCycleLengthInput,
 } from '../../services/split.service.ts';
 import {
   canAddSplitDay,
   canDeleteSplitDay,
   formatDeleteDayWarning,
-  formatShrinkCycleWarning,
   type SplitPageProps,
 } from './SplitPage.ts';
-import { resolveScheduledSplitDay } from '../../../today/services/splitCycle.service.ts';
-import { toLocalDateKey } from '../../../../utils/date.ts';
 import './SplitPage.css';
 
 export function SplitPage({ database, todayDateKey }: SplitPageProps) {
@@ -50,7 +41,6 @@ export function SplitPage({ database, todayDateKey }: SplitPageProps) {
     restOverrideDates,
     loading,
     error,
-    changeCycleLength,
     createDay,
     saveDay,
     removeDay,
@@ -62,23 +52,12 @@ export function SplitPage({ database, todayDateKey }: SplitPageProps) {
     quickCreateExercise,
   } = useSplit(database);
 
-  const [cycleInput, setCycleInput] = useState<number>(MIN_SPLIT_CYCLE_DAYS);
-  const [cycleError, setCycleError] = useState<string | null>(null);
-  const [pendingShrinkLength, setPendingShrinkLength] = useState<number | null>(null);
-  const [updatingCycle, setUpdatingCycle] = useState(false);
-
   const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
   const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<SplitDay | null>(null);
   const [deletingDay, setDeletingDay] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (splitState.days.length > 0) {
-      setCycleInput(splitState.days.length);
-    }
-  }, [splitState.days.length]);
 
   useEffect(() => {
     if (splitState.days.length === 0) {
@@ -126,35 +105,6 @@ export function SplitPage({ database, todayDateKey }: SplitPageProps) {
     if (!isDesktop) {
       setMobileEditorOpen(true);
     }
-  };
-
-  const applyCycleLength = async (targetLength: number) => {
-    setUpdatingCycle(true);
-    setActionError(null);
-    try {
-      await changeCycleLength(targetLength);
-      setPendingShrinkLength(null);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to update cycle length.');
-    } finally {
-      setUpdatingCycle(false);
-    }
-  };
-
-  const handleCycleLengthSubmit = async () => {
-    const validationError = validateCycleLengthInput(cycleInput);
-    setCycleError(validationError);
-    if (validationError) {
-      return;
-    }
-    if (cycleInput === splitState.days.length) {
-      return;
-    }
-    if (cycleInput < splitState.days.length) {
-      setPendingShrinkLength(cycleInput);
-      return;
-    }
-    await applyCycleLength(cycleInput);
   };
 
   const handleAddDay = async () => {
@@ -234,7 +184,7 @@ export function SplitPage({ database, todayDateKey }: SplitPageProps) {
         subtitle={
           summary.totalDays > 0
             ? `Repeating ${summary.totalDays}-day cycle · ${summary.workoutDays} workout, ${summary.restDays} rest`
-            : 'Configure a repeating 1 to 14 day workout and rest cycle.'
+            : 'Configure your repeating workout and rest cycle.'
         }
         actions={
           <AppButton
@@ -248,92 +198,6 @@ export function SplitPage({ database, todayDateKey }: SplitPageProps) {
 
       {displayedError ? <Alert severity="error">{displayedError}</Alert> : null}
 
-      <AppCard
-        title={
-          summary.totalDays > 0
-            ? `${summary.totalDays}-Day Repeating Cycle`
-            : 'Repeating Cycle'
-        }
-        description={
-          resolvedToday
-            ? `Today: Day ${resolvedToday.cycleDayIndex + 1} · ${getSplitDayDisplayName(resolvedToday.splitDay)}`
-            : 'Configure how many days repeat in your split (1–14 days).'
-        }
-      >
-        <div className="wtrack-split-page__cycle-bar">
-          <div className="wtrack-split-page__cycle-controls">
-            <div className="wtrack-split-page__cycle-input-row">
-              <AppNumberInput
-                id="split-cycle-length"
-                label="Cycle Length"
-                value={cycleInput}
-                onChange={(next) => {
-                  setCycleInput(next);
-                  setCycleError(validateCycleLengthInput(next));
-                }}
-                min={MIN_SPLIT_CYCLE_DAYS}
-                max={MAX_SPLIT_CYCLE_DAYS}
-                step={1}
-                unit="days"
-                error={cycleError}
-                helperText={`Range: ${MIN_SPLIT_CYCLE_DAYS}–${MAX_SPLIT_CYCLE_DAYS} days`}
-              />
-              <div className="wtrack-split-page__cycle-apply">
-                <AppButton
-                  label="Apply Cycle"
-                  variant="outlined"
-                  loading={updatingCycle}
-                  disabled={Boolean(cycleError) || cycleInput === splitState.days.length}
-                  onClick={() => void handleCycleLengthSubmit()}
-                />
-              </div>
-            </div>
-
-            {summary.totalDays > 0 ? (
-              <div className="wtrack-split-page__summary-badges">
-                <AppBadge label={`${summary.workoutDays} Workout`} tone="primary" />
-                <AppBadge label={`${summary.restDays} Rest`} tone="secondary" />
-                <AppBadge
-                  label={`${summary.totalExercisesAssigned} Assigned`}
-                  tone="default"
-                />
-              </div>
-            ) : null}
-          </div>
-
-          {splitState.days.length > 0 ? (
-            <div className="wtrack-split-page__cycle-strip" role="list" aria-label="Cycle overview">
-              {splitState.days.map((day) => {
-                const isSelected = day.id === selectedDayId;
-                return (
-                  <button
-                    key={day.id}
-                    type="button"
-                    role="listitem"
-                    onClick={() => handleSelectDay(day.id)}
-                    className={[
-                      'wtrack-split-page__cycle-pill',
-                      isSelected ? 'wtrack-split-page__cycle-pill--selected' : '',
-                      day.type === 'rest' ? 'wtrack-split-page__cycle-pill--rest' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    <span>{getSplitDayNumberLabel(day.dayIndex)}</span>
-                    <span>·</span>
-                    <span>{day.type === 'rest' ? 'Rest' : getSplitDayDisplayName(day)}</span>
-                  </button>
-                );
-              })}
-              <span className="wtrack-split-page__cycle-repeat">
-                <LoopIcon fontSize="small" />
-                <Typography variant="caption">Repeats</Typography>
-              </span>
-            </div>
-          ) : null}
-        </div>
-      </AppCard>
-
       {loading ? (
         <div className="wtrack-split-page__loading" role="status" aria-label="Loading split">
           <CircularProgress />
@@ -342,7 +206,7 @@ export function SplitPage({ database, todayDateKey }: SplitPageProps) {
         <AppEmptyState
           icon={<CalendarMonthIcon />}
           title="No split cycle configured yet"
-          description="Set your cycle length above or add your first day to start building your repeating workout split."
+          description="Add your first day to start building your repeating workout split."
           primaryAction={{
             label: 'Add First Day',
             onClick: () => void handleAddDay(),
@@ -404,28 +268,6 @@ export function SplitPage({ database, todayDateKey }: SplitPageProps) {
         loading={deletingDay}
         onConfirm={() => void handleConfirmDeleteDay()}
         onCancel={() => setDeleteTarget(null)}
-      />
-
-      <ConfirmDialog
-        open={pendingShrinkLength !== null}
-        title="Shorten Split Cycle"
-        message={
-          pendingShrinkLength !== null
-            ? formatShrinkCycleWarning(splitState.days.length, pendingShrinkLength)
-            : ''
-        }
-        confirmLabel="Shorten Cycle"
-        tone="danger"
-        loading={updatingCycle}
-        onConfirm={() => {
-          if (pendingShrinkLength !== null) {
-            void applyCycleLength(pendingShrinkLength);
-          }
-        }}
-        onCancel={() => {
-          setPendingShrinkLength(null);
-          setCycleInput(splitState.days.length);
-        }}
       />
     </section>
   );

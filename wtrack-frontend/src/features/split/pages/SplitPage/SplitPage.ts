@@ -23,10 +23,3 @@ export function formatDeleteDayWarning(day: SplitDay | null): string | undefined
     count === 1 ? 'exercise' : 'exercises'
   }. Deleting the day will remove these assignments from the split (exercises remain in your library).`;
 }
-
-export function formatShrinkCycleWarning(currentLength: number, nextLength: number): string {
-  const removedCount = currentLength - nextLength;
-  return `Reducing the cycle from ${currentLength} to ${nextLength} days will permanently remove the last ${removedCount} ${
-    removedCount === 1 ? 'day' : 'days'
-  } from your split.`;
-}
