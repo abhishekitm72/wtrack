@@ -57,6 +57,7 @@ export function SplitDayEditor({
   onChangeExerciseSets,
   onRemoveExercise,
   onQuickCreateExercise,
+  onOpenExerciseLibrary,
   onClose,
 }: SplitDayEditorProps) {
   const [name, setName] = useState(day.name);
@@ -373,6 +374,15 @@ export function SplitDayEditor({
           setCreateExerciseError(null);
           setCreateExerciseOpen(true);
         }}
+        onOpenLibrary={
+          onOpenExerciseLibrary
+            ? () => {
+                setPickerOpen(false);
+                onClose?.();
+                onOpenExerciseLibrary();
+              }
+            : undefined
+        }
         onClose={() => setPickerOpen(false)}
       />
 

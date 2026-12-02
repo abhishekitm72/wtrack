@@ -27,6 +27,7 @@ export function ExercisePickerDialog({
   alreadyAssignedIds = [],
   onConfirm,
   onCreateExercise,
+  onOpenLibrary,
   onClose,
   submitting = false,
 }: ExercisePickerDialogProps) {
@@ -92,6 +93,16 @@ export function ExercisePickerDialog({
             placeholder="Search exercises..."
             ariaLabel="Search exercises to assign"
           />
+          {onOpenLibrary ? (
+            <AppButton
+              label="Exercise Library"
+              variant="outlined"
+              color="secondary"
+              size="small"
+              startIcon={<FitnessCenterIcon fontSize="small" />}
+              onClick={onOpenLibrary}
+            />
+          ) : null}
           {onCreateExercise ? (
             <AppButton
               label="New"

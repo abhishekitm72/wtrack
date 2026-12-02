@@ -90,8 +90,13 @@ describe('SplitPage', () => {
       </AppThemeProvider>,
     );
 
-    // Add Day 1
-    fireEvent.click(await screen.findByRole('button', { name: /add first day/i }));
+    // Empty state offers Working Days + Rest Days configuration -> Create Split (default 4 working + 1 rest = 5 days)
+    expect(await screen.findByText(/choose your split cycle/i)).toBeInTheDocument();
+    expect(screen.getByText(/4 working \+ 1 rest = 5-day repeating cycle/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /create split/i }));
+
+    // Open Day 1 editor
+    fireEvent.click(await screen.findByRole('button', { name: 'Configure Day 1' }));
 
     // Open Select Exercises picker (in mobile dialog or desktop panel)
     const selectButtons = await screen.findAllByRole('button', { name: /add exercises|select exercises/i });

@@ -6,6 +6,7 @@ import {
 import {
   addSplitDay,
   assignExercisesToDay,
+  configureSplitComposition,
   createExercise,
   createMealPlanRecord,
   createWTrackDatabase,
@@ -136,6 +137,31 @@ describe('Dexie Repositories & Data Integrity', () => {
       const shrunk = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
       expect(shrunk.cycleLength).toBe(MIN_SPLIT_CYCLE_DAYS);
       expect(shrunk.days).toHaveLength(MIN_SPLIT_CYCLE_DAYS);
+    });
+
+    it('configures split by working days and rest days while preserving existing workout days', async () => {
+      await expect(configureSplitComposition(0, 5, testDb)).rejects.toThrow(
+        /working days must be at least 1/i,
+      );
+      await expect(configureSplitComposition(2, 1, testDb)).rejects.toThrow(
+        new RegExp(`between ${MIN_SPLIT_CYCLE_DAYS} and ${MAX_SPLIT_CYCLE_DAYS}`, 'i'),
+      );
+
+      const initial = await configureSplitComposition(4, 1, testDb);
+      expect(initial.cycleLength).toBe(5);
+      expect(initial.days.filter((d) => d.type === 'workout')).toHaveLength(4);
+      expect(initial.days.filter((d) => d.type === 'rest')).toHaveLength(1);
+
+      const ex = await createExercise({ name: 'Incline Press', defaultSets: 3 }, testDb);
+      await updateSplitDay(initial.days[0].id, { name: 'Push A' }, testDb);
+      await assignExercisesToDay(initial.days[0].id, [ex.id], testDb);
+
+      const expanded = await configureSplitComposition(5, 1, testDb);
+      expect(expanded.cycleLength).toBe(6);
+      expect(expanded.days.filter((d) => d.type === 'workout')).toHaveLength(5);
+      expect(expanded.days.filter((d) => d.type === 'rest')).toHaveLength(1);
+      expect(expanded.days[0].name).toBe('Push A');
+      expect(expanded.days[0].exercises.map((e) => e.exerciseId)).toEqual([ex.id]);
     });
 
     it('adds, reorders, updates workout/rest type, and deletes split days safely', async () => {

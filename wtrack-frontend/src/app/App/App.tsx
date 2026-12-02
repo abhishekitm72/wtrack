@@ -60,6 +60,7 @@ export default function App({
             dateKey={todayDateKey}
             database={database}
             onNavigateToSplit={() => setActiveTab('split')}
+            onNavigateToMeals={() => setActiveTab('meals')}
           />
         );
       case 'split':

@@ -10,6 +10,8 @@ export interface TodayPageProps {
   database?: WTrackDatabase;
   /** Callback to jump to Split configuration when no split exists yet. */
   onNavigateToSplit?: () => void;
+  /** Callback to jump to Meals planning when no meals are planned for today. */
+  onNavigateToMeals?: () => void;
 }
 
 export interface TodayWorkoutTotals {

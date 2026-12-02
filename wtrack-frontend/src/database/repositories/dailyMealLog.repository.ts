@@ -149,32 +149,44 @@ export async function resolveAndSyncTodayMealLog(
           updatedAt: now,
         }));
         await database.dailyMealSlots.bulkAdd(initialSlots);
-      } else if (!log.isManualPlanOverride && log.mealPlanId !== scheduledMealPlanId) {
-        // Auto-sync meal plan if user attached one to today's split day and hasn't manually overridden today
-        const existingSlots = await database.dailyMealSlots
-          .where('dailyMealLogId')
-          .equals(log.id)
-          .toArray();
-        const hasAnyManualProgress = existingSlots.some(
-          (slot) => slot.isCompleted || slot.items.some((item) => !item.fromPlan),
-        );
-        if (!hasAnyManualProgress) {
+      } else if (!log.isManualPlanOverride) {
+        const scheduledPlan = scheduledMealPlanId
+          ? mealPlanMap.get(scheduledMealPlanId) ?? null
+          : null;
+        const planChanged = log.mealPlanId !== scheduledMealPlanId;
+        const planUpdated =
+          scheduledPlan !== null && scheduledPlan.updatedAt > log.updatedAt;
+
+        if (planChanged || planUpdated) {
+          const existingSlots = await database.dailyMealSlots
+            .where('dailyMealLogId')
+            .equals(log.id)
+            .toArray();
+
           log = {
             ...log,
             mealPlanId: scheduledMealPlanId,
             updatedAt: now,
           };
           await database.dailyMealLogs.put(log);
-          const nextPlan = scheduledMealPlanId ? mealPlanMap.get(scheduledMealPlanId) ?? null : null;
-          const updatedSlots = existingSlots.map((slot) =>
-            slot.isExtra
-              ? slot
-              : {
-                  ...slot,
-                  items: nextPlan ? buildPlanLoggedItems(nextPlan, slot.slotType) : [],
-                  updatedAt: now,
-                },
-          );
+
+          const updatedSlots = existingSlots.map((slot) => {
+            if (slot.isExtra || slot.isCompleted) {
+              return slot;
+            }
+            if (!planChanged && scheduledPlan && slot.updatedAt >= scheduledPlan.updatedAt) {
+              return slot;
+            }
+            const manualItems = slot.items.filter((item) => !item.fromPlan);
+            const planItems = scheduledPlan
+              ? buildPlanLoggedItems(scheduledPlan, slot.slotType)
+              : [];
+            return {
+              ...slot,
+              items: [...planItems, ...manualItems],
+              updatedAt: now,
+            };
+          });
           await database.dailyMealSlots.bulkPut(updatedSlots);
         }
       }

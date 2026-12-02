@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   addSplitDay,
   assignExercisesToDay,
+  configureSplitComposition,
   createExercise,
   deleteSplitDay,
   getAllExercises,
@@ -33,6 +34,7 @@ export interface UseSplitResult {
   error: string | null;
   refresh: () => Promise<void>;
   changeCycleLength: (length: number) => Promise<SplitState>;
+  applySplitComposition: (workingDays: number, restDays: number) => Promise<SplitState>;
   createDay: (input?: AddSplitDayInput) => Promise<SplitDay>;
   saveDay: (dayId: string, patch: UpdateSplitDayInput) => Promise<SplitDay>;
   removeDay: (dayId: string) => Promise<SplitState>;
@@ -82,6 +84,15 @@ export function useSplit(database?: WTrackDatabase): UseSplitResult {
   const changeCycleLength = useCallback(
     async (length: number) => {
       const next = await setCycleLength(length, database);
+      setSplitState(next);
+      return next;
+    },
+    [database],
+  );
+
+  const applySplitComposition = useCallback(
+    async (workingDays: number, restDays: number) => {
+      const next = await configureSplitComposition(workingDays, restDays, database);
       setSplitState(next);
       return next;
     },
@@ -184,6 +195,7 @@ export function useSplit(database?: WTrackDatabase): UseSplitResult {
     error,
     refresh,
     changeCycleLength,
+    applySplitComposition,
     createDay,
     saveDay,
     removeDay,

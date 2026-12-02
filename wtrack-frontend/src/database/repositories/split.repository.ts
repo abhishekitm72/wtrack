@@ -150,6 +150,80 @@ export async function setCycleLength(
   });
 }
 
+/**
+ * Configures the repeating split cycle by specifying Working Days + Rest Days
+ * (e.g. 4 working + 1 rest = 5-day repeating cycle), preserving existing workout
+ * and rest day configurations where possible.
+ */
+export async function configureSplitComposition(
+  workingDays: number,
+  restDays: number,
+  database: WTrackDatabase = db,
+): Promise<SplitState> {
+  if (!Number.isInteger(workingDays) || workingDays < 1) {
+    throw new Error('Working days must be at least 1.');
+  }
+  if (!Number.isInteger(restDays) || restDays < 0) {
+    throw new Error('Rest days must be 0 or more.');
+  }
+  const totalDays = validateCycleLength(workingDays + restDays);
+
+  return database.transaction('rw', database.splitConfig, database.splitDays, async () => {
+    const [existingConfig, existingDays] = await Promise.all([
+      database.splitConfig.get(ACTIVE_SPLIT_CONFIG_ID),
+      database.splitDays.orderBy('dayIndex').toArray(),
+    ]);
+
+    const now = new Date().toISOString();
+    const cycleStartDate = existingConfig?.cycleStartDate ?? toLocalDateKey(new Date());
+
+    const existingWorkouts = existingDays.filter((day) => day.type === 'workout');
+    const existingRests = existingDays.filter((day) => day.type === 'rest');
+
+    const nextWorkouts: SplitDay[] = [];
+    for (let i = 0; i < workingDays; i += 1) {
+      const reused = existingWorkouts[i];
+      if (reused) {
+        nextWorkouts.push(reused);
+      } else {
+        nextWorkouts.push(createEmptySplitDay(i, { type: 'workout' }, now));
+      }
+    }
+
+    const nextRests: SplitDay[] = [];
+    for (let i = 0; i < restDays; i += 1) {
+      const reused = existingRests[i];
+      if (reused) {
+        nextRests.push(reused);
+      } else {
+        nextRests.push(createEmptySplitDay(workingDays + i, { type: 'rest' }, now));
+      }
+    }
+
+    const nextDays = [...nextWorkouts, ...nextRests].map((day, index) => ({
+      ...day,
+      dayIndex: index,
+      updatedAt: now,
+    }));
+
+    const keptIds = new Set(nextDays.map((day) => day.id));
+    const removedIds = existingDays.filter((day) => !keptIds.has(day.id)).map((day) => day.id);
+
+    if (removedIds.length > 0) {
+      await database.splitDays.bulkDelete(removedIds);
+    }
+    await database.splitDays.bulkPut(nextDays);
+    await database.splitConfig.put({
+      id: ACTIVE_SPLIT_CONFIG_ID,
+      cycleLength: totalDays,
+      cycleStartDate,
+      updatedAt: now,
+    });
+
+    return { cycleLength: totalDays, cycleStartDate, days: nextDays };
+  });
+}
+
 export async function addSplitDay(
   input: AddSplitDayInput = {},
   database: WTrackDatabase = db,

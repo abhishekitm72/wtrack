@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import { List, ListItemButton, Typography } from '@mui/material';
 import {
@@ -31,6 +32,7 @@ export function FoodPickerDialog({
   submitting = false,
   onSelectFood,
   onCreateFood,
+  onOpenLibrary,
   onClose,
 }: FoodPickerDialogProps) {
   const [query, setQuery] = useState('');
@@ -89,6 +91,16 @@ export function FoodPickerDialog({
               placeholder="Search foods..."
               ariaLabel="Search food library"
             />
+            {onOpenLibrary ? (
+              <AppButton
+                label="Food Library"
+                variant="outlined"
+                color="secondary"
+                size="small"
+                startIcon={<MenuBookOutlinedIcon fontSize="small" />}
+                onClick={onOpenLibrary}
+              />
+            ) : null}
             {onCreateFood ? (
               <AppButton
                 label="New"

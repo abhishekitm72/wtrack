@@ -18,6 +18,7 @@ export interface SplitDayEditorProps {
   onChangeExerciseSets: (dayId: string, assignmentId: string, sets: number) => Promise<void>;
   onRemoveExercise: (dayId: string, assignmentId: string) => Promise<void>;
   onQuickCreateExercise: (input: CreateExerciseInput) => Promise<Exercise>;
+  onOpenExerciseLibrary?: () => void;
   onClose?: () => void;
 }
 

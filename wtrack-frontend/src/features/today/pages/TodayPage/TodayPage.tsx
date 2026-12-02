@@ -27,7 +27,12 @@ import {
 } from './TodayPage.ts';
 import './TodayPage.css';
 
-export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPageProps) {
+export function TodayPage({
+  dateKey,
+  database,
+  onNavigateToSplit,
+  onNavigateToMeals,
+}: TodayPageProps) {
   const effectiveDate = dateKey ?? toLocalDateKey(new Date());
   const [mode, setMode] = useState<TodayMode>('workout');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -192,7 +197,11 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
       </header>
 
       {mode === 'meals' ? (
-        <TodayMealsSection dateKey={effectiveDate} database={database} />
+        <TodayMealsSection
+          dateKey={effectiveDate}
+          database={database}
+          onNavigateToMeals={onNavigateToMeals}
+        />
       ) : loading ? (
         <div className="wtrack-today-page__loading" role="status" aria-label="Loading today workout">
           <CircularProgress />
@@ -205,7 +214,7 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
             <AppEmptyState
               icon={<CalendarMonthIcon />}
               title="No workout split configured yet"
-              description="Set up your repeating 1 to 14 day workout split first, and Today will automatically resolve your daily workout."
+              description="Set up your repeating working and rest days in Split first, and Today will automatically resolve your daily workout."
               primaryAction={
                 onNavigateToSplit
                   ? {

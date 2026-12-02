@@ -30,11 +30,19 @@ describe('App', () => {
     expect(main).toBeInTheDocument();
     expect(await screen.findByText(/no workout split configured yet/i)).toBeInTheDocument();
 
-    // Switch to Split destination and verify Exercise Library is accessible inside Split
+    // Switch to Split destination and verify Exercise Library is accessed inside the day exercise picker (not floating on Split)
     fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     expect(await screen.findByRole('heading', { name: 'Workout Split' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Exercise Library' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exercise Library' }));
+    fireEvent.click(await screen.findByRole('button', { name: /create split/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Configure Day 1' }));
+    const selectButtons = await screen.findAllByRole('button', {
+      name: /add exercises|select exercises/i,
+    });
+    fireEvent.click(selectButtons[0]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Exercise Library' }));
     expect(await screen.findByRole('heading', { name: 'Exercise Library' })).toBeInTheDocument();
 
     // Switch to Meals and Trends destinations
