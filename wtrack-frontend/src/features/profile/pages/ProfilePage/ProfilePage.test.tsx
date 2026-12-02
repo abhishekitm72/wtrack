@@ -73,32 +73,41 @@ describe('ProfilePage', () => {
     expect(screen.getByText('28 yrs')).toBeInTheDocument();
     expect(screen.getByText('+91 98765 43210')).toBeInTheDocument();
 
-    // 2. Goals (Meal + Body Stats) — Total Calories is auto-calculated from macros with no input
+    // 2. Goals — 3 separate cards each with independent Edit / Save
     fireEvent.click(screen.getByRole('button', { name: /^goals/i }));
     expect(await screen.findByText('Total Calories')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /calc from macros/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/macro total:/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/total calories/i)).not.toBeInTheDocument();
 
+    // Card 1: Meal & Nutrition Goals -> Edit -> Save
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Meal & Nutrition Goals' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Protein' }), { target: { value: '180' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Carbs' }), { target: { value: '200' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Fats' }), { target: { value: '60' } });
     expect(screen.getByText('2,060')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Meal & Nutrition Goals' }));
+    expect(await screen.findByText('Meal goals saved.')).toBeInTheDocument();
 
+    // Card 2: Body Stats Goals -> Edit -> Save
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Body Stats Goals' }));
     fireEvent.change(screen.getByLabelText(/target weight/i), { target: { value: '72.5' } });
     fireEvent.change(screen.getByLabelText(/target body fat/i), { target: { value: '14' } });
     fireEvent.change(screen.getByLabelText(/target waist/i), { target: { value: '78' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Body Stats Goals' }));
+    expect(await screen.findByText('Body stats goals saved.')).toBeInTheDocument();
 
-    // Workout Split Setup lives in Goals (default 4 working + 1 rest = 5-day repeating cycle)
+    // Card 3: Workout Split Setup (starts in edit mode when unconfigured) -> Save -> switches to read card with Edit
     expect(screen.getByText(/4 working \+ 1 rest = 5-day repeating cycle/i)).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: 'Working Days' }), {
       target: { value: '5' },
     });
     expect(screen.getByText(/5 working \+ 1 rest = 6-day repeating cycle/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /save goals/i }));
-
-    expect(await screen.findByText('Goals & split setup saved.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Workout Split Setup' }));
+    expect(await screen.findByText('Workout split setup saved.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Edit Workout Split Setup' }),
+    ).toBeInTheDocument();
 
     const storedNutrition = await getNutritionGoals(testDb);
     expect(storedNutrition.calories).toBe(2060);

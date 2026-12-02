@@ -4,6 +4,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CakeOutlinedIcon from '@mui/icons-material/CakeOutlined';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
@@ -25,6 +26,7 @@ import {
 import {
   AppBadge,
   AppButton,
+  AppCard,
   AppNumberInput,
   AppTextField,
 } from '../../../../components/index.ts';
@@ -110,20 +112,37 @@ export function ProfilePage({
     message: string;
   } | null>(null);
 
-  // Goals state (Meals + Body Stats)
+  // Meal Goals card state
   const [proteinGoal, setProteinGoal] = useState(snapshot.nutritionGoals.proteinGrams);
   const [carbsGoal, setCarbsGoal] = useState(snapshot.nutritionGoals.carbsGrams);
   const [fatGoal, setFatGoal] = useState(snapshot.nutritionGoals.fatGrams);
+  const [editingMealGoals, setEditingMealGoals] = useState(false);
+  const [savingMealGoals, setSavingMealGoals] = useState(false);
+  const [mealGoalsFeedback, setMealGoalsFeedback] = useState<{
+    severity: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  // Body Stats Goals card state
   const [targetWeightInput, setTargetWeightInput] = useState('');
   const [targetBodyFatInput, setTargetBodyFatInput] = useState('');
   const [targetWaistInput, setTargetWaistInput] = useState('');
   const [targetChestInput, setTargetChestInput] = useState('');
   const [targetArmInput, setTargetArmInput] = useState('');
   const [targetThighInput, setTargetThighInput] = useState('');
+  const [editingBodyGoals, setEditingBodyGoals] = useState(false);
+  const [savingBodyGoals, setSavingBodyGoals] = useState(false);
+  const [bodyGoalsFeedback, setBodyGoalsFeedback] = useState<{
+    severity: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  // Workout Split Setup card state
   const [workingDaysInput, setWorkingDaysInput] = useState<number>(DEFAULT_WORKING_DAYS);
   const [restDaysInput, setRestDaysInput] = useState<number>(DEFAULT_REST_DAYS);
-  const [savingGoals, setSavingGoals] = useState(false);
-  const [goalsFeedback, setGoalsFeedback] = useState<{
+  const [editingSplitSetup, setEditingSplitSetup] = useState(false);
+  const [savingSplitSetup, setSavingSplitSetup] = useState(false);
+  const [splitSetupFeedback, setSplitSetupFeedback] = useState<{
     severity: 'success' | 'error';
     message: string;
   } | null>(null);
@@ -170,16 +189,20 @@ export function ProfilePage({
       const restCount = days.filter((d) => d.type === 'rest').length;
       setWorkingDaysInput(workoutCount > 0 ? workoutCount : DEFAULT_WORKING_DAYS);
       setRestDaysInput(restCount);
+      setEditingSplitSetup(false);
     } else {
       setWorkingDaysInput(DEFAULT_WORKING_DAYS);
       setRestDaysInput(DEFAULT_REST_DAYS);
+      setEditingSplitSetup(true);
     }
   }, [snapshot.splitState.days]);
 
   const handleOpenSection = (section: ProfileSection) => {
     setActiveSection(section);
     setDetailsFeedback(null);
-    setGoalsFeedback(null);
+    setMealGoalsFeedback(null);
+    setBodyGoalsFeedback(null);
+    setSplitSetupFeedback(null);
     setAppleFeedback(null);
   };
 
@@ -212,14 +235,10 @@ export function ProfilePage({
   const splitCompositionError = validateSplitComposition(workingDaysInput, restDaysInput);
   const splitCyclePreview = workingDaysInput + restDaysInput;
 
-  const handleSaveGoals = async (event?: FormEvent) => {
+  const handleSaveMealGoals = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (splitCompositionError) {
-      setGoalsFeedback({ severity: 'error', message: splitCompositionError });
-      return;
-    }
-    setSavingGoals(true);
-    setGoalsFeedback(null);
+    setSavingMealGoals(true);
+    setMealGoalsFeedback(null);
     try {
       const computedCalories = calculateCaloriesFromMacros(proteinGoal, carbsGoal, fatGoal);
       await saveMealGoals({
@@ -228,6 +247,31 @@ export function ProfilePage({
         carbsGrams: carbsGoal,
         fatGrams: fatGoal,
       });
+      setEditingMealGoals(false);
+      setMealGoalsFeedback({ severity: 'success', message: 'Meal goals saved.' });
+    } catch (err) {
+      setMealGoalsFeedback({
+        severity: 'error',
+        message: err instanceof Error ? err.message : 'Unable to save meal goals.',
+      });
+    } finally {
+      setSavingMealGoals(false);
+    }
+  };
+
+  const handleCancelMealGoals = () => {
+    setProteinGoal(snapshot.nutritionGoals.proteinGrams);
+    setCarbsGoal(snapshot.nutritionGoals.carbsGrams);
+    setFatGoal(snapshot.nutritionGoals.fatGrams);
+    setMealGoalsFeedback(null);
+    setEditingMealGoals(false);
+  };
+
+  const handleSaveBodyGoals = async (event?: FormEvent) => {
+    event?.preventDefault();
+    setSavingBodyGoals(true);
+    setBodyGoalsFeedback(null);
+    try {
       await saveBodyGoals({
         targetWeightKg: parseOptionalNumber(targetWeightInput),
         targetBodyFatPercent: parseOptionalNumber(targetBodyFatInput),
@@ -236,27 +280,62 @@ export function ProfilePage({
         targetArmCm: parseOptionalNumber(targetArmInput),
         targetThighCm: parseOptionalNumber(targetThighInput),
       });
-
-      const currentDays = snapshot.splitState.days;
-      const currentWorkoutCount = currentDays.filter((d) => d.type === 'workout').length;
-      const currentRestCount = currentDays.filter((d) => d.type === 'rest').length;
-      if (
-        currentDays.length === 0 ||
-        currentWorkoutCount !== workingDaysInput ||
-        currentRestCount !== restDaysInput
-      ) {
-        await saveSplitComposition(workingDaysInput, restDaysInput);
-      }
-
-      setGoalsFeedback({ severity: 'success', message: 'Goals & split setup saved.' });
+      setEditingBodyGoals(false);
+      setBodyGoalsFeedback({ severity: 'success', message: 'Body stats goals saved.' });
     } catch (err) {
-      setGoalsFeedback({
+      setBodyGoalsFeedback({
         severity: 'error',
-        message: err instanceof Error ? err.message : 'Unable to save goals.',
+        message: err instanceof Error ? err.message : 'Unable to save body stats goals.',
       });
     } finally {
-      setSavingGoals(false);
+      setSavingBodyGoals(false);
     }
+  };
+
+  const handleCancelBodyGoals = () => {
+    const g = snapshot.bodyStatsGoals;
+    setTargetWeightInput(g.targetWeightKg !== null ? String(g.targetWeightKg) : '');
+    setTargetBodyFatInput(g.targetBodyFatPercent !== null ? String(g.targetBodyFatPercent) : '');
+    setTargetWaistInput(g.targetWaistCm !== null ? String(g.targetWaistCm) : '');
+    setTargetChestInput(g.targetChestCm !== null ? String(g.targetChestCm) : '');
+    setTargetArmInput(g.targetArmCm !== null ? String(g.targetArmCm) : '');
+    setTargetThighInput(g.targetThighCm !== null ? String(g.targetThighCm) : '');
+    setBodyGoalsFeedback(null);
+    setEditingBodyGoals(false);
+  };
+
+  const handleSaveSplitSetup = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (splitCompositionError) {
+      setSplitSetupFeedback({ severity: 'error', message: splitCompositionError });
+      return;
+    }
+    setSavingSplitSetup(true);
+    setSplitSetupFeedback(null);
+    try {
+      await saveSplitComposition(workingDaysInput, restDaysInput);
+      setEditingSplitSetup(false);
+      setSplitSetupFeedback({ severity: 'success', message: 'Workout split setup saved.' });
+    } catch (err) {
+      setSplitSetupFeedback({
+        severity: 'error',
+        message: err instanceof Error ? err.message : 'Unable to save split setup.',
+      });
+    } finally {
+      setSavingSplitSetup(false);
+    }
+  };
+
+  const handleCancelSplitSetup = () => {
+    const days = snapshot.splitState.days;
+    if (days.length > 0) {
+      const workoutCount = days.filter((d) => d.type === 'workout').length;
+      const restCount = days.filter((d) => d.type === 'rest').length;
+      setWorkingDaysInput(workoutCount > 0 ? workoutCount : DEFAULT_WORKING_DAYS);
+      setRestDaysInput(restCount);
+      setEditingSplitSetup(false);
+    }
+    setSplitSetupFeedback(null);
   };
 
   const handleUpdateApple = async (
@@ -481,218 +560,460 @@ export function ProfilePage({
           </form>
         );
 
-      case 'goals':
+      case 'goals': {
+        const savedSplitDays = snapshot.splitState.days;
+        const savedWorkoutDays = savedSplitDays.filter((d) => d.type === 'workout').length;
+        const savedRestDays = savedSplitDays.filter((d) => d.type === 'rest').length;
+        const bodyGoals = snapshot.bodyStatsGoals;
+
         return (
-          <form
-            className="wtrack-profile__form"
-            onSubmit={(event) => void handleSaveGoals(event)}
-            noValidate
-          >
-            {goalsFeedback ? (
-              <Alert severity={goalsFeedback.severity}>{goalsFeedback.message}</Alert>
-            ) : null}
-
-            <div className="wtrack-profile__section">
-              <span className="wtrack-profile__section-label">Meal &amp; Nutrition Goals</span>
-
-              <div className="wtrack-profile__field-grid">
-                <div className="wtrack-profile__readonly-metric" aria-live="polite">
-                  <span className="wtrack-profile__readonly-label">Total Calories</span>
-                  <div className="wtrack-profile__readonly-value-row">
-                    <span className="wtrack-profile__readonly-value">
-                      {new Intl.NumberFormat().format(calculatedCalories)}
-                    </span>
-                    <span className="wtrack-profile__readonly-unit">kcal</span>
-                  </div>
+          <div className="wtrack-profile__cards-stack">
+            {/* Card 1: Meal & Nutrition Goals */}
+            <AppCard>
+              <form
+                className="wtrack-profile__card-form"
+                onSubmit={(event) => void handleSaveMealGoals(event)}
+                noValidate
+              >
+                <div className="wtrack-profile__card-header">
+                  <span className="wtrack-profile__section-label">Meal &amp; Nutrition Goals</span>
+                  {!editingMealGoals ? (
+                    <Button
+                      size="small"
+                      startIcon={<EditOutlinedIcon fontSize="small" />}
+                      aria-label="Edit Meal & Nutrition Goals"
+                      onClick={() => {
+                        setMealGoalsFeedback(null);
+                        setEditingMealGoals(true);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  ) : null}
                 </div>
-                <AppNumberInput
-                  id="profile-goal-protein"
-                  label="Protein"
-                  value={proteinGoal}
-                  onChange={(next) => {
-                    setProteinGoal(next);
-                    setGoalsFeedback(null);
-                  }}
-                  min={MIN_NUTRITION_GOAL}
-                  max={MAX_MACRO_GOAL_G}
-                  step={5}
-                  unit="g"
-                  disabled={savingGoals}
-                />
-                <AppNumberInput
-                  id="profile-goal-carbs"
-                  label="Carbs"
-                  value={carbsGoal}
-                  onChange={(next) => {
-                    setCarbsGoal(next);
-                    setGoalsFeedback(null);
-                  }}
-                  min={MIN_NUTRITION_GOAL}
-                  max={MAX_MACRO_GOAL_G}
-                  step={5}
-                  unit="g"
-                  disabled={savingGoals}
-                />
-                <AppNumberInput
-                  id="profile-goal-fat"
-                  label="Fats"
-                  value={fatGoal}
-                  onChange={(next) => {
-                    setFatGoal(next);
-                    setGoalsFeedback(null);
-                  }}
-                  min={MIN_NUTRITION_GOAL}
-                  max={MAX_MACRO_GOAL_G}
-                  step={5}
-                  unit="g"
-                  disabled={savingGoals}
-                />
-              </div>
-            </div>
 
-            <div className="wtrack-profile__section wtrack-profile__section-divider">
-              <span className="wtrack-profile__section-label">Body Stats Goals</span>
+                {mealGoalsFeedback ? (
+                  <Alert severity={mealGoalsFeedback.severity}>{mealGoalsFeedback.message}</Alert>
+                ) : null}
 
-              <div className="wtrack-profile__field-grid">
-                <AppTextField
-                  id="profile-goal-weight"
-                  label="Target Weight (kg)"
-                  type="number"
-                  value={targetWeightInput}
-                  onChange={(next) => {
-                    setTargetWeightInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  placeholder="e.g., 72.0"
-                  disabled={savingGoals}
-                />
-                <AppTextField
-                  id="profile-goal-bodyfat"
-                  label="Target Body Fat (%)"
-                  type="number"
-                  value={targetBodyFatInput}
-                  onChange={(next) => {
-                    setTargetBodyFatInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  placeholder="e.g., 14.0"
-                  disabled={savingGoals}
-                />
-                <AppTextField
-                  id="profile-goal-waist"
-                  label="Target Waist (cm)"
-                  type="number"
-                  value={targetWaistInput}
-                  onChange={(next) => {
-                    setTargetWaistInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  placeholder="e.g., 78.0"
-                  disabled={savingGoals}
-                />
-                <AppTextField
-                  id="profile-goal-chest"
-                  label="Target Chest (cm)"
-                  type="number"
-                  value={targetChestInput}
-                  onChange={(next) => {
-                    setTargetChestInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  placeholder="e.g., 104.0"
-                  disabled={savingGoals}
-                />
-                <AppTextField
-                  id="profile-goal-arms"
-                  label="Target Arms (cm)"
-                  type="number"
-                  value={targetArmInput}
-                  onChange={(next) => {
-                    setTargetArmInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  placeholder="e.g., 38.0"
-                  disabled={savingGoals}
-                />
-                <AppTextField
-                  id="profile-goal-thighs"
-                  label="Target Thighs (cm)"
-                  type="number"
-                  value={targetThighInput}
-                  onChange={(next) => {
-                    setTargetThighInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  placeholder="e.g., 58.0"
-                  disabled={savingGoals}
-                />
-              </div>
-            </div>
+                {editingMealGoals ? (
+                  <>
+                    <div className="wtrack-profile__field-grid">
+                      <div className="wtrack-profile__readonly-metric" aria-live="polite">
+                        <span className="wtrack-profile__readonly-label">Total Calories</span>
+                        <div className="wtrack-profile__readonly-value-row">
+                          <span className="wtrack-profile__readonly-value">
+                            {new Intl.NumberFormat().format(calculatedCalories)}
+                          </span>
+                          <span className="wtrack-profile__readonly-unit">kcal</span>
+                        </div>
+                      </div>
+                      <AppNumberInput
+                        id="profile-goal-protein"
+                        label="Protein"
+                        value={proteinGoal}
+                        onChange={(next) => {
+                          setProteinGoal(next);
+                          setMealGoalsFeedback(null);
+                        }}
+                        min={MIN_NUTRITION_GOAL}
+                        max={MAX_MACRO_GOAL_G}
+                        step={5}
+                        unit="g"
+                        disabled={savingMealGoals}
+                      />
+                      <AppNumberInput
+                        id="profile-goal-carbs"
+                        label="Carbs"
+                        value={carbsGoal}
+                        onChange={(next) => {
+                          setCarbsGoal(next);
+                          setMealGoalsFeedback(null);
+                        }}
+                        min={MIN_NUTRITION_GOAL}
+                        max={MAX_MACRO_GOAL_G}
+                        step={5}
+                        unit="g"
+                        disabled={savingMealGoals}
+                      />
+                      <AppNumberInput
+                        id="profile-goal-fat"
+                        label="Fats"
+                        value={fatGoal}
+                        onChange={(next) => {
+                          setFatGoal(next);
+                          setMealGoalsFeedback(null);
+                        }}
+                        min={MIN_NUTRITION_GOAL}
+                        max={MAX_MACRO_GOAL_G}
+                        step={5}
+                        unit="g"
+                        disabled={savingMealGoals}
+                      />
+                    </div>
 
-            <div className="wtrack-profile__section wtrack-profile__section-divider">
-              <span className="wtrack-profile__section-label">Workout Split Setup</span>
+                    <div className="wtrack-profile__actions">
+                      <AppButton
+                        label="Cancel"
+                        variant="outlined"
+                        color="inherit"
+                        size="small"
+                        disabled={savingMealGoals}
+                        onClick={handleCancelMealGoals}
+                      />
+                      <AppButton
+                        type="submit"
+                        label="Save"
+                        ariaLabel="Save Meal & Nutrition Goals"
+                        size="small"
+                        loading={savingMealGoals}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="wtrack-profile__stats-grid">
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Total Calories</span>
+                      <div className="wtrack-profile__readonly-value-row">
+                        <span className="wtrack-profile__readonly-value">
+                          {new Intl.NumberFormat().format(calculatedCalories)}
+                        </span>
+                        <span className="wtrack-profile__readonly-unit">kcal</span>
+                      </div>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Protein</span>
+                      <div className="wtrack-profile__readonly-value-row">
+                        <span className="wtrack-profile__stat-value">
+                          {snapshot.nutritionGoals.proteinGrams}
+                        </span>
+                        <span className="wtrack-profile__readonly-unit">g</span>
+                      </div>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Carbs</span>
+                      <div className="wtrack-profile__readonly-value-row">
+                        <span className="wtrack-profile__stat-value">
+                          {snapshot.nutritionGoals.carbsGrams}
+                        </span>
+                        <span className="wtrack-profile__readonly-unit">g</span>
+                      </div>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Fats</span>
+                      <div className="wtrack-profile__readonly-value-row">
+                        <span className="wtrack-profile__stat-value">
+                          {snapshot.nutritionGoals.fatGrams}
+                        </span>
+                        <span className="wtrack-profile__readonly-unit">g</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </form>
+            </AppCard>
 
-              <div className="wtrack-profile__field-grid">
-                <AppNumberInput
-                  id="profile-split-working-days"
-                  label="Working Days"
-                  ariaLabel="Working Days"
-                  value={workingDaysInput}
-                  onChange={(next) => {
-                    setWorkingDaysInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  min={1}
-                  max={MAX_SPLIT_CYCLE_DAYS}
-                  step={1}
-                  unit="days"
-                  disabled={savingGoals}
-                />
-                <AppNumberInput
-                  id="profile-split-rest-days"
-                  label="Rest Days"
-                  ariaLabel="Rest Days"
-                  value={restDaysInput}
-                  onChange={(next) => {
-                    setRestDaysInput(next);
-                    setGoalsFeedback(null);
-                  }}
-                  min={0}
-                  max={MAX_SPLIT_CYCLE_DAYS - 1}
-                  step={1}
-                  unit="days"
-                  disabled={savingGoals}
-                />
-              </div>
+            {/* Card 2: Body Stats Goals */}
+            <AppCard>
+              <form
+                className="wtrack-profile__card-form"
+                onSubmit={(event) => void handleSaveBodyGoals(event)}
+                noValidate
+              >
+                <div className="wtrack-profile__card-header">
+                  <span className="wtrack-profile__section-label">Body Stats Goals</span>
+                  {!editingBodyGoals ? (
+                    <Button
+                      size="small"
+                      startIcon={<EditOutlinedIcon fontSize="small" />}
+                      aria-label="Edit Body Stats Goals"
+                      onClick={() => {
+                        setBodyGoalsFeedback(null);
+                        setEditingBodyGoals(true);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  ) : null}
+                </div>
 
-              <div className="wtrack-profile__split-summary">
-                <Typography variant="body2" fontWeight={600}>
-                  {workingDaysInput} working + {restDaysInput} rest = {splitCyclePreview}-day
-                  repeating cycle
-                </Typography>
-                <AppBadge
-                  label={`Allowed: ${MIN_SPLIT_CYCLE_DAYS}–${MAX_SPLIT_CYCLE_DAYS} days`}
-                  tone={splitCompositionError ? 'warning' : 'secondary'}
-                />
-              </div>
+                {bodyGoalsFeedback ? (
+                  <Alert severity={bodyGoalsFeedback.severity}>{bodyGoalsFeedback.message}</Alert>
+                ) : null}
 
-              {splitCompositionError ? (
-                <span role="alert" className="wtrack-profile__split-error">
-                  {splitCompositionError}
-                </span>
-              ) : null}
-            </div>
+                {editingBodyGoals ? (
+                  <>
+                    <div className="wtrack-profile__field-grid">
+                      <AppTextField
+                        id="profile-goal-weight"
+                        label="Target Weight (kg)"
+                        type="number"
+                        value={targetWeightInput}
+                        onChange={(next) => {
+                          setTargetWeightInput(next);
+                          setBodyGoalsFeedback(null);
+                        }}
+                        placeholder="e.g., 72.0"
+                        disabled={savingBodyGoals}
+                      />
+                      <AppTextField
+                        id="profile-goal-bodyfat"
+                        label="Target Body Fat (%)"
+                        type="number"
+                        value={targetBodyFatInput}
+                        onChange={(next) => {
+                          setTargetBodyFatInput(next);
+                          setBodyGoalsFeedback(null);
+                        }}
+                        placeholder="e.g., 14.0"
+                        disabled={savingBodyGoals}
+                      />
+                      <AppTextField
+                        id="profile-goal-waist"
+                        label="Target Waist (cm)"
+                        type="number"
+                        value={targetWaistInput}
+                        onChange={(next) => {
+                          setTargetWaistInput(next);
+                          setBodyGoalsFeedback(null);
+                        }}
+                        placeholder="e.g., 78.0"
+                        disabled={savingBodyGoals}
+                      />
+                      <AppTextField
+                        id="profile-goal-chest"
+                        label="Target Chest (cm)"
+                        type="number"
+                        value={targetChestInput}
+                        onChange={(next) => {
+                          setTargetChestInput(next);
+                          setBodyGoalsFeedback(null);
+                        }}
+                        placeholder="e.g., 104.0"
+                        disabled={savingBodyGoals}
+                      />
+                      <AppTextField
+                        id="profile-goal-arms"
+                        label="Target Arms (cm)"
+                        type="number"
+                        value={targetArmInput}
+                        onChange={(next) => {
+                          setTargetArmInput(next);
+                          setBodyGoalsFeedback(null);
+                        }}
+                        placeholder="e.g., 38.0"
+                        disabled={savingBodyGoals}
+                      />
+                      <AppTextField
+                        id="profile-goal-thighs"
+                        label="Target Thighs (cm)"
+                        type="number"
+                        value={targetThighInput}
+                        onChange={(next) => {
+                          setTargetThighInput(next);
+                          setBodyGoalsFeedback(null);
+                        }}
+                        placeholder="e.g., 58.0"
+                        disabled={savingBodyGoals}
+                      />
+                    </div>
 
-            <div className="wtrack-profile__actions">
-              <AppButton
-                type="submit"
-                label="Save Goals"
-                disabled={Boolean(splitCompositionError)}
-                loading={savingGoals}
-              />
-            </div>
-          </form>
+                    <div className="wtrack-profile__actions">
+                      <AppButton
+                        label="Cancel"
+                        variant="outlined"
+                        color="inherit"
+                        size="small"
+                        disabled={savingBodyGoals}
+                        onClick={handleCancelBodyGoals}
+                      />
+                      <AppButton
+                        type="submit"
+                        label="Save"
+                        ariaLabel="Save Body Stats Goals"
+                        size="small"
+                        loading={savingBodyGoals}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="wtrack-profile__stats-grid wtrack-profile__stats-grid--three">
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Weight</span>
+                      <span className="wtrack-profile__stat-value">
+                        {bodyGoals.targetWeightKg !== null ? `${bodyGoals.targetWeightKg} kg` : '—'}
+                      </span>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Body Fat</span>
+                      <span className="wtrack-profile__stat-value">
+                        {bodyGoals.targetBodyFatPercent !== null
+                          ? `${bodyGoals.targetBodyFatPercent}%`
+                          : '—'}
+                      </span>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Waist</span>
+                      <span className="wtrack-profile__stat-value">
+                        {bodyGoals.targetWaistCm !== null ? `${bodyGoals.targetWaistCm} cm` : '—'}
+                      </span>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Chest</span>
+                      <span className="wtrack-profile__stat-value">
+                        {bodyGoals.targetChestCm !== null ? `${bodyGoals.targetChestCm} cm` : '—'}
+                      </span>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Arms</span>
+                      <span className="wtrack-profile__stat-value">
+                        {bodyGoals.targetArmCm !== null ? `${bodyGoals.targetArmCm} cm` : '—'}
+                      </span>
+                    </div>
+                    <div className="wtrack-profile__stat-tile">
+                      <span className="wtrack-profile__readonly-label">Thighs</span>
+                      <span className="wtrack-profile__stat-value">
+                        {bodyGoals.targetThighCm !== null ? `${bodyGoals.targetThighCm} cm` : '—'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </form>
+            </AppCard>
+
+            {/* Card 3: Workout Split Setup */}
+            <AppCard>
+              <form
+                className="wtrack-profile__card-form"
+                onSubmit={(event) => void handleSaveSplitSetup(event)}
+                noValidate
+              >
+                <div className="wtrack-profile__card-header">
+                  <span className="wtrack-profile__section-label">Workout Split Setup</span>
+                  {!editingSplitSetup ? (
+                    <Button
+                      size="small"
+                      startIcon={<EditOutlinedIcon fontSize="small" />}
+                      aria-label="Edit Workout Split Setup"
+                      onClick={() => {
+                        setSplitSetupFeedback(null);
+                        setEditingSplitSetup(true);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  ) : null}
+                </div>
+
+                {splitSetupFeedback ? (
+                  <Alert severity={splitSetupFeedback.severity}>{splitSetupFeedback.message}</Alert>
+                ) : null}
+
+                {editingSplitSetup ? (
+                  <>
+                    <div className="wtrack-profile__field-grid">
+                      <AppNumberInput
+                        id="profile-split-working-days"
+                        label="Working Days"
+                        ariaLabel="Working Days"
+                        value={workingDaysInput}
+                        onChange={(next) => {
+                          setWorkingDaysInput(next);
+                          setSplitSetupFeedback(null);
+                        }}
+                        min={1}
+                        max={MAX_SPLIT_CYCLE_DAYS}
+                        step={1}
+                        unit="days"
+                        disabled={savingSplitSetup}
+                      />
+                      <AppNumberInput
+                        id="profile-split-rest-days"
+                        label="Rest Days"
+                        ariaLabel="Rest Days"
+                        value={restDaysInput}
+                        onChange={(next) => {
+                          setRestDaysInput(next);
+                          setSplitSetupFeedback(null);
+                        }}
+                        min={0}
+                        max={MAX_SPLIT_CYCLE_DAYS - 1}
+                        step={1}
+                        unit="days"
+                        disabled={savingSplitSetup}
+                      />
+                    </div>
+
+                    <div className="wtrack-profile__split-summary">
+                      <Typography variant="body2" fontWeight={600}>
+                        {workingDaysInput} working + {restDaysInput} rest = {splitCyclePreview}-day
+                        repeating cycle
+                      </Typography>
+                      <AppBadge
+                        label={`Allowed: ${MIN_SPLIT_CYCLE_DAYS}–${MAX_SPLIT_CYCLE_DAYS} days`}
+                        tone={splitCompositionError ? 'warning' : 'secondary'}
+                      />
+                    </div>
+
+                    {splitCompositionError ? (
+                      <span role="alert" className="wtrack-profile__split-error">
+                        {splitCompositionError}
+                      </span>
+                    ) : null}
+
+                    <div className="wtrack-profile__actions">
+                      {savedSplitDays.length > 0 ? (
+                        <AppButton
+                          label="Cancel"
+                          variant="outlined"
+                          color="inherit"
+                          size="small"
+                          disabled={savingSplitSetup}
+                          onClick={handleCancelSplitSetup}
+                        />
+                      ) : null}
+                      <AppButton
+                        type="submit"
+                        label="Save"
+                        ariaLabel="Save Workout Split Setup"
+                        size="small"
+                        disabled={Boolean(splitCompositionError)}
+                        loading={savingSplitSetup}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="wtrack-profile__stats-grid">
+                      <div className="wtrack-profile__stat-tile">
+                        <span className="wtrack-profile__readonly-label">Working Days</span>
+                        <div className="wtrack-profile__readonly-value-row">
+                          <span className="wtrack-profile__stat-value">{savedWorkoutDays}</span>
+                          <span className="wtrack-profile__readonly-unit">days</span>
+                        </div>
+                      </div>
+                      <div className="wtrack-profile__stat-tile">
+                        <span className="wtrack-profile__readonly-label">Rest Days</span>
+                        <div className="wtrack-profile__readonly-value-row">
+                          <span className="wtrack-profile__stat-value">{savedRestDays}</span>
+                          <span className="wtrack-profile__readonly-unit">days</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="wtrack-profile__split-summary">
+                      <Typography variant="body2" fontWeight={600}>
+                        {savedWorkoutDays} working + {savedRestDays} rest = {savedSplitDays.length}
+                        -day repeating cycle
+                      </Typography>
+                    </div>
+                  </>
+                )}
+              </form>
+            </AppCard>
+          </div>
         );
+      }
 
       case 'appearance':
         return (

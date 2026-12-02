@@ -38,8 +38,8 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: /back to split/i }));
 
     fireEvent.click(await screen.findByRole('button', { name: /go to goals/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /save goals/i }));
-    expect(await screen.findByText('Goals & split setup saved.')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Workout Split Setup' }));
+    expect(await screen.findByText('Workout split setup saved.')).toBeInTheDocument();
 
     // Return to Split and confirm Day 1 + Exercise Library inside picker also work
     fireEvent.click(screen.getByRole('button', { name: 'Split' }));
