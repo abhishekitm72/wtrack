@@ -42,12 +42,9 @@ export function BodyTransformationCard({
   return (
     <AppCard className="wtrack-body-transform">
       <div className="wtrack-body-transform__header">
-        <div>
-          <span className="wtrack-body-transform__eyebrow">Body Transformation</span>
-          <Typography variant="h2" component="h2" className="wtrack-body-transform__title">
-            {meta.trendTitle}
-          </Typography>
-        </div>
+        <Typography variant="h4" component="h2" className="wtrack-body-transform__title">
+          Body Transformation
+        </Typography>
 
         <div
           className="wtrack-body-transform__timeframes"

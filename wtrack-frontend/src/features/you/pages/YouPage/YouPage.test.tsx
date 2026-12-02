@@ -71,12 +71,12 @@ describe('YouPage', () => {
     expect(await screen.findByRole('heading', { name: 'Cycle Start Date' })).toBeInTheDocument();
     expect(screen.getByText('2-day repeating cycle')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'December 2026' })).toHaveLength(2);
-    expect(screen.getByRole('heading', { name: 'Weight Trend' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Body Transformation' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Weight Trend' })).not.toBeInTheDocument();
     expect(screen.getByText('Target 72 kg')).toBeInTheDocument();
 
     // Switch body transformation metric to Waist (populated) and Neck (empty)
     fireEvent.click(screen.getByRole('tab', { name: 'Waist' }));
-    expect(screen.getByRole('heading', { name: 'Waist Trend' })).toBeInTheDocument();
     expect(screen.getByText('80.5 cm')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Neck' }));
