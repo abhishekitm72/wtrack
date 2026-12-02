@@ -109,107 +109,113 @@ export function TodayMealsSection({ dateKey, database }: TodayMealsSectionProps)
     <div className="wtrack-today-meals">
       {error ? <Alert severity="error">{error}</Alert> : null}
 
-      <AppCard>
-        <div className="wtrack-today-meals__hero">
-          <div className="wtrack-today-meals__hero-top">
-            <Button
-              size="small"
-              startIcon={<LunchDiningOutlinedIcon fontSize="small" />}
-              endIcon={<KeyboardArrowDownIcon fontSize="small" />}
-              onClick={(event) => setPlanMenuAnchor(event.currentTarget)}
-              className="wtrack-today-meals__pill-btn"
-              aria-label="Select today meal plan"
-            >
-              {snapshot.activeMealPlan ? snapshot.activeMealPlan.name : 'No Meal Plan'}
-            </Button>
-
-            <Button
-              size="small"
-              startIcon={<TuneIcon fontSize="small" />}
-              onClick={() => setGoalsOpen(true)}
-              className="wtrack-today-meals__pill-btn"
-            >
-              Goals
-            </Button>
-          </div>
-
-          <div className="wtrack-today-meals__calorie-row">
-            <div>
-              <div className="wtrack-today-meals__calorie-main">
-                <Typography
-                  variant="h1"
-                  component="span"
-                  className="wtrack-today-meals__calorie-number"
+      <div className="wtrack-today-meals__workspace">
+        <div className="wtrack-today-meals__hero-col">
+          <AppCard className="wtrack-today-meals__hero-card">
+            <div className="wtrack-today-meals__hero">
+              <div className="wtrack-today-meals__hero-top">
+                <Button
+                  size="small"
+                  startIcon={<LunchDiningOutlinedIcon fontSize="small" />}
+                  endIcon={<KeyboardArrowDownIcon fontSize="small" />}
+                  onClick={(event) => setPlanMenuAnchor(event.currentTarget)}
+                  className="wtrack-today-meals__pill-btn"
+                  aria-label="Select today meal plan"
                 >
-                  {formattedLoggedCalories}
-                </Typography>
-                <Typography variant="body1" className="wtrack-today-meals__calorie-unit">
-                  kcal
-                </Typography>
-              </div>
-              <Typography variant="body2" className="wtrack-today-meals__calorie-sub">
-                of {formattedGoalCalories} goal ·{' '}
-                <span className="wtrack-today-meals__calorie-left">
-                  {formattedLeftCalories} left
-                </span>
-              </Typography>
-            </div>
+                  {snapshot.activeMealPlan ? snapshot.activeMealPlan.name : 'No Meal Plan'}
+                </Button>
 
-            <ProgressRing
-              value={summary.caloriePercent}
-              ariaLabel="Daily calorie goal progress"
-            />
+                <Button
+                  size="small"
+                  startIcon={<TuneIcon fontSize="small" />}
+                  onClick={() => setGoalsOpen(true)}
+                  className="wtrack-today-meals__pill-btn"
+                >
+                  Goals
+                </Button>
+              </div>
+
+              <div className="wtrack-today-meals__calorie-row">
+                <div>
+                  <div className="wtrack-today-meals__calorie-main">
+                    <Typography
+                      variant="h1"
+                      component="span"
+                      className="wtrack-today-meals__calorie-number"
+                    >
+                      {formattedLoggedCalories}
+                    </Typography>
+                    <Typography variant="body1" className="wtrack-today-meals__calorie-unit">
+                      kcal
+                    </Typography>
+                  </div>
+                  <Typography variant="body2" className="wtrack-today-meals__calorie-sub">
+                    of {formattedGoalCalories} goal ·{' '}
+                    <span className="wtrack-today-meals__calorie-left">
+                      {formattedLeftCalories} left
+                    </span>
+                  </Typography>
+                </div>
+
+                <ProgressRing
+                  value={summary.caloriePercent}
+                  ariaLabel="Daily calorie goal progress"
+                />
+              </div>
+
+              <LinearProgress
+                variant="determinate"
+                value={summary.caloriePercent}
+                className="wtrack-today-meals__progress-bar"
+                aria-label="Calorie progress"
+              />
+
+              <MacroProgress
+                proteinGrams={summary.totals.proteinGrams}
+                proteinGoal={snapshot.goals.proteinGrams}
+                carbsGrams={summary.totals.carbsGrams}
+                carbsGoal={snapshot.goals.carbsGrams}
+                fatGrams={summary.totals.fatGrams}
+                fatGoal={snapshot.goals.fatGrams}
+              />
+            </div>
+          </AppCard>
+
+          <Button
+            startIcon={<AddIcon />}
+            onClick={() => {
+              setExtraMealTitle('');
+              setExtraMealError(null);
+              setExtraMealOpen(true);
+            }}
+            className="wtrack-today-meals__extra-btn"
+          >
+            Add Extra Meal
+          </Button>
+        </div>
+
+        <div className="wtrack-today-meals__slots-col">
+          <div className="wtrack-today-meals__section-bar">
+            <span className="wtrack-today-meals__section-eyebrow">MEALS</span>
+            <span className="wtrack-today-meals__section-progress">
+              {summary.completedSlots} of {summary.totalSlots} done
+            </span>
           </div>
 
-          <LinearProgress
-            variant="determinate"
-            value={summary.caloriePercent}
-            className="wtrack-today-meals__progress-bar"
-            aria-label="Calorie progress"
-          />
-
-          <MacroProgress
-            proteinGrams={summary.totals.proteinGrams}
-            proteinGoal={snapshot.goals.proteinGrams}
-            carbsGrams={summary.totals.carbsGrams}
-            carbsGoal={snapshot.goals.carbsGrams}
-            fatGrams={summary.totals.fatGrams}
-            fatGoal={snapshot.goals.fatGrams}
-          />
+          <div className="wtrack-today-meals__slots" aria-label="Today meal slots">
+            {snapshot.slots.map((slot) => (
+              <MealSlotCard
+                key={slot.id}
+                slot={slot}
+                onToggleComplete={setSlotCompleted}
+                onRequestAddFood={(target) => setPickerSlot(target)}
+                onRemoveItem={removeFoodFromSlot}
+                onDeleteExtraSlot={slot.isExtra ? deleteExtraMeal : undefined}
+              />
+            ))}
+          </div>
         </div>
-      </AppCard>
-
-      <div className="wtrack-today-meals__section-bar">
-        <span className="wtrack-today-meals__section-eyebrow">MEALS</span>
-        <span className="wtrack-today-meals__section-progress">
-          {summary.completedSlots} of {summary.totalSlots} done
-        </span>
       </div>
-
-      <div className="wtrack-today-meals__slots" aria-label="Today meal slots">
-        {snapshot.slots.map((slot) => (
-          <MealSlotCard
-            key={slot.id}
-            slot={slot}
-            onToggleComplete={setSlotCompleted}
-            onRequestAddFood={(target) => setPickerSlot(target)}
-            onRemoveItem={removeFoodFromSlot}
-            onDeleteExtraSlot={slot.isExtra ? deleteExtraMeal : undefined}
-          />
-        ))}
-      </div>
-
-      <Button
-        startIcon={<AddIcon />}
-        onClick={() => {
-          setExtraMealTitle('');
-          setExtraMealError(null);
-          setExtraMealOpen(true);
-        }}
-        className="wtrack-today-meals__extra-btn"
-      >
-        Add Extra Meal
-      </Button>
 
       <Menu
         anchorEl={planMenuAnchor}

@@ -1,7 +1,7 @@
 .wtrack-today-page {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--spacing-5);
 }
 
 .wtrack-today-page__header {
@@ -20,6 +20,7 @@
 
 .wtrack-today-page__date-meta {
   color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
 }
 
 .wtrack-today-page__mode-pill {
@@ -35,13 +36,16 @@
 .wtrack-today-page__mode-pill .MuiToggleButton-root {
   border: 0;
   border-radius: var(--radius-full);
-  padding: var(--spacing-1) var(--spacing-3);
-  min-height: calc(var(--spacing-8) + var(--spacing-1));
-  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-4);
+  min-height: 2.375rem;
+  gap: var(--spacing-2);
   text-transform: none;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .wtrack-today-page__mode-pill .MuiToggleButton-root.Mui-selected {
@@ -57,7 +61,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-10) 0;
+  padding: var(--spacing-12) 0;
+}
+
+.wtrack-today-page__workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-4);
+  align-items: start;
+}
+
+.wtrack-today-page__hero-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-today-page__exercises-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-width: 0;
 }
 
 .wtrack-today-page__section-bar {
@@ -70,13 +94,14 @@
 .wtrack-today-page__section-eyebrow {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
 .wtrack-today-page__section-progress {
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -93,8 +118,12 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-3);
-  padding: var(--spacing-8) var(--spacing-4);
+  padding: var(--spacing-10) var(--spacing-5);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
   color: var(--color-text-secondary);
+  text-align: center;
 }
 
 .wtrack-today-page__rest-icon-circle {
@@ -104,22 +133,45 @@
   width: var(--icon-circle-size);
   height: var(--icon-circle-size);
   border-radius: var(--radius-full);
-  background-color: var(--color-bg-subtle);
+  background-color: var(--color-secondary-subtle);
   color: var(--color-secondary);
 }
 
 .wtrack-today-page__extra-btn {
   width: 100%;
-  min-height: calc(var(--touch-target-min) + var(--spacing-2));
+  min-height: calc(var(--touch-target-min) + var(--spacing-1));
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-xs);
 }
 
 .wtrack-today-page__extra-btn:hover {
   background-color: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+@media (max-width: 399px) {
+  .wtrack-today-page__mode-pill {
+    width: 100%;
+  }
+
+  .wtrack-today-page__mode-pill .MuiToggleButton-root {
+    flex: 1;
+  }
+}
+
+@media (min-width: 960px) {
+  .wtrack-today-page__workspace {
+    grid-template-columns: minmax(320px, 370px) minmax(0, 1fr);
+    gap: var(--spacing-6);
+  }
+
+  .wtrack-today-page__hero-col {
+    position: sticky;
+    top: var(--spacing-8);
+  }
 }

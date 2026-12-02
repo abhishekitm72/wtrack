@@ -10,6 +10,7 @@
   gap: var(--spacing-1);
   padding: var(--spacing-3);
   border-radius: var(--radius-md);
+  min-width: 0;
 }
 
 .wtrack-macro-progress__card--protein {
@@ -28,6 +29,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-1);
+  min-width: 0;
 }
 
 .wtrack-macro-progress__dot {
@@ -50,15 +52,21 @@
 }
 
 .wtrack-macro-progress__label {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wtrack-macro-progress__values {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wtrack-macro-progress__goal {
@@ -83,4 +91,10 @@
 
 .wtrack-macro-progress__bar--fat .MuiLinearProgress-bar {
   background-color: var(--color-macro-fat);
+}
+
+@media (max-width: 359px) {
+  .wtrack-macro-progress {
+    grid-template-columns: 1fr;
+  }
 }

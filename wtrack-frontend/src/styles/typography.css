@@ -3,7 +3,7 @@ h1,
   font-size: var(--font-size-3xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 h2,
@@ -11,7 +11,7 @@ h2,
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 h3,
@@ -19,6 +19,7 @@ h3,
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-snug);
+  letter-spacing: -0.01em;
 }
 
 h4,
@@ -49,4 +50,16 @@ h4,
 
 .text-numeric {
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 599px) {
+  h1,
+  .text-h1 {
+    font-size: 1.625rem;
+  }
+
+  h2,
+  .text-h2 {
+    font-size: 1.3125rem;
+  }
 }

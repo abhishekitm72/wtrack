@@ -1,35 +1,52 @@
 .wtrack-split-hub {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-4);
+  gap: var(--spacing-5);
 }
 
 .wtrack-split-hub__subnav {
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.wtrack-split-hub__floating-library {
-  position: fixed;
-  left: calc(var(--spacing-4) + var(--safe-area-left));
-  bottom: calc(var(--floating-nav-height) + var(--safe-area-bottom) + var(--spacing-5));
-  z-index: var(--z-sticky);
+  display: inline-flex;
+  align-self: flex-start;
+  padding: var(--spacing-1);
   border-radius: var(--radius-full);
-  background-color: var(--color-surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
-  border: 1px solid var(--color-border);
-  color: var(--color-secondary);
-  box-shadow: var(--shadow-md);
-  font-weight: var(--font-weight-semibold);
-  padding: var(--spacing-2) var(--spacing-4);
-}
-
-.wtrack-split-hub__floating-library:hover {
   background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xs);
 }
 
-@media (min-width: 600px) {
-  .wtrack-split-hub__floating-library {
-    display: none;
+.wtrack-split-hub__subnav .MuiTabs-root {
+  min-height: 2.375rem;
+}
+
+.wtrack-split-hub__subnav .MuiTabs-indicator {
+  display: none;
+}
+
+.wtrack-split-hub__subnav .MuiTab-root {
+  min-height: 2.375rem;
+  padding: var(--spacing-1) var(--spacing-4);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wtrack-split-hub__subnav .MuiTab-root.Mui-selected {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+@media (max-width: 599px) {
+  .wtrack-split-hub__subnav {
+    width: 100%;
+  }
+
+  .wtrack-split-hub__subnav .MuiTabs-root,
+  .wtrack-split-hub__subnav .MuiTabs-flexContainer {
+    width: 100%;
+  }
+
+  .wtrack-split-hub__subnav .MuiTab-root {
+    flex: 1;
   }
 }

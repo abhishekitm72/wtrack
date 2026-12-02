@@ -8,7 +8,31 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-10) 0;
+  padding: var(--spacing-12) 0;
+}
+
+.wtrack-today-meals__workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-4);
+  align-items: start;
+}
+
+.wtrack-today-meals__hero-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-today-meals__slots-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.wtrack-today-meals__hero-card {
+  background: var(--color-hero-gradient);
 }
 
 .wtrack-today-meals__hero {
@@ -19,6 +43,7 @@
 
 .wtrack-today-meals__hero-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-2);
@@ -30,8 +55,9 @@
   color: var(--color-text-primary);
   border: 1px solid var(--color-border);
   padding: var(--spacing-1) var(--spacing-3);
-  min-height: calc(var(--spacing-8) + var(--spacing-1));
-  font-weight: var(--font-weight-medium);
+  min-height: 2.375rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .wtrack-today-meals__pill-btn:hover {
@@ -88,35 +114,55 @@
 .wtrack-today-meals__section-eyebrow {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
 .wtrack-today-meals__section-progress {
   font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .wtrack-today-meals__slots {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-3);
 }
 
 .wtrack-today-meals__extra-btn {
   width: 100%;
-  min-height: calc(var(--touch-target-min) + var(--spacing-2));
+  min-height: calc(var(--touch-target-min) + var(--spacing-1));
   border-radius: var(--radius-lg);
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-xs);
 }
 
 .wtrack-today-meals__extra-btn:hover {
   background-color: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+@media (min-width: 960px) {
+  .wtrack-today-meals__workspace {
+    grid-template-columns: minmax(330px, 380px) minmax(0, 1fr);
+    gap: var(--spacing-6);
+  }
+
+  .wtrack-today-meals__hero-col {
+    position: sticky;
+    top: var(--spacing-8);
+  }
+}
+
+@media (min-width: 1200px) {
+  .wtrack-today-meals__slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

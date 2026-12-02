@@ -217,89 +217,93 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
               }
             />
           ) : (
-            <>
-              <WorkoutHero
-                workoutName={snapshot.session?.workoutName ?? 'Workout'}
-                splitDayNumber={
-                  snapshot.resolvedSplitDay ? snapshot.resolvedSplitDay.cycleDayIndex + 1 : null
-                }
-                status={snapshot.status}
-                totalExercises={totals.totalExercises}
-                completedExercises={totals.completedExercises}
-                totalSets={totals.totalSets}
-                totalVolumeKg={totals.totalVolumeKg}
-                onRestToday={() => void handleRequestRestToday()}
-                onUndoRest={() => void handleUndoRest()}
-                busy={restBusy}
-              />
-
-              {snapshot.exerciseSessions.length > 0 ? (
-                <>
-                  <div className="wtrack-today-page__section-bar">
-                    <span className="wtrack-today-page__section-eyebrow">
-                      {snapshot.status === 'workout' ? 'EXERCISES' : 'EXTRA EXERCISES'}
-                    </span>
-                    <span className="wtrack-today-page__section-progress">
-                      {totals.completedExercises} of {totals.totalExercises} done
-                    </span>
-                  </div>
-
-                  <div className="wtrack-today-page__exercise-list" aria-label="Today exercises">
-                    {snapshot.exerciseSessions.map((exerciseSession, index) => {
-                      const libExercise = snapshot.exercisesById[exerciseSession.exerciseId];
-                      const sets = snapshot.setsByExerciseSessionId[exerciseSession.id] ?? [];
-                      const history = snapshot.historyByExerciseId[exerciseSession.exerciseId] ?? [];
-
-                      return (
-                        <ExerciseSessionCard
-                          key={exerciseSession.id}
-                          exerciseSession={exerciseSession}
-                          displayOrder={index + 1}
-                          notes={libExercise?.notes}
-                          sets={sets}
-                          historySessions={history}
-                          expanded={expandedIds.has(exerciseSession.id)}
-                          onToggleExpand={() => toggleExpand(exerciseSession.id)}
-                          onToggleComplete={(nextCompleted) =>
-                            setExerciseCompleted(exerciseSession.id, nextCompleted)
-                          }
-                          onLogDefaultSets={() =>
-                            logDefaultSets(exerciseSession.id, exerciseSession.defaultSets)
-                          }
-                          onAddSet={() => addSet(exerciseSession.id)}
-                          onSaveSet={saveSet}
-                          onDeleteSet={deleteSet}
-                        />
-                      );
-                    })}
-                  </div>
-                </>
-              ) : snapshot.status === 'workout' ? (
-                <AppEmptyState
-                  icon={<FitnessCenterIcon />}
-                  title="No exercises scheduled for this day"
-                  description="Assign exercises to this split day in Split Management, or add an extra exercise for today."
+            <div className="wtrack-today-page__workspace">
+              <div className="wtrack-today-page__hero-col">
+                <WorkoutHero
+                  workoutName={snapshot.session?.workoutName ?? 'Workout'}
+                  splitDayNumber={
+                    snapshot.resolvedSplitDay ? snapshot.resolvedSplitDay.cycleDayIndex + 1 : null
+                  }
+                  status={snapshot.status}
+                  totalExercises={totals.totalExercises}
+                  completedExercises={totals.completedExercises}
+                  totalSets={totals.totalSets}
+                  totalVolumeKg={totals.totalVolumeKg}
+                  onRestToday={() => void handleRequestRestToday()}
+                  onUndoRest={() => void handleUndoRest()}
+                  busy={restBusy}
                 />
-              ) : (
-                <div className="wtrack-today-page__rest-centered">
-                  <div className="wtrack-today-page__rest-icon-circle">
-                    <DirectionsWalkIcon />
-                  </div>
-                  <Typography variant="body1">
-                    {snapshot.status === 'rest-override'
-                      ? 'Rest Taken Today'
-                      : 'Scheduled Rest Day'}
-                  </Typography>
-                </div>
-              )}
 
-              <Button
-                startIcon={<AddIcon />}
-                onClick={() => setExtraDialogOpen(true)}
-                className="wtrack-today-page__extra-btn"
-              >
-                Add Extra Exercise
-              </Button>
+                <Button
+                  startIcon={<AddIcon />}
+                  onClick={() => setExtraDialogOpen(true)}
+                  className="wtrack-today-page__extra-btn"
+                >
+                  Add Extra Exercise
+                </Button>
+              </div>
+
+              <div className="wtrack-today-page__exercises-col">
+                {snapshot.exerciseSessions.length > 0 ? (
+                  <>
+                    <div className="wtrack-today-page__section-bar">
+                      <span className="wtrack-today-page__section-eyebrow">
+                        {snapshot.status === 'workout' ? 'EXERCISES' : 'EXTRA EXERCISES'}
+                      </span>
+                      <span className="wtrack-today-page__section-progress">
+                        {totals.completedExercises} of {totals.totalExercises} done
+                      </span>
+                    </div>
+
+                    <div className="wtrack-today-page__exercise-list" aria-label="Today exercises">
+                      {snapshot.exerciseSessions.map((exerciseSession, index) => {
+                        const libExercise = snapshot.exercisesById[exerciseSession.exerciseId];
+                        const sets = snapshot.setsByExerciseSessionId[exerciseSession.id] ?? [];
+                        const history = snapshot.historyByExerciseId[exerciseSession.exerciseId] ?? [];
+
+                        return (
+                          <ExerciseSessionCard
+                            key={exerciseSession.id}
+                            exerciseSession={exerciseSession}
+                            displayOrder={index + 1}
+                            notes={libExercise?.notes}
+                            sets={sets}
+                            historySessions={history}
+                            expanded={expandedIds.has(exerciseSession.id)}
+                            onToggleExpand={() => toggleExpand(exerciseSession.id)}
+                            onToggleComplete={(nextCompleted) =>
+                              setExerciseCompleted(exerciseSession.id, nextCompleted)
+                            }
+                            onLogDefaultSets={() =>
+                              logDefaultSets(exerciseSession.id, exerciseSession.defaultSets)
+                            }
+                            onAddSet={() => addSet(exerciseSession.id)}
+                            onSaveSet={saveSet}
+                            onDeleteSet={deleteSet}
+                          />
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : snapshot.status === 'workout' ? (
+                  <AppEmptyState
+                    icon={<FitnessCenterIcon />}
+                    title="No exercises scheduled for this day"
+                    description="Assign exercises to this split day in Split Management, or add an extra exercise for today."
+                  />
+                ) : (
+                  <div className="wtrack-today-page__rest-centered">
+                    <div className="wtrack-today-page__rest-icon-circle">
+                      <DirectionsWalkIcon />
+                    </div>
+                    <Typography variant="body1">
+                      {snapshot.status === 'rest-override'
+                        ? 'Rest Taken Today'
+                        : 'Scheduled Rest Day'}
+                    </Typography>
+                  </div>
+                )}
+              </div>
 
               <AddExtraExerciseDialog
                 open={extraDialogOpen}
@@ -319,7 +323,7 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
                 onConfirm={handleConfirmRestToday}
                 onCancel={() => setRestDialogOpen(false)}
               />
-            </>
+            </div>
           )}
         </>
       )}

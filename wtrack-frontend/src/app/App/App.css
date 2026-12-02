@@ -9,58 +9,162 @@
     color var(--transition-base);
 }
 
-.wtrack-app-shell__header {
-  display: none;
-  padding-top: var(--safe-area-top);
-  padding-left: var(--safe-area-left);
-  padding-right: var(--safe-area-right);
+/* Mobile Compact Top Bar (< 600px only) */
+.wtrack-app-shell__mobile-topbar {
+  position: sticky;
+  top: 0;
   z-index: var(--z-header);
-}
-
-.wtrack-app-shell__toolbar {
-  min-height: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-3);
+  min-height: calc(var(--mobile-topbar-height) + var(--safe-area-top));
+  padding: calc(var(--safe-area-top) + var(--spacing-2)) calc(var(--spacing-4) + var(--safe-area-right)) var(--spacing-2) calc(var(--spacing-4) + var(--safe-area-left));
+  background-color: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.wtrack-app-shell__mobile-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.wtrack-app-shell__mobile-logo {
+  width: var(--spacing-7);
+  height: var(--spacing-7);
+  border-radius: var(--radius-sm);
+}
+
+.wtrack-app-shell__theme-pill {
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-full);
+}
+
+.wtrack-app-shell__theme-pill:hover {
+  background-color: var(--color-surface-hover);
+}
+
+/* Tablet Top Navigation (600-959px) & Desktop Left Sidebar Rail (>= 960px) */
+/* Hidden completely on mobile (< 600px) */
+.wtrack-app-shell__sidebar {
+  display: none;
+}
+
+.wtrack-app-shell__sidebar-inner {
+  min-height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
   max-width: var(--layout-max-width-lg);
   width: 100%;
   margin: 0 auto;
+  padding: var(--spacing-2) var(--spacing-4);
 }
 
 .wtrack-app-shell__brand {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
+  flex: 0 0 auto;
+}
+
+.wtrack-app-shell__brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.wtrack-app-shell__brand-sub {
+  display: none;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .wtrack-app-shell__logo {
   width: var(--spacing-8);
   height: var(--spacing-8);
   border-radius: var(--radius-sm);
-}
-
-.wtrack-app-shell__mobile-top-utility {
-  display: flex;
-  justify-content: flex-end;
-  padding: calc(var(--safe-area-top) + var(--spacing-1)) calc(var(--spacing-4) + var(--safe-area-right)) 0 calc(var(--spacing-4) + var(--safe-area-left));
-}
-
-.wtrack-app-shell__theme-pill {
-  background-color: var(--color-surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
-  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-xs);
 }
 
-.wtrack-app-shell__main {
-  flex: 1;
-  padding-top: var(--spacing-2);
-  padding-bottom: calc(var(--floating-nav-height) + var(--safe-area-bottom) + var(--spacing-16));
+.wtrack-app-shell__nav-tabs {
+  min-height: 2.5rem;
 }
 
-/* Native iOS floating glass pill tab bar */
+.wtrack-app-shell__nav-tabs .MuiTabs-indicator {
+  display: none;
+}
+
+.wtrack-app-shell__nav-tabs .MuiTabs-flexContainer {
+  gap: var(--spacing-1);
+}
+
+.wtrack-app-shell__nav-tabs .MuiTab-root {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.wtrack-app-shell__nav-tabs .MuiTab-root:hover {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.wtrack-app-shell__nav-tabs .MuiTab-root.Mui-selected {
+  background-color: var(--color-nav-active-pill);
+  color: var(--color-primary);
+}
+
+.wtrack-app-shell__sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  flex: 0 0 auto;
+}
+
+.wtrack-app-shell__theme-label {
+  display: none;
+}
+
+.wtrack-app-shell__theme-desktop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+.wtrack-app-shell__theme-desktop:hover {
+  background-color: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+/* Main Content Area */
+.wtrack-app-shell__main {
+  flex: 1;
+  min-width: 0;
+  padding-top: var(--spacing-4);
+  padding-bottom: calc(var(--floating-nav-height) + var(--safe-area-bottom) + var(--spacing-10));
+}
+
+/* Mobile Floating Glass Pill Bottom Navigation (< 600px only) */
 .wtrack-app-shell__bottom-nav-wrap {
   position: fixed;
   left: calc(var(--spacing-4) + var(--safe-area-left));
@@ -91,7 +195,7 @@
 .wtrack-app-shell__bottom-nav .MuiBottomNavigationAction-root {
   min-width: 0;
   border-radius: var(--radius-full);
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   padding: var(--spacing-1) var(--spacing-2);
   transition:
     background-color var(--transition-fast),
@@ -104,30 +208,127 @@
 }
 
 .wtrack-app-shell__bottom-nav .MuiBottomNavigationAction-label {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-medium);
 }
 
 .wtrack-app-shell__bottom-nav .MuiBottomNavigationAction-label.Mui-selected {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-semibold);
 }
 
+/* Tablet Breakpoint (600px - 959px): Sleek Sticky Top Bar */
 @media (min-width: 600px) {
-  .wtrack-app-shell__header {
-    display: flex;
-  }
-
-  .wtrack-app-shell__mobile-top-utility {
+  .wtrack-app-shell__mobile-topbar {
     display: none;
   }
 
+  .wtrack-app-shell__sidebar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: flex;
+    width: 100%;
+    padding-top: var(--safe-area-top);
+    padding-left: var(--safe-area-left);
+    padding-right: var(--safe-area-right);
+    background-color: var(--color-surface-glass);
+    backdrop-filter: blur(var(--blur-glass));
+    -webkit-backdrop-filter: blur(var(--blur-glass));
+    border-bottom: 1px solid var(--color-border);
+  }
+
   .wtrack-app-shell__main {
-    padding-top: var(--spacing-5);
+    padding-top: var(--spacing-6);
     padding-bottom: calc(var(--spacing-10) + var(--safe-area-bottom));
   }
 
   .wtrack-app-shell__bottom-nav-wrap {
     display: none;
+  }
+}
+
+/* Desktop Breakpoint (>= 960px): Persistent Left Sidebar Rail + Wide Canvas */
+@media (min-width: 960px) {
+  .wtrack-app-shell {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .wtrack-app-shell__sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: var(--sidebar-width);
+    flex: 0 0 var(--sidebar-width);
+    border-bottom: 0;
+    border-right: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 0;
+  }
+
+  .wtrack-app-shell__sidebar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: 100%;
+    max-width: none;
+    padding: var(--spacing-6) var(--spacing-4);
+    gap: var(--spacing-6);
+  }
+
+  .wtrack-app-shell__brand {
+    padding: 0 var(--spacing-2);
+    gap: var(--spacing-3);
+  }
+
+  .wtrack-app-shell__brand-sub {
+    display: block;
+  }
+
+  .wtrack-app-shell__nav-tabs {
+    width: 100%;
+    flex: 1;
+  }
+
+  .wtrack-app-shell__nav-tabs .MuiTabs-scroller {
+    overflow: visible;
+  }
+
+  .wtrack-app-shell__nav-tabs .MuiTabs-flexContainer {
+    flex-direction: column;
+    gap: var(--spacing-2);
+  }
+
+  .wtrack-app-shell__nav-tabs .MuiTab-root {
+    width: 100%;
+    max-width: none;
+    min-height: var(--touch-target-min);
+    justify-content: flex-start;
+    padding: var(--spacing-3) var(--spacing-4);
+    border-radius: var(--radius-md);
+    gap: var(--spacing-3);
+    font-size: var(--font-size-sm);
+  }
+
+  .wtrack-app-shell__sidebar-footer {
+    margin-top: auto;
+    padding-top: var(--spacing-4);
+    border-top: 1px solid var(--color-divider);
+    justify-content: space-between;
+  }
+
+  .wtrack-app-shell__theme-label {
+    display: inline;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-secondary);
+  }
+
+  .wtrack-app-shell__main {
+    padding-top: var(--spacing-8);
+    padding-bottom: var(--spacing-12);
   }
 }

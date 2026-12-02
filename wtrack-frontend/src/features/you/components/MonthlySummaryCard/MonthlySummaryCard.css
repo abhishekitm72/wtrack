@@ -43,6 +43,12 @@
   gap: var(--spacing-3);
 }
 
+@media (max-width: 359px) {
+  .wtrack-monthly-summary__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .wtrack-monthly-summary__tile {
   display: flex;
   flex-direction: column;

@@ -5,6 +5,7 @@
   margin-right: auto;
   padding-left: calc(var(--layout-page-padding-x) + var(--safe-area-left));
   padding-right: calc(var(--layout-page-padding-x) + var(--safe-area-right));
+  box-sizing: border-box;
 }
 
 @media (min-width: 600px) {
@@ -12,16 +13,19 @@
     --layout-page-padding-x: var(--spacing-6);
     --layout-page-padding-y: var(--spacing-6);
   }
-}
 
-@media (min-width: 900px) {
   .page-container {
     max-width: var(--layout-max-width-md);
   }
 }
 
-@media (min-width: 1200px) {
-  .page-container--wide {
+@media (min-width: 960px) {
+  :root {
+    --layout-page-padding-x: var(--spacing-8);
+    --layout-page-padding-y: var(--spacing-7);
+  }
+
+  .page-container {
     max-width: var(--layout-max-width-lg);
   }
 }

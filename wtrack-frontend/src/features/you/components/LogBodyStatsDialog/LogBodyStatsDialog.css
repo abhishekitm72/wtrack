@@ -30,6 +30,12 @@
   gap: var(--spacing-3);
 }
 
+@media (max-width: 359px) {
+  .wtrack-body-stats-dialog__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .wtrack-body-stats-dialog__field {
   display: flex;
   flex-direction: column;

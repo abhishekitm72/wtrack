@@ -37,12 +37,12 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Exercise Library' }));
     expect(await screen.findByRole('heading', { name: 'Exercise Library' })).toBeInTheDocument();
 
-    // Switch to Meals and You destinations
+    // Switch to Meals and Trends destinations
     fireEvent.click(screen.getByRole('button', { name: 'Meals' }));
     expect(await screen.findByRole('heading', { name: 'Meals' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'You' }));
-    expect(await screen.findByRole('heading', { name: 'You' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trends' }));
+    expect(await screen.findByRole('heading', { name: 'Trends' })).toBeInTheDocument();
   });
 
   it('cycles theme mode across light, dark, and system', async () => {

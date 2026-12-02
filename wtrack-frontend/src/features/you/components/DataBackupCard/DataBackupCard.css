@@ -33,8 +33,15 @@
 
 .wtrack-data-backup__actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-3);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-2);
+}
+
+@media (min-width: 400px) {
+  .wtrack-data-backup__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-3);
+  }
 }
 
 .wtrack-data-backup__file-input {

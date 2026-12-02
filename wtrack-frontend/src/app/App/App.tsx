@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import InsightsIcon from '@mui/icons-material/Insights';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 import RepeatIcon from '@mui/icons-material/Repeat';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import SettingsBrightnessOutlinedIcon from '@mui/icons-material/SettingsBrightnessOutlined';
 import {
-  AppBar,
   BottomNavigation,
   BottomNavigationAction,
   Box,
@@ -15,7 +14,6 @@ import {
   Paper,
   Tab,
   Tabs,
-  Toolbar,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -75,23 +73,53 @@ export default function App({
 
   return (
     <Box className="wtrack-app-shell">
-      <AppBar position="sticky" className="wtrack-app-shell__header">
-        <Toolbar className="wtrack-app-shell__toolbar">
+      {/* Mobile Compact Sticky Top Bar (< 600px only) */}
+      <header className="wtrack-app-shell__mobile-topbar">
+        <div className="wtrack-app-shell__mobile-brand">
+          <img
+            src="/icons/favicons/favicon-32x32.png"
+            alt=""
+            className="wtrack-app-shell__mobile-logo"
+          />
+          <Typography variant="h4" component="span">
+            wtrack
+          </Typography>
+        </div>
+
+        <Tooltip title={themeTooltip}>
+          <IconButton
+            aria-label={themeTooltip}
+            onClick={handleCycleTheme}
+            size="small"
+            className="wtrack-app-shell__theme-pill"
+          >
+            {renderThemeIcon()}
+          </IconButton>
+        </Tooltip>
+      </header>
+
+      {/* Tablet Top Bar (600-959px) & Desktop Left Sidebar Rail (>= 960px) */}
+      <aside className="wtrack-app-shell__sidebar" aria-label="Application navigation">
+        <div className="wtrack-app-shell__sidebar-inner">
           <div className="wtrack-app-shell__brand">
             <img
               src="/icons/favicons/favicon-32x32.png"
               alt=""
               className="wtrack-app-shell__logo"
             />
-            <Typography variant="h4" component="span">
-              wtrack
-            </Typography>
+            <div className="wtrack-app-shell__brand-text">
+              <Typography variant="h4" component="span">
+                wtrack
+              </Typography>
+              <span className="wtrack-app-shell__brand-sub">Offline Training</span>
+            </div>
           </div>
 
           <Tabs
             value={activeTab}
             onChange={(_event, next: ActiveTab) => setActiveTab(next)}
             aria-label="Primary navigation"
+            className="wtrack-app-shell__nav-tabs"
           >
             <Tab
               value="today"
@@ -113,37 +141,33 @@ export default function App({
             />
             <Tab
               value="you"
-              label="You"
-              icon={<AccountCircleIcon fontSize="small" />}
+              label="Trends"
+              icon={<InsightsIcon fontSize="small" />}
               iconPosition="start"
             />
           </Tabs>
 
-          <Tooltip title={themeTooltip}>
-            <IconButton aria-label={themeTooltip} onClick={handleCycleTheme}>
-              {renderThemeIcon()}
-            </IconButton>
-          </Tooltip>
-        </Toolbar>
-      </AppBar>
-
-      <div className="wtrack-app-shell__mobile-top-utility">
-        <Tooltip title={themeTooltip}>
-          <IconButton
-            aria-label={themeTooltip}
-            onClick={handleCycleTheme}
-            size="small"
-            className="wtrack-app-shell__theme-pill"
-          >
-            {renderThemeIcon()}
-          </IconButton>
-        </Tooltip>
-      </div>
+          <div className="wtrack-app-shell__sidebar-footer">
+            <span className="wtrack-app-shell__theme-label">{themeTooltip}</span>
+            <Tooltip title={themeTooltip}>
+              <IconButton
+                aria-label={themeTooltip}
+                onClick={handleCycleTheme}
+                size="small"
+                className="wtrack-app-shell__theme-desktop"
+              >
+                {renderThemeIcon()}
+              </IconButton>
+            </Tooltip>
+          </div>
+        </div>
+      </aside>
 
       <Box component="main" aria-label={ariaLabel} className="wtrack-app-shell__main">
         {renderContent()}
       </Box>
 
+      {/* Mobile Floating Glass Bottom Navigation (< 600px only) */}
       <div className="wtrack-app-shell__bottom-nav-wrap">
         <Paper elevation={0} className="wtrack-app-shell__bottom-nav">
           <BottomNavigation
@@ -154,7 +178,7 @@ export default function App({
             <BottomNavigationAction value="today" label="Today" icon={<FitnessCenterIcon />} />
             <BottomNavigationAction value="split" label="Split" icon={<RepeatIcon />} />
             <BottomNavigationAction value="meals" label="Meals" icon={<RestaurantIcon />} />
-            <BottomNavigationAction value="you" label="You" icon={<AccountCircleIcon />} />
+            <BottomNavigationAction value="you" label="Trends" icon={<InsightsIcon />} />
           </BottomNavigation>
         </Paper>
       </div>

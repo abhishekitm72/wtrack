@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
-import { CircularProgress } from '@mui/material';
+import { CircularProgress, Typography } from '@mui/material';
 import { ConfirmDialog } from '../../../../components/index.ts';
 import type {
   BodyTrendMetricKey,
@@ -88,46 +88,55 @@ export function YouPage({ todayDateKey, database }: YouPageProps) {
     : null;
 
   return (
-    <section className="page-container wtrack-you-page" aria-label="You">
-      <h1 className="sr-only">You</h1>
+    <section className="page-container wtrack-you-page" aria-label="Trends">
+      <header className="wtrack-you-page__header">
+        <div className="wtrack-you-page__title-block">
+          <Typography variant="h1" component="h1">
+            Trends
+          </Typography>
+          <Typography variant="body2" className="wtrack-you-page__subtitle">
+            Weekly nutrition, body check-ins, and monthly consistency
+          </Typography>
+        </div>
 
-      <div
-        role="tablist"
-        aria-label="Trends view"
-        className="wtrack-you-page__mode-pill"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'week'}
-          className={[
-            'wtrack-you-page__mode-btn',
-            viewMode === 'week' ? 'wtrack-you-page__mode-btn--active' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          onClick={() => setViewMode('week')}
+        <div
+          role="tablist"
+          aria-label="Trends view"
+          className="wtrack-you-page__mode-pill"
         >
-          <CalendarTodayOutlinedIcon fontSize="small" aria-hidden="true" />
-          This Week
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'week'}
+            className={[
+              'wtrack-you-page__mode-btn',
+              viewMode === 'week' ? 'wtrack-you-page__mode-btn--active' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            onClick={() => setViewMode('week')}
+          >
+            <CalendarTodayOutlinedIcon fontSize="small" aria-hidden="true" />
+            This Week
+          </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'monthly'}
-          className={[
-            'wtrack-you-page__mode-btn',
-            viewMode === 'monthly' ? 'wtrack-you-page__mode-btn--active' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          onClick={() => setViewMode('monthly')}
-        >
-          <ShowChartIcon fontSize="small" aria-hidden="true" />
-          Monthly
-        </button>
-      </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'monthly'}
+            className={[
+              'wtrack-you-page__mode-btn',
+              viewMode === 'monthly' ? 'wtrack-you-page__mode-btn--active' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            onClick={() => setViewMode('monthly')}
+          >
+            <ShowChartIcon fontSize="small" aria-hidden="true" />
+            Monthly
+          </button>
+        </div>
+      </header>
 
       {error ? (
         <div role="alert" className="wtrack-you-page__error">
@@ -140,61 +149,69 @@ export function YouPage({ todayDateKey, database }: YouPageProps) {
           <CircularProgress size={28} />
         </div>
       ) : viewMode === 'week' ? (
-        <div className="wtrack-you-page__stack">
-          <NutritionTrendsCard
-            todayDateKey={effectiveToday}
-            weeklyMealLogs={data.weeklyMealLogs}
-            goals={data.goals}
-            selectedMetric={nutritionMetric}
-            onSelectMetric={setNutritionMetric}
-          />
+        <div className="wtrack-you-page__grid">
+          <div className="wtrack-you-page__col">
+            <NutritionTrendsCard
+              todayDateKey={effectiveToday}
+              weeklyMealLogs={data.weeklyMealLogs}
+              goals={data.goals}
+              selectedMetric={nutritionMetric}
+              onSelectMetric={setNutritionMetric}
+            />
 
-          <BodyStatsSection
-            checkIns={data.checkIns}
-            onOpenLogDialog={handleOpenNewLog}
-            onEditCheckIn={handleEditEntry}
-            onDeleteCheckIn={setDeletingEntry}
-          />
+            <DataBackupCard
+              todayDateKey={effectiveToday}
+              database={database}
+              onDataRestored={refresh}
+            />
+          </div>
 
-          <DataBackupCard
-            todayDateKey={effectiveToday}
-            database={database}
-            onDataRestored={refresh}
-          />
+          <div className="wtrack-you-page__col">
+            <BodyStatsSection
+              checkIns={data.checkIns}
+              onOpenLogDialog={handleOpenNewLog}
+              onEditCheckIn={handleEditEntry}
+              onDeleteCheckIn={setDeletingEntry}
+            />
+          </div>
         </div>
       ) : (
-        <div className="wtrack-you-page__stack">
-          <CycleStartDateCard
-            cycleStartDate={data.splitState.cycleStartDate}
-            cycleLength={data.splitState.days.length}
-            todayDateKey={effectiveToday}
-            onChangeCycleStartDate={updateCycleStartDate}
-          />
-
-          {monthlyCalendar ? (
-            <MonthlyCalendarCard
-              calendar={monthlyCalendar}
-              onPrevMonth={goToPrevMonth}
-              onNextMonth={goToNextMonth}
+        <div className="wtrack-you-page__grid">
+          <div className="wtrack-you-page__col">
+            <CycleStartDateCard
+              cycleStartDate={data.splitState.cycleStartDate}
+              cycleLength={data.splitState.days.length}
+              todayDateKey={effectiveToday}
+              onChangeCycleStartDate={updateCycleStartDate}
             />
-          ) : null}
 
-          {monthlyCalendar && monthlyNutrition && monthlyBodyStats ? (
-            <MonthlySummaryCard
-              calendar={monthlyCalendar}
-              nutrition={monthlyNutrition}
-              bodyStats={monthlyBodyStats}
+            {monthlyCalendar ? (
+              <MonthlyCalendarCard
+                calendar={monthlyCalendar}
+                onPrevMonth={goToPrevMonth}
+                onNextMonth={goToNextMonth}
+              />
+            ) : null}
+          </div>
+
+          <div className="wtrack-you-page__col">
+            {monthlyCalendar && monthlyNutrition && monthlyBodyStats ? (
+              <MonthlySummaryCard
+                calendar={monthlyCalendar}
+                nutrition={monthlyNutrition}
+                bodyStats={monthlyBodyStats}
+              />
+            ) : null}
+
+            <BodyTransformationCard
+              checkIns={data.checkIns}
+              referenceDateKey={effectiveToday}
+              selectedMetric={bodyMetric}
+              selectedTimeframe={timeframe}
+              onSelectMetric={setBodyMetric}
+              onSelectTimeframe={setTimeframe}
             />
-          ) : null}
-
-          <BodyTransformationCard
-            checkIns={data.checkIns}
-            referenceDateKey={effectiveToday}
-            selectedMetric={bodyMetric}
-            selectedTimeframe={timeframe}
-            onSelectMetric={setBodyMetric}
-            onSelectTimeframe={setTimeframe}
-          />
+          </div>
         </div>
       )}
 

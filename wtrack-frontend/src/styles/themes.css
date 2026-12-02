@@ -2,123 +2,127 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Backgrounds & Surfaces (matched to WTrack iOS) */
-  --color-bg: #f5f6f8;
-  --color-bg-subtle: #eef1f4;
+  /* Backgrounds & Surfaces */
+  --color-bg: #f4f5f7;
+  --color-bg-subtle: #eceff3;
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-surface-hover: #f2f4f7;
-  --color-surface-glass: rgba(255, 255, 255, 0.88);
-  --color-nav-active-pill: #ebedf0;
+  --color-surface-hover: #f7f8fa;
+  --color-surface-glass: rgba(255, 255, 255, 0.86);
+  --color-nav-active-pill: #f6ebe7;
+  --color-hero-gradient: linear-gradient(145deg, #ffffff 0%, #fcf8f6 100%);
 
   /* Text */
-  --color-text-primary: #161b22;
-  --color-text-secondary: #646c77;
-  --color-text-muted: #8b949e;
+  --color-text-primary: #11161d;
+  --color-text-secondary: #5a6573;
+  --color-text-muted: #84909e;
   --color-text-inverse: #ffffff;
 
   /* Borders & Dividers */
-  --color-border: #e6e9ee;
-  --color-border-strong: #d3d8e0;
-  --color-divider: #eceff3;
+  --color-border: #e4e8ee;
+  --color-border-strong: #ced5df;
+  --color-divider: #ebeef3;
 
-  /* Brand Accents (wtrack iOS palette) */
-  --color-primary: #a9583f;
-  --color-primary-hover: #914933;
-  --color-primary-active: #7a3c29;
-  --color-primary-subtle: #f5eae6;
+  /* Brand Accents (Warm Editorial Terracotta & Slate) */
+  --color-primary: #b0553b;
+  --color-primary-hover: #96452e;
+  --color-primary-active: #7e3824;
+  --color-primary-subtle: #f8ece8;
   --color-on-primary: #ffffff;
 
-  --color-secondary: #5a7184;
-  --color-secondary-hover: #495d6e;
-  --color-secondary-subtle: #eaf0f4;
+  --color-secondary: #4c6478;
+  --color-secondary-hover: #3d5162;
+  --color-secondary-subtle: #eaf0f5;
   --color-on-secondary: #ffffff;
 
   /* Semantic Colours */
-  --color-success: #2e7d52;
-  --color-success-subtle: #e7f4ec;
-  --color-warning: #c27803;
-  --color-warning-subtle: #fdf3e2;
-  --color-error: #c43d3d;
-  --color-error-subtle: #fbeaea;
-  --color-info: #2d6fa3;
-  --color-info-subtle: #e8f2fa;
+  --color-success: #257a4e;
+  --color-success-subtle: #e6f5ed;
+  --color-warning: #bf7404;
+  --color-warning-subtle: #fdf3e1;
+  --color-error: #c73a3a;
+  --color-error-subtle: #fceaea;
+  --color-info: #296fa6;
+  --color-info-subtle: #e7f2fb;
 
-  /* Macro Colours (matched to WTrack iOS) */
+  /* Macro Colours */
   --color-macro-calories: #b4532a;
-  --color-macro-calories-bg: #f7eae5;
-  --color-macro-protein: #3b74b5;
-  --color-macro-protein-bg: #e8f0f9;
-  --color-macro-carbs: #b07d2b;
-  --color-macro-carbs-bg: #f5efe2;
-  --color-macro-fat: #84539c;
-  --color-macro-fat-bg: #f1eaf5;
+  --color-macro-calories-bg: #f8ebe6;
+  --color-macro-protein: #356fb0;
+  --color-macro-protein-bg: #e8f1fa;
+  --color-macro-carbs: #b07a24;
+  --color-macro-carbs-bg: #f7f0e1;
+  --color-macro-fat: #83509c;
+  --color-macro-fat-bg: #f2eaf6;
 
-  /* Elevation Shadows */
-  --shadow-xs: 0 1px 2px rgba(22, 27, 34, 0.04);
-  --shadow-sm: 0 2px 10px rgba(22, 27, 34, 0.05);
-  --shadow-md: 0 6px 18px rgba(22, 27, 34, 0.08);
-  --shadow-lg: 0 10px 30px rgba(22, 27, 34, 0.12);
+  /* Elevation Shadows & Focus Ring */
+  --shadow-xs: 0 1px 2px rgba(17, 22, 29, 0.04);
+  --shadow-sm: 0 2px 10px rgba(17, 22, 29, 0.045), 0 1px 2px rgba(17, 22, 29, 0.03);
+  --shadow-md: 0 8px 24px rgba(17, 22, 29, 0.07), 0 2px 6px rgba(17, 22, 29, 0.04);
+  --shadow-lg: 0 14px 36px rgba(17, 22, 29, 0.12), 0 4px 10px rgba(17, 22, 29, 0.06);
+  --shadow-selected: 0 0 0 2px rgba(176, 85, 59, 0.22);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
   /* Backgrounds & Surfaces */
-  --color-bg: #0d1117;
-  --color-bg-subtle: #1c222b;
-  --color-surface: #161b22;
-  --color-surface-elevated: #1e252e;
-  --color-surface-hover: #242c37;
-  --color-surface-glass: rgba(22, 27, 34, 0.88);
-  --color-nav-active-pill: rgba(255, 255, 255, 0.1);
+  --color-bg: #0b0e14;
+  --color-bg-subtle: #1a212b;
+  --color-surface: #131820;
+  --color-surface-elevated: #1b222c;
+  --color-surface-hover: #1e2632;
+  --color-surface-glass: rgba(19, 24, 32, 0.86);
+  --color-nav-active-pill: rgba(214, 121, 92, 0.16);
+  --color-hero-gradient: linear-gradient(145deg, #161c25 0%, #1b1719 100%);
 
   /* Text */
-  --color-text-primary: #f0f2f5;
-  --color-text-secondary: #9ba3ae;
-  --color-text-muted: #76808c;
-  --color-text-inverse: #161b22;
+  --color-text-primary: #f1f4f8;
+  --color-text-secondary: #96a1ae;
+  --color-text-muted: #707b89;
+  --color-text-inverse: #11161d;
 
   /* Borders & Dividers */
-  --color-border: #2b323c;
-  --color-border-strong: #3d4654;
-  --color-divider: #232a33;
+  --color-border: #252d38;
+  --color-border-strong: #374150;
+  --color-divider: #1f2630;
 
-  /* Brand Accents (wtrack iOS dark palette) */
-  --color-primary: #c97358;
-  --color-primary-hover: #d8866d;
-  --color-primary-active: #b66147;
-  --color-primary-subtle: rgba(201, 115, 88, 0.18);
+  /* Brand Accents (Dark Mode) */
+  --color-primary: #d6795c;
+  --color-primary-hover: #e28b70;
+  --color-primary-active: #c0664a;
+  --color-primary-subtle: rgba(214, 121, 92, 0.16);
   --color-on-primary: #ffffff;
 
-  --color-secondary: #7c96ab;
-  --color-secondary-hover: #90a9bd;
-  --color-secondary-subtle: rgba(124, 150, 171, 0.18);
-  --color-on-secondary: #0d1117;
+  --color-secondary: #809db5;
+  --color-secondary-hover: #95b1c8;
+  --color-secondary-subtle: rgba(128, 157, 181, 0.16);
+  --color-on-secondary: #0b0e14;
 
   /* Semantic Colours */
-  --color-success: #46a772;
-  --color-success-subtle: rgba(70, 167, 114, 0.16);
-  --color-warning: #e09f2d;
-  --color-warning-subtle: rgba(224, 159, 45, 0.16);
-  --color-error: #e05c5c;
-  --color-error-subtle: rgba(224, 92, 92, 0.16);
-  --color-info: #5aa2dc;
-  --color-info-subtle: rgba(90, 162, 220, 0.16);
+  --color-success: #48ad78;
+  --color-success-subtle: rgba(72, 173, 120, 0.16);
+  --color-warning: #e6a432;
+  --color-warning-subtle: rgba(230, 164, 50, 0.16);
+  --color-error: #e66060;
+  --color-error-subtle: rgba(230, 96, 96, 0.16);
+  --color-info: #5ea6e0;
+  --color-info-subtle: rgba(94, 166, 224, 0.16);
 
-  /* Macro Colours (dark mode) */
-  --color-macro-calories: #df8262;
-  --color-macro-calories-bg: rgba(223, 130, 98, 0.16);
-  --color-macro-protein: #6aa2e6;
-  --color-macro-protein-bg: rgba(106, 162, 230, 0.16);
-  --color-macro-carbs: #dfac54;
-  --color-macro-carbs-bg: rgba(223, 172, 84, 0.16);
-  --color-macro-fat: #ba8bd1;
-  --color-macro-fat-bg: rgba(186, 139, 209, 0.16);
+  /* Macro Colours (Dark Mode) */
+  --color-macro-calories: #e28564;
+  --color-macro-calories-bg: rgba(226, 133, 100, 0.15);
+  --color-macro-protein: #6ca6eb;
+  --color-macro-protein-bg: rgba(108, 166, 235, 0.15);
+  --color-macro-carbs: #e3b056;
+  --color-macro-carbs-bg: rgba(227, 176, 86, 0.15);
+  --color-macro-fat: #bd8ed4;
+  --color-macro-fat-bg: rgba(189, 142, 212, 0.15);
 
-  /* Elevation Shadows */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  /* Elevation Shadows & Focus Ring */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
-  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.42);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.52);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.44);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.56);
+  --shadow-selected: 0 0 0 2px rgba(214, 121, 92, 0.3);
 }

@@ -6,6 +6,7 @@
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast),
+    transform var(--transition-fast),
     background-color var(--transition-fast);
 }
 
@@ -15,12 +16,12 @@
 
 .wtrack-app-card--clickable:hover {
   border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .wtrack-app-card--selected {
   border-color: var(--color-primary);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-selected);
 }
 
 .wtrack-app-card__header {
@@ -28,7 +29,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--spacing-3);
-  padding: var(--spacing-4) var(--spacing-4) 0;
+  padding: var(--card-padding) var(--card-padding) 0;
 }
 
 .wtrack-app-card__title-group {
@@ -42,7 +43,7 @@
 }
 
 .wtrack-app-card__content {
-  padding: var(--spacing-4);
+  padding: var(--card-padding);
 }
 
 .wtrack-app-card__footer {
@@ -50,6 +51,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-3) var(--card-padding);
   border-top: 1px solid var(--color-divider);
 }

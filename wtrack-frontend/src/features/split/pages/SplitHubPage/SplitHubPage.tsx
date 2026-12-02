@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import { Button, Tab, Tabs } from '@mui/material';
+import { Tab, Tabs } from '@mui/material';
 import { ExerciseLibraryPage } from '../../../exercises/pages/ExerciseLibraryPage/ExerciseLibraryPage.tsx';
 import { SplitPage } from '../SplitPage/SplitPage.tsx';
 import type { SplitHubPageProps, SplitSubView } from './SplitHubPage.ts';
@@ -40,17 +40,7 @@ export function SplitHubPage({
       </div>
 
       {subView === 'split' ? (
-        <>
-          <SplitPage database={database} todayDateKey={todayDateKey} />
-          <Button
-            startIcon={<FitnessCenterIcon fontSize="small" />}
-            onClick={() => setSubView('exercises')}
-            className="wtrack-split-hub__floating-library"
-            aria-label="Open Exercise Library"
-          >
-            Library
-          </Button>
-        </>
+        <SplitPage database={database} todayDateKey={todayDateKey} />
       ) : (
         <ExerciseLibraryPage database={database} />
       )}

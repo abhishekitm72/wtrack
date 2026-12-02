@@ -26,17 +26,23 @@ export function MealPlanCard({
 
   return (
     <>
-      <AppCard clickable onClick={() => onEdit(plan)} ariaLabel={`Edit ${plan.name}`}>
+      <AppCard clickable>
         <div className="wtrack-meal-plan-card">
           <div className="wtrack-meal-plan-card__top">
-            <div>
+            <button
+              type="button"
+              className="wtrack-meal-plan-card__title-btn"
+              aria-label={`Edit ${plan.name}`}
+              onClick={() => onEdit(plan)}
+            >
               <Typography variant="h4" component="h3">
                 {plan.name}
               </Typography>
               <Typography variant="body2" className="wtrack-meal-plan-card__subtitle">
                 {summary.foodCount} {summary.foodCount === 1 ? 'food' : 'foods'}
               </Typography>
-            </div>
+            </button>
+
             <IconButton
               aria-label={`Options for ${plan.name}`}
               size="small"
@@ -46,16 +52,22 @@ export function MealPlanCard({
             </IconButton>
           </div>
 
-          <MacroSummary
-            calories={summary.calories}
-            proteinGrams={summary.proteinGrams}
-            carbsGrams={summary.carbsGrams}
-            fatGrams={summary.fatGrams}
-          />
+          <button
+            type="button"
+            className="wtrack-meal-plan-card__body-btn"
+            onClick={() => onEdit(plan)}
+          >
+            <MacroSummary
+              calories={summary.calories}
+              proteinGrams={summary.proteinGrams}
+              carbsGrams={summary.carbsGrams}
+              fatGrams={summary.fatGrams}
+            />
 
-          <Typography variant="caption" className="wtrack-meal-plan-card__attachment">
-            {formatAttachedSplitDaysLabel(attachedSplitDays)}
-          </Typography>
+            <Typography variant="caption" className="wtrack-meal-plan-card__attachment">
+              {formatAttachedSplitDaysLabel(attachedSplitDays)}
+            </Typography>
+          </button>
         </div>
       </AppCard>
 

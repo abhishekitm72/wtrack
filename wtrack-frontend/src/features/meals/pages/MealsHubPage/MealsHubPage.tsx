@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import { Alert, Button, CircularProgress, Fab, Tab, Tabs } from '@mui/material';
+import { Alert, CircularProgress, Tab, Tabs } from '@mui/material';
 import {
   AppButton,
   AppDialog,
@@ -180,24 +180,6 @@ export function MealsHubPage({ database, initialView = 'plans' }: MealsHubPagePr
               ))}
             </div>
           )}
-
-          <Button
-            startIcon={<RestaurantIcon fontSize="small" />}
-            onClick={() => setSubView('library')}
-            className="wtrack-meals-hub__floating-library"
-            aria-label="Open Food Library"
-          >
-            Library
-          </Button>
-
-          <Fab
-            color="primary"
-            aria-label="Create meal plan"
-            onClick={handleOpenCreate}
-            className="wtrack-meals-hub__fab"
-          >
-            <AddIcon />
-          </Fab>
 
           <AppDialog
             open={createOpen}

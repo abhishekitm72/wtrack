@@ -58,11 +58,32 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-1);
-  min-height: var(--touch-target-min);
+  min-height: 2.75rem;
   padding: var(--spacing-1);
   border-radius: var(--radius-md);
   background-color: var(--color-bg-subtle);
   border: 1px solid transparent;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+@media (max-width: 389px) {
+  .wtrack-monthly-calendar__weekdays,
+  .wtrack-monthly-calendar__grid {
+    gap: var(--spacing-1);
+  }
+
+  .wtrack-monthly-calendar__cell {
+    min-height: 2.375rem;
+    border-radius: var(--radius-sm);
+  }
+}
+
+@media (min-width: 960px) {
+  .wtrack-monthly-calendar__cell {
+    min-height: 3.125rem;
+  }
 }
 
 .wtrack-monthly-calendar__cell--done {

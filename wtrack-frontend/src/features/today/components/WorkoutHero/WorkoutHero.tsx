@@ -28,7 +28,7 @@ export function WorkoutHero({
   const isRest = status === 'scheduled-rest' || status === 'rest-override';
 
   return (
-    <AppCard>
+    <AppCard className="wtrack-workout-hero-card">
       <div className="wtrack-workout-hero">
         <div className="wtrack-workout-hero__top">
           <div className="wtrack-workout-hero__title-block">

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CssBaseline, ThemeProvider as MuiThemeProvider } from '@mui/material';
+import {
+  CssBaseline,
+  StyledEngineProvider,
+  ThemeProvider as MuiThemeProvider,
+} from '@mui/material';
 import { DARK_MEDIA_QUERY } from '../../constants/theme.constants';
 import {
   createAppTheme,
@@ -65,11 +69,13 @@ export function AppThemeProvider({ children }: AppThemeProviderProps) {
   );
 
   return (
-    <ThemeContext.Provider value={contextValue}>
-      <MuiThemeProvider theme={muiTheme}>
-        <CssBaseline />
-        {children}
-      </MuiThemeProvider>
-    </ThemeContext.Provider>
+    <StyledEngineProvider injectFirst>
+      <ThemeContext.Provider value={contextValue}>
+        <MuiThemeProvider theme={muiTheme}>
+          <CssBaseline />
+          {children}
+        </MuiThemeProvider>
+      </ThemeContext.Provider>
+    </StyledEngineProvider>
   );
 }
