@@ -3,8 +3,13 @@ import AddIcon from '@mui/icons-material/Add';
 import ClearIcon from '@mui/icons-material/Clear';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { Alert, Button, Divider, IconButton, TextField, Tooltip, Typography } from '@mui/material';
-import { AppButton, AppTextField } from '../../../../components/index.ts';
-import { MAX_MEAL_TITLE_LENGTH } from '../../../../constants/nutrition.constants.ts';
+import { AppButton, AppNumberInput, AppTextField } from '../../../../components/index.ts';
+import {
+  MAX_MEAL_TITLE_LENGTH,
+  MAX_SERVINGS,
+  MIN_SERVINGS,
+  SERVINGS_STEP,
+} from '../../../../constants/nutrition.constants.ts';
 import { scaleMealItemMacros, sumMealMacros } from '../../services/nutrition.service.ts';
 import { FoodPickerDialog } from '../FoodPickerDialog/FoodPickerDialog.tsx';
 import type { MealEditorProps } from './MealEditor.ts';
@@ -16,6 +21,7 @@ export function MealEditor({
   onSaveMeal,
   onDeleteMeal,
   onAddFood,
+  onUpdateFoodServings,
   onRemoveFood,
   onQuickCreateFood,
   onOpenFoodLibrary,
@@ -62,6 +68,17 @@ export function MealEditor({
       setPickerOpen(false);
     } finally {
       setAddingFood(false);
+    }
+  };
+
+  const handleServingsChange = async (itemId: string, nextServings: number) => {
+    if (!Number.isFinite(nextServings) || nextServings < MIN_SERVINGS || nextServings > MAX_SERVINGS) {
+      return;
+    }
+    try {
+      await onUpdateFoodServings(meal.id, itemId, nextServings);
+    } catch (err) {
+      setMetaError(err instanceof Error ? err.message : 'Unable to update servings.');
     }
   };
 
@@ -157,24 +174,39 @@ export function MealEditor({
               const scaled = scaleMealItemMacros(item);
               return (
                 <div key={item.id} className="wtrack-meal-editor__food-item">
-                  <div className="wtrack-meal-editor__food-info">
-                    <span className="wtrack-meal-editor__food-name">{item.foodName}</span>
-                    <span className="wtrack-meal-editor__food-sub">
-                      {item.servings} × {item.servingSize} · {scaled.calories} kcal · P{' '}
-                      {scaled.proteinGrams}g · C {scaled.carbsGrams}g · F {scaled.fatGrams}g
-                    </span>
+                  <div className="wtrack-meal-editor__food-top">
+                    <div className="wtrack-meal-editor__food-info">
+                      <span className="wtrack-meal-editor__food-name">{item.foodName}</span>
+                      <span className="wtrack-meal-editor__food-sub">
+                        {scaled.calories} kcal · P {scaled.proteinGrams}g · C {scaled.carbsGrams}g
+                        · F {scaled.fatGrams}g
+                      </span>
+                    </div>
+
+                    <Tooltip title={`Remove ${item.foodName}`}>
+                      <IconButton
+                        aria-label={`Remove ${item.foodName} from ${meal.title}`}
+                        size="small"
+                        color="error"
+                        onClick={() => void onRemoveFood(meal.id, item.id)}
+                      >
+                        <DeleteOutlineIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
                   </div>
 
-                  <Tooltip title={`Remove ${item.foodName}`}>
-                    <IconButton
-                      aria-label={`Remove ${item.foodName} from ${meal.title}`}
-                      size="small"
-                      color="error"
-                      onClick={() => void onRemoveFood(meal.id, item.id)}
-                    >
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
+                  <AppNumberInput
+                    label="Servings"
+                    ariaLabel={`${item.foodName} servings`}
+                    value={item.servings}
+                    onChange={(nextServings) => void handleServingsChange(item.id, nextServings)}
+                    min={MIN_SERVINGS}
+                    max={MAX_SERVINGS}
+                    step={SERVINGS_STEP}
+                    allowDecimal
+                    unit={`× ${item.servingSize}`}
+                    size="small"
+                  />
                 </div>
               );
             })}

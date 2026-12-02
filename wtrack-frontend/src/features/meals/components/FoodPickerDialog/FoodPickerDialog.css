@@ -1,7 +1,7 @@
 .wtrack-food-picker {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
+  gap: var(--spacing-4);
 }
 
 .wtrack-food-picker__toolbar {
@@ -10,42 +10,53 @@
   gap: var(--spacing-2);
 }
 
-.wtrack-food-picker__servings-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  padding: var(--spacing-2) var(--spacing-3);
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-subtle);
-}
-
 .wtrack-food-picker__list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
   padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  overflow: hidden;
 }
 
-.wtrack-food-picker__item {
+.wtrack-food-picker__item.MuiListItemButton-root {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
+  gap: 2px;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.wtrack-food-picker__item.MuiListItemButton-root:last-child {
+  border-bottom: 0;
 }
 
 .wtrack-food-picker__item-top {
   width: 100%;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--spacing-2);
 }
 
+.wtrack-food-picker__item-name {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .wtrack-food-picker__serving-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.wtrack-food-picker__item-sub {
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }

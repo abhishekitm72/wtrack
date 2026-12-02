@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import { List, ListItemButton, Typography } from '@mui/material';
+import { List, ListItemButton } from '@mui/material';
 import {
   AppButton,
   AppDialog,
   AppEmptyState,
   AppNumberInput,
   AppSearch,
-  MacroSummary,
 } from '../../../../components/index.ts';
 import {
   MAX_SERVINGS,
@@ -69,7 +68,6 @@ export function FoodPickerDialog({
       <AppDialog
         open={open}
         title={title}
-        subtitle="Choose servings and tap a food from your library to add it."
         maxWidth="sm"
         disableClose={submitting}
         onClose={onClose}
@@ -115,27 +113,22 @@ export function FoodPickerDialog({
             ) : null}
           </div>
 
-          <div className="wtrack-food-picker__servings-bar">
-            <Typography variant="body2" fontWeight={600}>
-              Servings to add
-            </Typography>
-            <AppNumberInput
-              label="Servings"
-              ariaLabel="Servings to add"
-              value={servings}
-              onChange={setServings}
-              min={MIN_SERVINGS}
-              max={MAX_SERVINGS}
-              step={SERVINGS_STEP}
-              allowDecimal
-              size="small"
-            />
-          </div>
+          <AppNumberInput
+            label="Servings"
+            ariaLabel="Servings to add"
+            value={servings}
+            onChange={setServings}
+            min={MIN_SERVINGS}
+            max={MAX_SERVINGS}
+            step={SERVINGS_STEP}
+            allowDecimal
+            size="small"
+          />
 
           {foods.length === 0 ? (
             <AppEmptyState
               icon={<RestaurantIcon />}
-              title="Your food library is empty"
+              title="No foods yet"
               description="Add foods with calories and macros to reuse in your meals."
               primaryAction={
                 onCreateFood
@@ -150,7 +143,7 @@ export function FoodPickerDialog({
           ) : filtered.length === 0 ? (
             <AppEmptyState
               title="No matching foods"
-              description="Try another search term or create a new food."
+              description="Try another search."
               primaryAction={{
                 label: 'Clear Search',
                 onClick: () => setQuery(''),
@@ -168,19 +161,15 @@ export function FoodPickerDialog({
                     className="wtrack-food-picker__item"
                   >
                     <div className="wtrack-food-picker__item-top">
-                      <Typography variant="subtitle1" fontWeight={600}>
-                        {food.name}
-                      </Typography>
-                      <Typography variant="caption" className="wtrack-food-picker__serving-label">
+                      <span className="wtrack-food-picker__item-name">{food.name}</span>
+                      <span className="wtrack-food-picker__serving-label">
                         {servings} × {food.servingSize}
-                      </Typography>
+                      </span>
                     </div>
-                    <MacroSummary
-                      calories={scaled.calories}
-                      proteinGrams={scaled.proteinGrams}
-                      carbsGrams={scaled.carbsGrams}
-                      fatGrams={scaled.fatGrams}
-                    />
+                    <span className="wtrack-food-picker__item-sub">
+                      {scaled.calories} kcal · P {scaled.proteinGrams}g · C {scaled.carbsGrams}g ·
+                      F {scaled.fatGrams}g
+                    </span>
                   </ListItemButton>
                 );
               })}

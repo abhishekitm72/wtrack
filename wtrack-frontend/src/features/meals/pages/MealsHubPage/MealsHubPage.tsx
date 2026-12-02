@@ -27,7 +27,7 @@ import { moveItem } from '../../../split/services/split.service.ts';
 import { MealEditor } from '../../components/MealEditor/MealEditor.tsx';
 import { MealRow } from '../../components/MealRow/MealRow.tsx';
 import { useMeals } from '../../hooks/useMeals.ts';
-import { computeMealsSummary, formatMealTime } from '../../services/nutrition.service.ts';
+import { formatMealTime } from '../../services/nutrition.service.ts';
 import { FoodLibraryPage } from '../FoodLibraryPage/FoodLibraryPage.tsx';
 import type { MealsHubPageProps, MealsSubView } from './MealsHubPage.ts';
 import './MealsHubPage.css';
@@ -48,6 +48,7 @@ export function MealsHubPage({ database, initialView = 'meals' }: MealsHubPagePr
     moveMeals,
     removeMeal,
     addFood,
+    updateFoodServings,
     removeFood,
     quickCreateFood,
   } = useMeals(database);
@@ -98,8 +99,6 @@ export function MealsHubPage({ database, initialView = 'meals' }: MealsHubPagePr
     () => meals.find((meal) => meal.id === selectedMealId) ?? null,
     [meals, selectedMealId],
   );
-
-  const summary = useMemo(() => computeMealsSummary(meals), [meals]);
 
   const handleOpenAddMeal = () => {
     setNewMealTitle('');
@@ -182,6 +181,9 @@ export function MealsHubPage({ database, initialView = 'meals' }: MealsHubPagePr
         onAddFood: async (mealId: string, foodId: string, servings: number) => {
           await addFood(mealId, foodId, servings);
         },
+        onUpdateFoodServings: async (mealId: string, itemId: string, servings: number) => {
+          await updateFoodServings(mealId, itemId, servings);
+        },
         onRemoveFood: async (mealId: string, itemId: string) => {
           await removeFood(mealId, itemId);
         },
@@ -207,21 +209,14 @@ export function MealsHubPage({ database, initialView = 'meals' }: MealsHubPagePr
 
               <Button
                 variant="text"
-                size="small"
-                startIcon={<MenuBookOutlinedIcon fontSize="small" />}
+                size="medium"
+                startIcon={<MenuBookOutlinedIcon />}
                 onClick={() => setSubView('library')}
                 className="wtrack-meals-hub__library-btn"
               >
                 Library
               </Button>
             </div>
-
-            {meals.length > 0 ? (
-              <Typography variant="body2" className="wtrack-meals-hub__subtitle">
-                {meals.length} {meals.length === 1 ? 'meal' : 'meals'} · {summary.calories} kcal ·
-                P {summary.proteinGrams}g · C {summary.carbsGrams}g · F {summary.fatGrams}g
-              </Typography>
-            ) : null}
           </header>
 
           {loading ? (

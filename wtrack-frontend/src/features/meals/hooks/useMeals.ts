@@ -9,6 +9,7 @@ import {
   removeFoodFromMeal,
   reorderMeals,
   updateMeal,
+  updateMealFoodServings,
   type CreateFoodInput,
   type CreateMealInput,
   type FoodItem,
@@ -28,6 +29,11 @@ export interface UseMealsResult {
   moveMeals: (orderedIds: string[]) => Promise<MealTemplate[]>;
   removeMeal: (mealId: string) => Promise<void>;
   addFood: (mealId: string, foodId: string, servings: number) => Promise<MealTemplate>;
+  updateFoodServings: (
+    mealId: string,
+    itemId: string,
+    servings: number,
+  ) => Promise<MealTemplate>;
   removeFood: (mealId: string, itemId: string) => Promise<MealTemplate>;
   quickCreateFood: (input: CreateFoodInput) => Promise<FoodItem>;
 }
@@ -103,6 +109,15 @@ export function useMeals(database?: WTrackDatabase): UseMealsResult {
     [database],
   );
 
+  const updateFoodServings = useCallback(
+    async (mealId: string, itemId: string, servings: number) => {
+      const updated = await updateMealFoodServings(mealId, itemId, servings, database);
+      setMeals(await getAllMeals(database));
+      return updated;
+    },
+    [database],
+  );
+
   const removeFood = useCallback(
     async (mealId: string, itemId: string) => {
       const updated = await removeFoodFromMeal(mealId, itemId, database);
@@ -132,6 +147,7 @@ export function useMeals(database?: WTrackDatabase): UseMealsResult {
     moveMeals,
     removeMeal,
     addFood,
+    updateFoodServings,
     removeFood,
     quickCreateFood,
   };

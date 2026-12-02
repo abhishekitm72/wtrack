@@ -229,6 +229,34 @@ export async function addFoodToMeal(
   });
 }
 
+export async function updateMealFoodServings(
+  mealId: string,
+  itemId: string,
+  servings: number,
+  database: WTrackDatabase = db,
+): Promise<MealTemplate> {
+  const validServings = validateServings(servings);
+
+  return database.transaction('rw', database.meals, async () => {
+    const meal = await database.meals.get(mealId);
+    if (!meal) throw new Error('Meal not found.');
+
+    const normalizedItems = normalizeItems(meal.items);
+    const exists = normalizedItems.some((item) => item.id === itemId);
+    if (!exists) throw new Error('Food item not found in meal.');
+
+    const updated: MealTemplate = {
+      ...meal,
+      items: normalizedItems.map((item) =>
+        item.id === itemId ? { ...item, servings: validServings } : item,
+      ),
+      updatedAt: new Date().toISOString(),
+    };
+    await database.meals.put(updated);
+    return updated;
+  });
+}
+
 export async function removeFoodFromMeal(
   mealId: string,
   itemId: string,

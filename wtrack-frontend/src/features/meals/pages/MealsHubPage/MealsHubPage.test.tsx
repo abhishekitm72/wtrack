@@ -34,6 +34,7 @@ describe('MealsHubPage', () => {
 
     // Access Food Library via inline Library button on Meals header line
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
+    expect(screen.queryByRole('heading', { name: 'Food Library' })).not.toBeInTheDocument();
     const newFoodButtons = await screen.findAllByRole('button', { name: /new food/i });
     fireEvent.click(newFoodButtons[0]);
     fireEvent.change(screen.getByLabelText(/food name/i), { target: { value: 'Egg Whites' } });
@@ -60,7 +61,7 @@ describe('MealsHubPage', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add Meal' }));
 
-    // Editor opens -> add Egg Whites
+    // Editor opens -> add Egg Whites (1 serving)
     fireEvent.click(await screen.findByRole('button', { name: 'Add food to Breakfast' }));
     const foodList = await screen.findByRole('list', { name: /available foods/i });
     fireEvent.click(within(foodList).getByText('Egg Whites'));
@@ -70,6 +71,11 @@ describe('MealsHubPage', () => {
       expect(screen.queryByRole('list', { name: /available foods/i })).not.toBeInTheDocument();
     });
     expect(await screen.findByText('Foods (1)')).toBeInTheDocument();
+
+    // Edit servings of the added food directly inside MealEditor (1 -> 2 => 160 kcal)
+    const servingsInput = screen.getByRole('textbox', { name: 'Egg Whites servings' });
+    fireEvent.change(servingsInput, { target: { value: '2' } });
+    expect((await screen.findAllByText(/160 kcal/i)).length).toBeGreaterThan(0);
 
     // Close mobile editor dialog if open
     const closeBtn = screen.queryByRole('button', { name: 'Close dialog' });
@@ -82,6 +88,6 @@ describe('MealsHubPage', () => {
 
     expect(await screen.findByRole('button', { name: 'Edit Breakfast' })).toBeInTheDocument();
     expect(screen.getByText('8:00 AM')).toBeInTheDocument();
-    expect(screen.getByText(/1 food · 80 kcal/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 food · 160 kcal/i)).toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
-import { CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
+import { CircularProgress, IconButton, Tooltip } from '@mui/material';
 import {
   AppEmptyState,
   AppSearch,
@@ -98,10 +98,12 @@ export function FoodLibraryPage({ database, onBack }: FoodLibraryPageProps) {
     }
   };
 
+  const showTopBar = Boolean(onBack) || foods.length > 0;
+
   return (
     <section className="wtrack-food-library page-container" aria-label="Food Library">
-      <header className="wtrack-food-library__header">
-        <div className="wtrack-food-library__title-row">
+      {showTopBar ? (
+        <div className="wtrack-food-library__topbar">
           {onBack ? (
             <button
               type="button"
@@ -112,22 +114,18 @@ export function FoodLibraryPage({ database, onBack }: FoodLibraryPageProps) {
               <ArrowBackIcon fontSize="small" />
             </button>
           ) : null}
-          <Typography variant="h2" component="h1">
-            Food Library
-          </Typography>
+
           {foods.length > 0 ? (
-            <span className="wtrack-food-library__count">{foods.length}</span>
+            <div className="wtrack-food-library__search-wrap">
+              <AppSearch
+                value={query}
+                onChange={setQuery}
+                placeholder="Search foods..."
+                ariaLabel="Search food library"
+              />
+            </div>
           ) : null}
         </div>
-      </header>
-
-      {foods.length > 0 ? (
-        <AppSearch
-          value={query}
-          onChange={setQuery}
-          placeholder="Search foods..."
-          ariaLabel="Search food library"
-        />
       ) : null}
 
       {loading ? (

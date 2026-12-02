@@ -52,15 +52,21 @@
 
 .wtrack-meal-editor__food-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
   border-bottom: 1px solid var(--color-divider);
 }
 
 .wtrack-meal-editor__food-item:last-child {
   border-bottom: 0;
+}
+
+.wtrack-meal-editor__food-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
 }
 
 .wtrack-meal-editor__food-info {
