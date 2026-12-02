@@ -13,7 +13,6 @@ import { formatDayMonthYear } from '../../../../utils/date.ts';
 import { BodyStatsSection } from '../../components/BodyStatsSection/BodyStatsSection.tsx';
 import { BodyTransformationCard } from '../../components/BodyTransformationCard/BodyTransformationCard.tsx';
 import { CycleStartDateCard } from '../../components/CycleStartDateCard/CycleStartDateCard.tsx';
-import { DataBackupCard } from '../../components/DataBackupCard/DataBackupCard.tsx';
 import { LogBodyStatsDialog } from '../../components/LogBodyStatsDialog/LogBodyStatsDialog.tsx';
 import { MonthlyCalendarCard } from '../../components/MonthlyCalendarCard/MonthlyCalendarCard.tsx';
 import { MonthlySummaryCard } from '../../components/MonthlySummaryCard/MonthlySummaryCard.tsx';
@@ -37,7 +36,6 @@ export function YouPage({ todayDateKey, database }: YouPageProps) {
     error,
     goToPrevMonth,
     goToNextMonth,
-    refresh,
     saveBodyStat,
     removeBodyStat,
     updateCycleStartDate,
@@ -157,12 +155,6 @@ export function YouPage({ todayDateKey, database }: YouPageProps) {
               goals={data.goals}
               selectedMetric={nutritionMetric}
               onSelectMetric={setNutritionMetric}
-            />
-
-            <DataBackupCard
-              todayDateKey={effectiveToday}
-              database={database}
-              onDataRestored={refresh}
             />
           </div>
 
