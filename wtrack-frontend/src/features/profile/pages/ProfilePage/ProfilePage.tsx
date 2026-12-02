@@ -276,25 +276,21 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
   const themeOptions: Array<{
     value: ThemePreference;
     title: string;
-    description: string;
     icon: ReactNode;
   }> = [
     {
       value: 'light',
       title: 'Light',
-      description: 'Bright surface for daytime use.',
       icon: <LightModeOutlinedIcon fontSize="small" />,
     },
     {
       value: 'dark',
       title: 'Dark',
-      description: 'Low-glare dark canvas for evening or gym lighting.',
       icon: <DarkModeOutlinedIcon fontSize="small" />,
     },
     {
       value: 'system',
       title: 'System',
-      description: `Follows your device theme (currently ${resolvedMode}).`,
       icon: <SettingsBrightnessOutlinedIcon fontSize="small" />,
     },
   ];
@@ -612,14 +608,9 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
                     <span className="wtrack-profile__theme-icon" aria-hidden="true">
                       {option.icon}
                     </span>
-                    <span className="wtrack-profile__theme-copy">
-                      <Typography variant="body1" fontWeight={600} component="span">
-                        {option.title}
-                      </Typography>
-                      <Typography variant="caption" className="wtrack-profile__theme-desc">
-                        {option.description}
-                      </Typography>
-                    </span>
+                    <Typography variant="body1" fontWeight={600} component="span">
+                      {option.title}
+                    </Typography>
                   </span>
 
                   {selected ? (
