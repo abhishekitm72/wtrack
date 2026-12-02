@@ -1,0 +1,21 @@
+.wtrack-meal-plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.wtrack-meal-plan-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.wtrack-meal-plan-card__subtitle {
+  color: var(--color-text-secondary);
+  margin-top: var(--spacing-1);
+}
+
+.wtrack-meal-plan-card__attachment {
+  color: var(--color-text-secondary);
+}

@@ -1,0 +1,86 @@
+.wtrack-macro-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-2);
+}
+
+.wtrack-macro-progress__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+}
+
+.wtrack-macro-progress__card--protein {
+  background-color: var(--color-macro-protein-bg);
+}
+
+.wtrack-macro-progress__card--carbs {
+  background-color: var(--color-macro-carbs-bg);
+}
+
+.wtrack-macro-progress__card--fat {
+  background-color: var(--color-macro-fat-bg);
+}
+
+.wtrack-macro-progress__label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+.wtrack-macro-progress__dot {
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+  border-radius: var(--radius-full);
+  flex: 0 0 auto;
+}
+
+.wtrack-macro-progress__dot--protein {
+  background-color: var(--color-macro-protein);
+}
+
+.wtrack-macro-progress__dot--carbs {
+  background-color: var(--color-macro-carbs);
+}
+
+.wtrack-macro-progress__dot--fat {
+  background-color: var(--color-macro-fat);
+}
+
+.wtrack-macro-progress__label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.wtrack-macro-progress__values {
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-macro-progress__goal {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+.wtrack-macro-progress__bar {
+  height: var(--progress-track-height);
+  border-radius: var(--radius-full);
+  background-color: var(--color-border);
+  margin-top: var(--spacing-1);
+}
+
+.wtrack-macro-progress__bar--protein .MuiLinearProgress-bar {
+  background-color: var(--color-macro-protein);
+}
+
+.wtrack-macro-progress__bar--carbs .MuiLinearProgress-bar {
+  background-color: var(--color-macro-carbs);
+}
+
+.wtrack-macro-progress__bar--fat .MuiLinearProgress-bar {
+  background-color: var(--color-macro-fat);
+}

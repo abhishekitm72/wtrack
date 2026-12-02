@@ -1,0 +1,45 @@
+.wtrack-macro-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.wtrack-macro-summary__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-macro-summary__key {
+  font-weight: var(--font-weight-semibold);
+}
+
+.wtrack-macro-summary__val {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.wtrack-macro-summary__pill--calories {
+  background-color: var(--color-macro-calories-bg);
+  color: var(--color-macro-calories);
+}
+
+.wtrack-macro-summary__pill--protein {
+  background-color: var(--color-macro-protein-bg);
+  color: var(--color-macro-protein);
+}
+
+.wtrack-macro-summary__pill--carbs {
+  background-color: var(--color-macro-carbs-bg);
+  color: var(--color-macro-carbs);
+}
+
+.wtrack-macro-summary__pill--fat {
+  background-color: var(--color-macro-fat-bg);
+  color: var(--color-macro-fat);
+}

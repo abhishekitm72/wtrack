@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { AppEmptyState } from '../../../../components/index.ts';
 import { formatTodayDateSubtitle, toLocalDateKey } from '../../../../utils/date.ts';
+import { TodayMealsSection } from '../../../meals/components/TodayMealsSection/TodayMealsSection.tsx';
 import { AddExtraExerciseDialog } from '../../components/AddExtraExerciseDialog/AddExtraExerciseDialog.tsx';
 import { ExerciseSessionCard } from '../../components/ExerciseSessionCard/ExerciseSessionCard.tsx';
 import { RestDayDialog } from '../../components/RestDayDialog/RestDayDialog.tsx';
@@ -191,11 +192,7 @@ export function TodayPage({ dateKey, database, onNavigateToSplit }: TodayPagePro
       </header>
 
       {mode === 'meals' ? (
-        <AppEmptyState
-          icon={<RestaurantIcon />}
-          title="Today's Meals"
-          description="Daily meal tracking and macro logging will be implemented in the upcoming Meals phase."
-        />
+        <TodayMealsSection dateKey={effectiveDate} database={database} />
       ) : loading ? (
         <div className="wtrack-today-page__loading" role="status" aria-label="Loading today workout">
           <CircularProgress />

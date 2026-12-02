@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import { AppEmptyState } from '../../components/index.ts';
 import { useAppTheme } from '../../context/ThemeContext/ThemeContext.ts';
+import { MealsHubPage } from '../../features/meals/pages/MealsHubPage/MealsHubPage.tsx';
 import { SplitHubPage } from '../../features/split/pages/SplitHubPage/SplitHubPage.tsx';
 import { TodayPage } from '../../features/today/pages/TodayPage/TodayPage.tsx';
 import {
@@ -66,15 +67,7 @@ export default function App({
       case 'split':
         return <SplitHubPage database={database} todayDateKey={todayDateKey} />;
       case 'meals':
-        return (
-          <section className="page-container" aria-label="Meals">
-            <AppEmptyState
-              icon={<RestaurantIcon />}
-              title="Meals"
-              description="Meal plans and nutrition tracking will be built in a future phase."
-            />
-          </section>
-        );
+        return <MealsHubPage database={database} />;
       case 'you':
         return (
           <section className="page-container" aria-label="You">

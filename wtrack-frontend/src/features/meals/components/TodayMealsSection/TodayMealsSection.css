@@ -1,0 +1,122 @@
+.wtrack-today-meals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-today-meals__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-10) 0;
+}
+
+.wtrack-today-meals__hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-today-meals__hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.wtrack-today-meals__pill-btn {
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--spacing-1) var(--spacing-3);
+  min-height: calc(var(--spacing-8) + var(--spacing-1));
+  font-weight: var(--font-weight-medium);
+}
+
+.wtrack-today-meals__pill-btn:hover {
+  background-color: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.wtrack-today-meals__calorie-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.wtrack-today-meals__calorie-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-1);
+}
+
+.wtrack-today-meals__calorie-number {
+  color: var(--color-macro-calories);
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-today-meals__calorie-unit {
+  color: var(--color-text-secondary);
+}
+
+.wtrack-today-meals__calorie-sub {
+  color: var(--color-text-secondary);
+  margin-top: var(--spacing-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-today-meals__calorie-left {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wtrack-today-meals__progress-bar {
+  height: var(--progress-track-height);
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-subtle);
+}
+
+.wtrack-today-meals__section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-1) var(--spacing-1) 0;
+}
+
+.wtrack-today-meals__section-eyebrow {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.wtrack-today-meals__section-progress {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-today-meals__slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.wtrack-today-meals__extra-btn {
+  width: 100%;
+  min-height: calc(var(--touch-target-min) + var(--spacing-2));
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-xs);
+}
+
+.wtrack-today-meals__extra-btn:hover {
+  background-color: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
