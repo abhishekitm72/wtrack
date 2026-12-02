@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  MAX_SPLIT_CYCLE_DAYS,
+  MIN_SPLIT_CYCLE_DAYS,
+} from '../../constants/split.constants.ts';
+import {
   addSplitDay,
   assignExercisesToDay,
   createExercise,
@@ -91,7 +95,7 @@ describe('Dexie Repositories & Data Integrity', () => {
       const ex2 = await createExercise({ name: 'Leg Press', defaultSets: 3 }, testDb);
       const ex3 = await createExercise({ name: 'Calf Raise', defaultSets: 5 }, testDb);
 
-      const state = await setCycleLength(1, testDb);
+      const state = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
       const dayId = state.days[0].id;
       await assignExercisesToDay(dayId, [ex1.id, ex2.id, ex3.id], testDb);
 
@@ -106,45 +110,66 @@ describe('Dexie Repositories & Data Integrity', () => {
   });
 
   describe('Split repository', () => {
-    it('configures repeating split cycles between 1 and 14 days and rejects invalid lengths', async () => {
-      await expect(setCycleLength(0, testDb)).rejects.toThrow(/between 1 and 14/i);
-      await expect(setCycleLength(15, testDb)).rejects.toThrow(/between 1 and 14/i);
+    it('configures repeating split cycles within allowed bounds and rejects invalid lengths', async () => {
+      await expect(setCycleLength(MIN_SPLIT_CYCLE_DAYS - 1, testDb)).rejects.toThrow(
+        new RegExp(`between ${MIN_SPLIT_CYCLE_DAYS} and ${MAX_SPLIT_CYCLE_DAYS}`, 'i'),
+      );
+      await expect(setCycleLength(MAX_SPLIT_CYCLE_DAYS + 1, testDb)).rejects.toThrow(
+        new RegExp(`between ${MIN_SPLIT_CYCLE_DAYS} and ${MAX_SPLIT_CYCLE_DAYS}`, 'i'),
+      );
 
-      const fourDays = await setCycleLength(4, testDb);
-      expect(fourDays.cycleLength).toBe(4);
-      expect(fourDays.days).toHaveLength(4);
-      expect(fourDays.days.map((d) => d.dayIndex)).toEqual([0, 1, 2, 3]);
+      const minDays = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
+      expect(minDays.cycleLength).toBe(MIN_SPLIT_CYCLE_DAYS);
+      expect(minDays.days).toHaveLength(MIN_SPLIT_CYCLE_DAYS);
+      expect(minDays.days.map((d) => d.dayIndex)).toEqual(
+        Array.from({ length: MIN_SPLIT_CYCLE_DAYS }, (_, idx) => idx),
+      );
 
-      const fourteenDays = await setCycleLength(14, testDb);
-      expect(fourteenDays.cycleLength).toBe(14);
-      expect(fourteenDays.days).toHaveLength(14);
+      const maxDays = await setCycleLength(MAX_SPLIT_CYCLE_DAYS, testDb);
+      expect(maxDays.cycleLength).toBe(MAX_SPLIT_CYCLE_DAYS);
+      expect(maxDays.days).toHaveLength(MAX_SPLIT_CYCLE_DAYS);
 
-      await expect(addSplitDay({}, testDb)).rejects.toThrow(/cannot exceed 14/i);
+      await expect(addSplitDay({}, testDb)).rejects.toThrow(
+        new RegExp(`cannot exceed ${MAX_SPLIT_CYCLE_DAYS}`, 'i'),
+      );
 
-      const shrunk = await setCycleLength(3, testDb);
-      expect(shrunk.cycleLength).toBe(3);
-      expect(shrunk.days).toHaveLength(3);
+      const shrunk = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
+      expect(shrunk.cycleLength).toBe(MIN_SPLIT_CYCLE_DAYS);
+      expect(shrunk.days).toHaveLength(MIN_SPLIT_CYCLE_DAYS);
     });
 
     it('adds, reorders, updates workout/rest type, and deletes split days safely', async () => {
-      const day1 = await addSplitDay({ name: 'Push', type: 'workout' }, testDb);
-      const day2 = await addSplitDay({ name: 'Pull', type: 'workout' }, testDb);
-      const day3 = await addSplitDay({ name: 'Recovery', type: 'rest' }, testDb);
+      const initial = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
+      const extraDay = await addSplitDay({ name: 'Recovery', type: 'rest' }, testDb);
+      const day1 = initial.days[0];
+      const day2 = initial.days[1];
 
-      const reordered = await reorderSplitDays([day3.id, day1.id, day2.id], testDb);
-      expect(reordered.map((d) => d.name)).toEqual(['Recovery', 'Push', 'Pull']);
-      expect(reordered.map((d) => d.dayIndex)).toEqual([0, 1, 2]);
+      await updateSplitDay(day1.id, { name: 'Push', type: 'workout' }, testDb);
+      await updateSplitDay(day2.id, { name: 'Pull', type: 'workout' }, testDb);
+
+      const reorderedIds = [
+        extraDay.id,
+        day1.id,
+        day2.id,
+        ...initial.days.slice(2).map((d) => d.id),
+      ];
+      const reordered = await reorderSplitDays(reorderedIds, testDb);
+      expect(reordered.slice(0, 3).map((d) => d.name)).toEqual(['Recovery', 'Push', 'Pull']);
+      expect(reordered.slice(0, 3).map((d) => d.dayIndex)).toEqual([0, 1, 2]);
 
       const updatedDay = await updateSplitDay(day1.id, { type: 'rest', name: 'Off Day' }, testDb);
       expect(updatedDay.type).toBe('rest');
       expect(updatedDay.exercises).toEqual([]);
 
-      const afterDelete = await deleteSplitDay(day2.id, testDb);
-      expect(afterDelete.cycleLength).toBe(2);
-      expect(afterDelete.days.map((d) => d.dayIndex)).toEqual([0, 1]);
+      const afterDelete = await deleteSplitDay(extraDay.id, testDb);
+      expect(afterDelete.cycleLength).toBe(MIN_SPLIT_CYCLE_DAYS);
+      expect(afterDelete.days.map((d) => d.dayIndex)).toEqual(
+        Array.from({ length: MIN_SPLIT_CYCLE_DAYS }, (_, idx) => idx),
+      );
 
-      await deleteSplitDay(day3.id, testDb);
-      await expect(deleteSplitDay(day1.id, testDb)).rejects.toThrow(/at least 1 day/i);
+      await expect(deleteSplitDay(day1.id, testDb)).rejects.toThrow(
+        new RegExp(`at least ${MIN_SPLIT_CYCLE_DAYS} day`, 'i'),
+      );
     });
 
     it('assigns exercises preserving selection order, updates sets, reorders, and removes', async () => {
@@ -197,7 +222,7 @@ describe('Dexie Repositories & Data Integrity', () => {
       const ex1 = await createExercise({ name: 'Pull-Up', notes: 'Weighted', defaultSets: 4 }, testDb);
       const ex2 = await createExercise({ name: 'Barbell Row', defaultSets: 3 }, testDb);
 
-      const state = await setCycleLength(2, testDb);
+      const state = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
       await updateSplitDay(state.days[0].id, { name: 'Back Day', mealPlanId: plan.id }, testDb);
       await assignExercisesToDay(state.days[0].id, [ex2.id, ex1.id], testDb);
       await updateSplitDay(state.days[1].id, { name: 'Rest', type: 'rest' }, testDb);
@@ -211,7 +236,7 @@ describe('Dexie Repositories & Data Integrity', () => {
       expect(reloadedExercises.map((e) => e.name)).toEqual(['Barbell Row', 'Pull-Up']);
 
       const reloadedSplit = await getSplitState(reopenedDb);
-      expect(reloadedSplit.cycleLength).toBe(2);
+      expect(reloadedSplit.cycleLength).toBe(MIN_SPLIT_CYCLE_DAYS);
       expect(reloadedSplit.days[0].name).toBe('Back Day');
       expect(reloadedSplit.days[0].mealPlanId).toBe(plan.id);
       expect(reloadedSplit.days[0].exercises.map((e) => e.exerciseId)).toEqual([ex2.id, ex1.id]);

@@ -9,3 +9,4 @@ export * from './repositories/workoutSet.repository.ts';
 export * from './repositories/food.repository.ts';
 export * from './repositories/nutritionGoals.repository.ts';
 export * from './repositories/dailyMealLog.repository.ts';
+export * from './repositories/bodyStats.repository.ts';

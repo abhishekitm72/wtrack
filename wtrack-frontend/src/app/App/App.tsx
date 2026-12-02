@@ -19,11 +19,11 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { AppEmptyState } from '../../components/index.ts';
 import { useAppTheme } from '../../context/ThemeContext/ThemeContext.ts';
 import { MealsHubPage } from '../../features/meals/pages/MealsHubPage/MealsHubPage.tsx';
 import { SplitHubPage } from '../../features/split/pages/SplitHubPage/SplitHubPage.tsx';
 import { TodayPage } from '../../features/today/pages/TodayPage/TodayPage.tsx';
+import { YouPage } from '../../features/you/pages/YouPage/YouPage.tsx';
 import {
   DEFAULT_APP_ARIA_LABEL,
   getNextThemePreference,
@@ -69,15 +69,7 @@ export default function App({
       case 'meals':
         return <MealsHubPage database={database} />;
       case 'you':
-        return (
-          <section className="page-container" aria-label="You">
-            <AppEmptyState
-              icon={<AccountCircleIcon />}
-              title="You"
-              description="Personal profile, trends, and preferences will be built in a future phase. All workout data is stored locally on your device."
-            />
-          </section>
-        );
+        return <YouPage database={database} todayDateKey={todayDateKey} />;
     }
   };
 

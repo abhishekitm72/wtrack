@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MIN_SPLIT_CYCLE_DAYS } from '../../../../constants/split.constants.ts';
 import { AppThemeProvider } from '../../../../context/ThemeContext/ThemeContext.tsx';
 import {
   addSetToExerciseSession,
@@ -55,18 +56,18 @@ describe('TodayPage', () => {
     );
     const extra = await createExercise({ name: 'Lateral Raise', defaultSets: 3 }, testDb);
 
-    const split = await setCycleLength(2, testDb);
-    await setCycleStartDate('2026-06-08', testDb);
+    const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
+    await setCycleStartDate('2026-06-05', testDb);
     await updateSplitDay(split.days[0].id, { name: 'Push Day' }, testDb);
     await assignExercisesToDay(split.days[0].id, [bench.id], testDb);
     await updateSplitDay(split.days[1].id, { name: 'Recovery', type: 'rest' }, testDb);
 
-    // Seed a historical session on 2026-06-08 with 80 kg x 8
-    const prevSnap = await resolveAndSyncTodaySession('2026-06-08', testDb);
+    // Seed a historical session on 2026-06-05 (Day 1) with 80 kg x 8
+    const prevSnap = await resolveAndSyncTodaySession('2026-06-05', testDb);
     const prevSet = await addSetToExerciseSession(prevSnap.exerciseSessions[0].id, testDb);
     await updateWorkoutSet(prevSet.id, { weightKg: 80, reps: 8 }, testDb);
 
-    // Load Today on 2026-06-10 (wraps back to Push Day!)
+    // Load Today on 2026-06-10 (wraps back to Push Day after 5-day cycle!)
     render(
       <AppThemeProvider>
         <TodayPage dateKey="2026-06-10" database={testDb} />
@@ -130,7 +131,7 @@ describe('TodayPage', () => {
   });
 
   it('displays scheduled rest day cleanly', async () => {
-    const split = await setCycleLength(1, testDb);
+    const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
     await setCycleStartDate('2026-06-10', testDb);
     await updateSplitDay(split.days[0].id, { name: 'Rest & Recovery', type: 'rest' }, testDb);
 

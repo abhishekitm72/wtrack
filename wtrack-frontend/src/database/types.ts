@@ -1,4 +1,7 @@
-import type { ACTIVE_NUTRITION_GOALS_ID } from '../constants/nutrition.constants.ts';
+import type {
+  ACTIVE_NUTRITION_GOALS_ID,
+  STANDARD_MEAL_SLOTS,
+} from '../constants/nutrition.constants.ts';
 import type { ACTIVE_SPLIT_CONFIG_ID } from '../constants/split.constants.ts';
 
 export type SplitDayType = 'workout' | 'rest';
@@ -49,7 +52,7 @@ export interface SplitConfig {
   updatedAt: string;
 }
 
-export type StandardMealSlotType = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+export type StandardMealSlotType = (typeof STANDARD_MEAL_SLOTS)[number]['slotType'];
 export type DailyMealSlotType = StandardMealSlotType | 'extra';
 
 export interface FoodItem {
@@ -214,3 +217,43 @@ export interface ExerciseHistorySession {
   date: string;
   sets: WorkoutSet[];
 }
+
+export interface BodyStatCheckIn {
+  id: string;
+  /** Local calendar date key (`YYYY-MM-DD`). */
+  date: string;
+  bodyWeightKg: number;
+  bodyFatPercent: number | null;
+  neckCm: number | null;
+  chestCm: number | null;
+  bellyCm: number | null;
+  waistCm: number | null;
+  hipCm: number | null;
+  leftArmCm: number | null;
+  rightArmCm: number | null;
+  leftThighCm: number | null;
+  rightThighCm: number | null;
+  targetWeightKg: number | null;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateBodyStatInput {
+  date: string;
+  bodyWeightKg: number;
+  bodyFatPercent?: number | null;
+  neckCm?: number | null;
+  chestCm?: number | null;
+  bellyCm?: number | null;
+  waistCm?: number | null;
+  hipCm?: number | null;
+  leftArmCm?: number | null;
+  rightArmCm?: number | null;
+  leftThighCm?: number | null;
+  rightThighCm?: number | null;
+  targetWeightKg?: number | null;
+  note?: string;
+}
+
+export type UpdateBodyStatInput = Partial<CreateBodyStatInput>;

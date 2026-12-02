@@ -50,8 +50,8 @@ describe('nutrition.service', () => {
           ],
         },
         { slotType: 'lunch', items: [] },
-        { slotType: 'dinner', items: [] },
-        { slotType: 'snacks', items: [] },
+        { slotType: 'pre-workout', items: [] },
+        { slotType: 'before-bed', items: [] },
       ],
     };
 

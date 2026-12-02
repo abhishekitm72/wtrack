@@ -1,8 +1,8 @@
 export const WTRACK_DB_NAME = 'wtrack-db';
 export const ACTIVE_SPLIT_CONFIG_ID = 'active' as const;
 
-export const MIN_SPLIT_CYCLE_DAYS = 1;
-export const MAX_SPLIT_CYCLE_DAYS = 14;
+export const MIN_SPLIT_CYCLE_DAYS = 5;
+export const MAX_SPLIT_CYCLE_DAYS = 7;
 
 export const MIN_EXERCISE_SETS = 1;
 export const MAX_EXERCISE_SETS = 12;

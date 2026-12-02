@@ -407,3 +407,89 @@ export async function undoRestOverride(
 
   return resolveAndSyncTodaySession(dateKey, database);
 }
+
+export interface WorkoutSessionMetrics {
+  session: WorkoutSession;
+  totalExercises: number;
+  completedExercises: number;
+  totalSets: number;
+  totalVolumeKg: number;
+  hasWorkoutActivity: boolean;
+}
+
+/**
+ * Loads all WorkoutSessions within `[startDate, endDate]` inclusive along with
+ * per-session exercise completion, set counts, and logged training volume (kg).
+ */
+export async function getWorkoutRangeSessions(
+  startDate: string,
+  endDate: string,
+  database: WTrackDatabase = db,
+): Promise<WorkoutSessionMetrics[]> {
+  const sessions = await database.workoutSessions
+    .where('date')
+    .between(startDate, endDate, true, true)
+    .toArray();
+
+  if (sessions.length === 0) {
+    return [];
+  }
+
+  const sessionIds = sessions.map((s) => s.id);
+  const exerciseSessions = await database.exerciseSessions
+    .where('workoutSessionId')
+    .anyOf(sessionIds)
+    .toArray();
+
+  const exerciseSessionIds = exerciseSessions.map((es) => es.id);
+  const sets =
+    exerciseSessionIds.length > 0
+      ? await database.workoutSets
+          .where('exerciseSessionId')
+          .anyOf(exerciseSessionIds)
+          .toArray()
+      : [];
+
+  const setsByEsId = new Map<string, WorkoutSet[]>();
+  for (const s of sets) {
+    const list = setsByEsId.get(s.exerciseSessionId) ?? [];
+    list.push(s);
+    setsByEsId.set(s.exerciseSessionId, list);
+  }
+
+  const esBySessionId = new Map<string, ExerciseSession[]>();
+  for (const es of exerciseSessions) {
+    const list = esBySessionId.get(es.workoutSessionId) ?? [];
+    list.push(es);
+    esBySessionId.set(es.workoutSessionId, list);
+  }
+
+  return sessions
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((session) => {
+      const list = esBySessionId.get(session.id) ?? [];
+      let completedExercises = 0;
+      let totalSets = 0;
+      let totalVolumeKg = 0;
+
+      for (const es of list) {
+        if (es.isCompleted) {
+          completedExercises += 1;
+        }
+        const esSets = setsByEsId.get(es.id) ?? [];
+        totalSets += esSets.length;
+        for (const set of esSets) {
+          totalVolumeKg += set.weightKg * set.reps;
+        }
+      }
+
+      return {
+        session,
+        totalExercises: list.length,
+        completedExercises,
+        totalSets,
+        totalVolumeKg: Math.round(totalVolumeKg),
+        hasWorkoutActivity: completedExercises > 0 || totalSets > 0,
+      };
+    });
+}

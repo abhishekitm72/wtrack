@@ -1,5 +1,6 @@
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
+import { STANDARD_MEAL_SLOTS } from '../constants/nutrition.constants.ts';
 import { ACTIVE_SPLIT_CONFIG_ID } from '../constants/split.constants.ts';
 import { createWTrackDatabase, getAllExercises, getSplitState } from './index.ts';
 
@@ -132,9 +133,76 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
 
     const plan = await v3Db.mealPlans.get('mp-legacy');
     expect(plan?.name).toBe('Working day Meal');
-    expect(plan?.slots).toHaveLength(4);
-    expect(plan?.slots.map((s) => s.slotType)).toEqual(['breakfast', 'lunch', 'dinner', 'snacks']);
+    expect(plan?.slots).toHaveLength(STANDARD_MEAL_SLOTS.length);
+    expect(plan?.slots.map((s) => s.slotType)).toEqual(
+      STANDARD_MEAL_SLOTS.map((s) => s.slotType),
+    );
 
     v3Db.close();
+  });
+
+  it('upgrades a v3 database to v4 preserving foods and enabling bodyStats storage', async () => {
+    const dbName = `wtrack-v3-v4-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    createdDbNames.push(dbName);
+
+    const v3Db = new Dexie(dbName);
+    v3Db.version(3).stores({
+      exercises: 'id, name, createdAt, updatedAt',
+      splitDays: 'id, dayIndex, type, mealPlanId',
+      splitConfig: 'id',
+      mealPlans: 'id, name',
+      workoutSessions: 'id, &date, splitDayId, isRestOverride',
+      exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+      workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+      foods: 'id, name, createdAt, updatedAt',
+      nutritionGoals: 'id',
+      dailyMealLogs: 'id, &date, mealPlanId',
+      dailyMealSlots: 'id, dailyMealLogId, slotType, orderIndex, [dailyMealLogId+orderIndex]',
+    });
+
+    await v3Db.open();
+    await v3Db.table('foods').add({
+      id: 'food-1',
+      name: 'Greek Yogurt',
+      servingSize: '170g',
+      calories: 100,
+      proteinGrams: 17,
+      carbsGrams: 6,
+      fatGrams: 0,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    v3Db.close();
+
+    const v4Db = createWTrackDatabase(dbName);
+    await v4Db.open();
+
+    const preservedFood = await v4Db.foods.get('food-1');
+    expect(preservedFood?.name).toBe('Greek Yogurt');
+
+    await v4Db.bodyStats.add({
+      id: 'bs-v4',
+      date: '2026-12-01',
+      bodyWeightKg: 74.2,
+      bodyFatPercent: 15.2,
+      neckCm: null,
+      chestCm: null,
+      bellyCm: null,
+      waistCm: 80.5,
+      hipCm: null,
+      leftArmCm: null,
+      rightArmCm: null,
+      leftThighCm: null,
+      rightThighCm: null,
+      targetWeightKg: 72.0,
+      note: 'Check-in',
+      createdAt: '2026-12-01T07:00:00.000Z',
+      updatedAt: '2026-12-01T07:00:00.000Z',
+    });
+
+    const loaded = await v4Db.bodyStats.get('bs-v4');
+    expect(loaded?.bodyWeightKg).toBe(74.2);
+
+    v4Db.close();
   });
 });

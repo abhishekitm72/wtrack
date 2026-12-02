@@ -76,6 +76,37 @@ export function formatShortLocalDate(dateKey: string): string {
   }).format(new Date(year, month - 1, day));
 }
 
+export function formatDayMonthYear(dateKey: string): string {
+  const { year, month, day } = parseLocalDateKey(dateKey);
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, day));
+}
+
+export function formatShortWeekday(dateKey: string): string {
+  const { year, month, day } = parseLocalDateKey(dateKey);
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+  }).format(new Date(year, month - 1, day));
+}
+
+export function formatMonthYear(year: number, month: number): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, 1));
+}
+
+export function getDaysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
+export function makeLocalDateKey(year: number, month: number, day: number): string {
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
 export function formatTodayDateSubtitle(dateKey: string): string {
   const { year, month, day } = parseLocalDateKey(dateKey);
   return new Intl.DateTimeFormat(undefined, {

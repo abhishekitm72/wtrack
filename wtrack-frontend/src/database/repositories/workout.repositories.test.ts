@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MIN_SPLIT_CYCLE_DAYS } from '../../constants/split.constants.ts';
 import {
   addExtraExercisesToSession,
   addSetToExerciseSession,
@@ -43,7 +44,7 @@ describe('Phase 3 Workout Repositories & Persistence', () => {
     const fly = await createExercise({ name: 'Cable Fly', defaultSets: 3 }, testDb);
     const dips = await createExercise({ name: 'Dips', defaultSets: 3 }, testDb);
 
-    const split = await setCycleLength(2, testDb);
+    const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
     await setCycleStartDate('2026-06-01', testDb);
     await updateSplitDay(split.days[0].id, { name: 'Push Day' }, testDb);
     await assignExercisesToDay(split.days[0].id, [bench.id, fly.id], testDb);
@@ -88,9 +89,11 @@ describe('Phase 3 Workout Repositories & Persistence', () => {
 
   it('logs default sets without duplicating, prefills from history, and renumbers after set deletion', async () => {
     const squat = await createExercise({ name: 'Back Squat', defaultSets: 3 }, testDb);
-    const split = await setCycleLength(1, testDb);
+    const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
     await setCycleStartDate('2026-06-01', testDb);
-    await assignExercisesToDay(split.days[0].id, [squat.id], testDb);
+    for (const day of split.days) {
+      await assignExercisesToDay(day.id, [squat.id], testDb);
+    }
 
     // Day 1: fallback 20kg x 10, edit set #1 to 100kg x 5
     const day1 = await resolveAndSyncTodaySession('2026-06-01', testDb);
@@ -134,7 +137,7 @@ describe('Phase 3 Workout Repositories & Persistence', () => {
     const extraA = await createExercise({ name: 'Face Pull', defaultSets: 3 }, testDb);
     const extraB = await createExercise({ name: 'Plank', defaultSets: 2 }, testDb);
 
-    const split = await setCycleLength(2, testDb);
+    const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
     await setCycleStartDate('2026-06-01', testDb);
     await updateSplitDay(split.days[0].id, { name: 'Push' }, testDb);
     await assignExercisesToDay(split.days[0].id, [ex1.id], testDb);
@@ -194,9 +197,11 @@ describe('Phase 3 Workout Repositories & Persistence', () => {
 
   it('returns at most 3 non-empty historical sessions sorted newest-first', async () => {
     const ex = await createExercise({ name: 'Deadlift', defaultSets: 1 }, testDb);
-    const split = await setCycleLength(1, testDb);
+    const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
     await setCycleStartDate('2026-06-01', testDb);
-    await assignExercisesToDay(split.days[0].id, [ex.id], testDb);
+    for (const day of split.days) {
+      await assignExercisesToDay(day.id, [ex.id], testDb);
+    }
 
     // Log on June 1, 2, 3, 4 (leave June 5 empty, test history on June 6)
     for (const [date, weight] of [
@@ -219,7 +224,7 @@ describe('Phase 3 Workout Repositories & Persistence', () => {
 
   it('handles rest override with zero logged sets and preserves historical sessions when deleting a library exercise', async () => {
     const bench = await createExercise({ name: 'Incline Press', defaultSets: 4 }, testDb);
-    const split = await setCycleLength(2, testDb);
+    const split = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
     await setCycleStartDate('2026-06-01', testDb);
     await updateSplitDay(split.days[0].id, { name: 'Chest Day' }, testDb);
     await assignExercisesToDay(split.days[0].id, [bench.id], testDb);

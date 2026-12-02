@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  DEFAULT_CALORIE_GOAL,
+  STANDARD_MEAL_SLOTS,
+} from '../../../../constants/nutrition.constants.ts';
 import { AppThemeProvider } from '../../../../context/ThemeContext/ThemeContext.tsx';
 import {
   createFood,
@@ -44,11 +48,13 @@ describe('TodayMealsSection', () => {
       </AppThemeProvider>,
     );
 
-    expect(await screen.findByText('0 of 4 done')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Breakfast' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Lunch' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Dinner' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Snacks' })).toBeInTheDocument();
+    const slotCount = STANDARD_MEAL_SLOTS.length;
+    const expectedPct = Math.round((220 / DEFAULT_CALORIE_GOAL) * 100);
+
+    expect(await screen.findByText(`0 of ${slotCount} done`)).toBeInTheDocument();
+    for (const slotDef of STANDARD_MEAL_SLOTS) {
+      expect(screen.getByRole('heading', { name: slotDef.title })).toBeInTheDocument();
+    }
 
     // Add Greek Yogurt to Breakfast
     fireEvent.click(screen.getByRole('button', { name: 'Add food to Breakfast' }));
@@ -60,23 +66,23 @@ describe('TodayMealsSection', () => {
     });
 
     expect(await screen.findByText('Greek Yogurt')).toBeInTheDocument();
-    expect(screen.getByText('10%')).toBeInTheDocument(); // 220 / 2200 = 10%
+    expect(screen.getByText(`${expectedPct}%`)).toBeInTheDocument();
 
     // Complete Breakfast slot
     fireEvent.click(screen.getByRole('button', { name: 'Mark Breakfast complete' }));
-    expect(await screen.findByText('1 of 4 done')).toBeInTheDocument();
+    expect(await screen.findByText(`1 of ${slotCount} done`)).toBeInTheDocument();
 
     // Add Extra Meal
     fireEvent.click(screen.getByRole('button', { name: /add extra meal/i }));
     fireEvent.change(screen.getByLabelText(/meal name/i), {
-      target: { value: 'Pre-Workout' },
+      target: { value: 'Midnight Shake' },
     });
     fireEvent.click(screen.getByRole('button', { name: /add meal/i }));
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(await screen.findByRole('heading', { name: 'Pre-Workout' })).toBeInTheDocument();
-    expect(screen.getByText('1 of 5 done')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Midnight Shake' })).toBeInTheDocument();
+    expect(screen.getByText(`1 of ${slotCount + 1} done`)).toBeInTheDocument();
   });
 });

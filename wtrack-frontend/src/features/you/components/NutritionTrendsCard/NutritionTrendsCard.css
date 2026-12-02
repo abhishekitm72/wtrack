@@ -1,0 +1,252 @@
+.wtrack-nutrition-trends {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.wtrack-nutrition-trends__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.wtrack-nutrition-trends__eyebrow {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.wtrack-nutrition-trends__title {
+  margin-top: var(--spacing-1);
+}
+
+.wtrack-nutrition-trends__days-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.wtrack-nutrition-trends__tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-1);
+  padding: var(--spacing-1);
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg-subtle);
+}
+
+.wtrack-nutrition-trends__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-1);
+  min-height: var(--touch-target-min);
+  padding: var(--spacing-1) var(--spacing-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.wtrack-nutrition-trends__tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.wtrack-nutrition-trends__dot {
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.wtrack-nutrition-trends__dot--calories {
+  background-color: var(--color-macro-calories);
+}
+
+.wtrack-nutrition-trends__dot--protein {
+  background-color: var(--color-macro-protein);
+}
+
+.wtrack-nutrition-trends__dot--carbs {
+  background-color: var(--color-macro-carbs);
+}
+
+.wtrack-nutrition-trends__dot--fat {
+  background-color: var(--color-macro-fat);
+}
+
+.wtrack-nutrition-trends__tab--active {
+  color: var(--color-on-primary);
+}
+
+.wtrack-nutrition-trends__tab--active .wtrack-nutrition-trends__dot {
+  background-color: var(--color-on-primary);
+}
+
+.wtrack-nutrition-trends__tab--active-calories {
+  background-color: var(--color-macro-calories);
+}
+
+.wtrack-nutrition-trends__tab--active-protein {
+  background-color: var(--color-macro-protein);
+}
+
+.wtrack-nutrition-trends__tab--active-carbs {
+  background-color: var(--color-macro-carbs);
+}
+
+.wtrack-nutrition-trends__tab--active-fat {
+  background-color: var(--color-macro-fat);
+}
+
+.wtrack-nutrition-trends__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-5) var(--spacing-4);
+}
+
+.wtrack-nutrition-trends__empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-circle-size);
+  height: var(--icon-circle-size);
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.wtrack-nutrition-trends__empty-title {
+  color: var(--color-text-primary);
+}
+
+.wtrack-nutrition-trends__empty-desc {
+  color: var(--color-text-secondary);
+  max-width: 24rem;
+}
+
+.wtrack-nutrition-trends__summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  flex-wrap: wrap;
+}
+
+.wtrack-nutrition-trends__avg {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.wtrack-nutrition-trends__goal {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.wtrack-nutrition-trends__chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--spacing-2);
+  align-items: stretch;
+}
+
+.wtrack-nutrition-trends__y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: var(--spacing-6);
+  text-align: right;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.wtrack-nutrition-trends__plot-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.wtrack-nutrition-trends__bars-area {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--spacing-2);
+  height: 9rem;
+}
+
+.wtrack-nutrition-trends__goal-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--color-border-strong);
+  pointer-events: none;
+}
+
+.wtrack-nutrition-trends__bar-col {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.wtrack-nutrition-trends__bar {
+  width: 100%;
+  max-width: 2.25rem;
+  border-radius: var(--radius-sm) var(--radius-sm) var(--radius-xs) var(--radius-xs);
+  transition: height var(--transition-base);
+}
+
+.wtrack-nutrition-trends__bar--empty {
+  background-color: var(--color-bg-subtle);
+  height: var(--spacing-1);
+}
+
+.wtrack-nutrition-trends__bar--calories {
+  background-color: var(--color-macro-calories);
+}
+
+.wtrack-nutrition-trends__bar--protein {
+  background-color: var(--color-macro-protein);
+}
+
+.wtrack-nutrition-trends__bar--carbs {
+  background-color: var(--color-macro-carbs);
+}
+
+.wtrack-nutrition-trends__bar--fat {
+  background-color: var(--color-macro-fat);
+}
+
+.wtrack-nutrition-trends__x-axis {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--spacing-2);
+  text-align: center;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}

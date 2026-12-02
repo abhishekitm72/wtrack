@@ -3,6 +3,7 @@ import { STANDARD_MEAL_SLOTS } from '../constants/nutrition.constants.ts';
 import { WTRACK_DB_NAME } from '../constants/split.constants.ts';
 import { toLocalDateKey } from '../utils/date.ts';
 import type {
+  BodyStatCheckIn,
   DailyMealLog,
   DailyMealSlot,
   Exercise,
@@ -28,6 +29,7 @@ export class WTrackDatabase extends Dexie {
   nutritionGoals!: EntityTable<NutritionGoals, 'id'>;
   dailyMealLogs!: EntityTable<DailyMealLog, 'id'>;
   dailyMealSlots!: EntityTable<DailyMealSlot, 'id'>;
+  bodyStats!: EntityTable<BodyStatCheckIn, 'id'>;
 
   constructor(name: string = WTRACK_DB_NAME) {
     super(name);
@@ -84,6 +86,21 @@ export class WTrackDatabase extends Dexie {
           }
         });
       });
+
+    this.version(4).stores({
+      exercises: 'id, name, createdAt, updatedAt',
+      splitDays: 'id, dayIndex, type, mealPlanId',
+      splitConfig: 'id',
+      mealPlans: 'id, name',
+      workoutSessions: 'id, &date, splitDayId, isRestOverride',
+      exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+      workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+      foods: 'id, name, createdAt, updatedAt',
+      nutritionGoals: 'id',
+      dailyMealLogs: 'id, &date, mealPlanId',
+      dailyMealSlots: 'id, dailyMealLogId, slotType, orderIndex, [dailyMealLogId+orderIndex]',
+      bodyStats: 'id, date, createdAt',
+    });
   }
 }
 

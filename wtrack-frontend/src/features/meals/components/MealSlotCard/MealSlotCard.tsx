@@ -1,6 +1,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import LocalCafeOutlinedIcon from '@mui/icons-material/LocalCafeOutlined';
 import NightsStayOutlinedIcon from '@mui/icons-material/NightsStayOutlined';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
@@ -20,10 +21,14 @@ function renderSlotIcon(slotType: DailyMealSlotType) {
       return <WbTwilightIcon fontSize="small" />;
     case 'lunch':
       return <WbSunnyOutlinedIcon fontSize="small" />;
-    case 'dinner':
-      return <NightsStayOutlinedIcon fontSize="small" />;
-    case 'snacks':
+    case 'pre-workout':
+    case 'post-workout':
+      return <FitnessCenterIcon fontSize="small" />;
+    case 'snacks1':
+    case 'snacks2':
       return <LocalCafeOutlinedIcon fontSize="small" />;
+    case 'before-bed':
+      return <NightsStayOutlinedIcon fontSize="small" />;
     default:
       return <RestaurantIcon fontSize="small" />;
   }

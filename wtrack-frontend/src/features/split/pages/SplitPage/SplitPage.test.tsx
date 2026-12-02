@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MIN_SPLIT_CYCLE_DAYS } from '../../../../constants/split.constants.ts';
 import { THEME_STORAGE_KEY } from '../../../../constants/theme.constants.ts';
 import { AppThemeProvider } from '../../../../context/ThemeContext/ThemeContext.tsx';
 import {
@@ -38,26 +39,32 @@ describe('SplitPage', () => {
 
     expect(await screen.findByText(/no split cycle configured yet/i)).toBeInTheDocument();
 
-    // Increase cycle length to 3 and apply
+    // Increase cycle length to MIN + 1 and apply
+    const targetCycleLength = MIN_SPLIT_CYCLE_DAYS + 1;
     const increaseCycleBtn = screen.getByRole('button', { name: /increase cycle length/i });
-    fireEvent.click(increaseCycleBtn);
     fireEvent.click(increaseCycleBtn);
     fireEvent.click(screen.getByRole('button', { name: /apply cycle/i }));
 
-    expect(await screen.findByRole('button', { name: 'Configure Day 3' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: `Configure Day ${targetCycleLength}` }),
+    ).toBeInTheDocument();
 
-    // Delete Day 3 with confirmation
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Day 3' }));
-    expect(await screen.findByText(/delete day 3/i)).toBeInTheDocument();
+    // Delete last day with confirmation
+    fireEvent.click(screen.getByRole('button', { name: `Delete Day ${targetCycleLength}` }));
+    expect(
+      await screen.findByText(new RegExp(`delete day ${targetCycleLength}`, 'i')),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /delete day/i }));
 
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Configure Day 3' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: `Configure Day ${targetCycleLength}` }),
+      ).not.toBeInTheDocument();
     });
 
     const state = await getSplitState(testDb);
-    expect(state.cycleLength).toBe(2);
-    expect(state.days).toHaveLength(2);
+    expect(state.cycleLength).toBe(MIN_SPLIT_CYCLE_DAYS);
+    expect(state.days).toHaveLength(MIN_SPLIT_CYCLE_DAYS);
   });
 
   it('assigns multiple exercises preserving selection order, updates sets, attaches meal plan, and renders in dark theme', async () => {

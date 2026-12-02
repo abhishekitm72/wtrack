@@ -421,3 +421,46 @@ export async function deleteExtraMealSlot(
     await database.dailyMealSlots.delete(slotId);
   });
 }
+
+export interface DailyMealLogWithSlots {
+  log: DailyMealLog;
+  slots: DailyMealSlot[];
+}
+
+/**
+ * Loads all DailyMealLogs and their slots for a local date range `[startDate, endDate]` inclusive.
+ */
+export async function getNutritionRangeLogs(
+  startDate: string,
+  endDate: string,
+  database: WTrackDatabase = db,
+): Promise<DailyMealLogWithSlots[]> {
+  const logs = await database.dailyMealLogs
+    .where('date')
+    .between(startDate, endDate, true, true)
+    .toArray();
+
+  if (logs.length === 0) {
+    return [];
+  }
+
+  const logIds = logs.map((l) => l.id);
+  const allSlots = await database.dailyMealSlots
+    .where('dailyMealLogId')
+    .anyOf(logIds)
+    .toArray();
+
+  const slotsByLogId = new Map<string, DailyMealSlot[]>();
+  for (const slot of allSlots) {
+    const list = slotsByLogId.get(slot.dailyMealLogId) ?? [];
+    list.push(slot);
+    slotsByLogId.set(slot.dailyMealLogId, list);
+  }
+
+  return logs
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((log) => ({
+      log,
+      slots: (slotsByLogId.get(log.id) ?? []).sort((a, b) => a.orderIndex - b.orderIndex),
+    }));
+}
