@@ -22,6 +22,31 @@ export function formatWeightKg(weightKg: number): string {
 }
 
 /**
+ * Computes total workout volume in kilograms (`sum(weightKg * reps)`)
+ * across all logged sets in a workout session.
+ */
+export function computeWorkoutVolumeKg(
+  setsByExerciseSessionId: Readonly<Record<string, readonly WorkoutSet[]>>,
+): number {
+  let total = 0;
+  for (const sets of Object.values(setsByExerciseSessionId)) {
+    for (const set of sets) {
+      if (set.weightKg > 0 && set.reps > 0) {
+        total += set.weightKg * set.reps;
+      }
+    }
+  }
+  return Math.round(total * 100) / 100;
+}
+
+export function formatVolumeKg(volumeKg: number): string {
+  const rounded = Math.round(volumeKg * 100) / 100;
+  return `${new Intl.NumberFormat(undefined, {
+    maximumFractionDigits: 2,
+  }).format(rounded)} kg`;
+}
+
+/**
  * Computes prefill values for a new set according to native priority:
  * 1. Last set of the current exercise session
  * 2. Most recent historical set for that exercise

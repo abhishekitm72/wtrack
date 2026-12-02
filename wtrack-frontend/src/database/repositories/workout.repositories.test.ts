@@ -5,6 +5,7 @@ import {
   assignExercisesToDay,
   createExercise,
   createWTrackDatabase,
+  deleteExercise,
   deleteWorkoutSetAndRenumber,
   getExerciseHistory,
   getSplitState,
@@ -214,5 +215,37 @@ describe('Phase 3 Workout Repositories & Persistence', () => {
     const history = june6.historyByExerciseId[ex.id];
     expect(history).toHaveLength(3);
     expect(history.map((h) => h.date)).toEqual(['2026-06-04', '2026-06-03', '2026-06-02']);
+  });
+
+  it('handles rest override with zero logged sets and preserves historical sessions when deleting a library exercise', async () => {
+    const bench = await createExercise({ name: 'Incline Press', defaultSets: 4 }, testDb);
+    const split = await setCycleLength(2, testDb);
+    await setCycleStartDate('2026-06-01', testDb);
+    await updateSplitDay(split.days[0].id, { name: 'Chest Day' }, testDb);
+    await assignExercisesToDay(split.days[0].id, [bench.id], testDb);
+    await updateSplitDay(split.days[1].id, { name: 'Back Day' }, testDb);
+
+    // Day 1: complete a workout with logged sets
+    const june1 = await resolveAndSyncTodaySession('2026-06-01', testDb);
+    const set1 = await addSetToExerciseSession(june1.exerciseSessions[0].id, testDb);
+    await updateWorkoutSet(set1.id, { weightKg: 70, reps: 10 }, testDb);
+    await toggleExerciseCompletion(june1.exerciseSessions[0].id, true, testDb);
+
+    // Day 2: mark rest override with ZERO logged sets -> succeeds cleanly and does not disturb June 1
+    await resolveAndSyncTodaySession('2026-06-02', testDb);
+    const june2Rest = await markTodayAsRestOverride('2026-06-02', testDb);
+    expect(june2Rest.status).toBe('rest-override');
+    expect(june2Rest.exerciseSessions).toHaveLength(0);
+
+    // Delete Incline Press from Exercise Library -> split cleaned, June 1 historical session & set preserved
+    await deleteExercise(bench.id, testDb);
+
+    const updatedSplit = await getSplitState(testDb);
+    expect(updatedSplit.days[0].exercises).toHaveLength(0);
+
+    const june1AfterDelete = await resolveAndSyncTodaySession('2026-06-01', testDb);
+    expect(june1AfterDelete.exerciseSessions).toHaveLength(1);
+    expect(june1AfterDelete.exerciseSessions[0].exerciseName).toBe('Incline Press');
+    expect(june1AfterDelete.setsByExerciseSessionId[june1.exerciseSessions[0].id]).toHaveLength(1);
   });
 });

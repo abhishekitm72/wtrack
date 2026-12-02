@@ -3,6 +3,8 @@ import type { ExerciseHistorySession, WorkoutSet } from '../../../database/types
 import {
   computeExerciseAnalytics,
   computeNextSetPrefill,
+  computeWorkoutVolumeKg,
+  formatVolumeKg,
 } from './exerciseHistory.service.ts';
 
 function makeSet(id: string, setNumber: number, weightKg: number, reps: number): WorkoutSet {
@@ -74,5 +76,18 @@ describe('exerciseHistory.service', () => {
     const analytics = computeExerciseAnalytics(current, []);
     expect(analytics.hasPR).toBe(false);
     expect(analytics.positiveDeltaBySetId).toEqual({});
+  });
+
+  it('computes and formats total workout volume in kilograms accurately', () => {
+    expect(computeWorkoutVolumeKg({})).toBe(0);
+    expect(formatVolumeKg(0)).toBe('0 kg');
+
+    const total = computeWorkoutVolumeKg({
+      'es-1': [makeSet('s1', 1, 80, 8), makeSet('s2', 2, 82.5, 6)],
+      'es-2': [makeSet('s3', 1, 20, 12)],
+    });
+    // 640 + 495 + 240 = 1375
+    expect(total).toBe(1375);
+    expect(formatVolumeKg(total)).toContain('kg');
   });
 });

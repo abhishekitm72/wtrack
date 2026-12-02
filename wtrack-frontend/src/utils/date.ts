@@ -76,6 +76,15 @@ export function formatShortLocalDate(dateKey: string): string {
   }).format(new Date(year, month - 1, day));
 }
 
+export function formatTodayDateSubtitle(dateKey: string): string {
+  const { year, month, day } = parseLocalDateKey(dateKey);
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(year, month - 1, day));
+}
+
 export function getTimeGreeting(date: Date = new Date()): string {
   const hour = date.getHours();
   if (hour < 12) return 'Good morning';

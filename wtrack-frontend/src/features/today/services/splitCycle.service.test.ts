@@ -123,4 +123,42 @@ describe('splitCycle.service — resolveScheduledSplitDay', () => {
     expect(resolved?.cycleDayIndex).toBe(2);
     expect(resolved?.splitDay.name).toBe('Legs');
   });
+
+  it('handles 1-day and 14-day cycles, dates before start, and deduplicated override dates across wrap boundaries', () => {
+    const oneDay = makeDays([{ name: 'Full Body', type: 'workout' }]);
+    expect(
+      resolveScheduledSplitDay({
+        targetDate: '2026-06-15',
+        cycleStartDate: '2026-06-01',
+        days: oneDay,
+        restOverrideDates: ['2026-06-05', '2026-06-05'],
+      })?.cycleDayIndex,
+    ).toBe(0);
+
+    const fourteenDays = makeDays(
+      Array.from({ length: 14 }, (_, idx) => ({
+        name: `Day ${idx + 1}`,
+        type: idx % 7 === 6 ? ('rest' as const) : ('workout' as const),
+      })),
+    );
+    // Day 14 wraps to Day 1 on elapsed=14, and with 2 prior overrides lands on Day 13 (index 12)
+    const wrapped = resolveScheduledSplitDay({
+      targetDate: '2026-06-15',
+      cycleStartDate: '2026-06-01',
+      days: fourteenDays,
+      restOverrideDates: ['2026-06-10', '2026-06-02', '2026-06-10'],
+    });
+    expect(wrapped?.cycleDayIndex).toBe(12);
+    expect(wrapped?.shiftDays).toBe(2);
+
+    // Date 1 day before cycleStartDate wraps cleanly to final day of 4-day split
+    const beforeStart = resolveScheduledSplitDay({
+      targetDate: '2026-04-30',
+      cycleStartDate: '2026-05-01',
+      days,
+      restOverrideDates: [],
+    });
+    expect(beforeStart?.cycleDayIndex).toBe(3);
+    expect(beforeStart?.isScheduledRest).toBe(true);
+  });
 });
