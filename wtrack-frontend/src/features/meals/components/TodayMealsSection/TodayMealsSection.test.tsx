@@ -3,14 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CALORIE_GOAL } from '../../../../constants/nutrition.constants.ts';
 import { AppThemeProvider } from '../../../../context/ThemeContext/ThemeContext.tsx';
 import {
-  addFoodToMealPlanSlot,
-  addMealSlotToPlan,
-  configureSplitComposition,
+  addFoodToMeal,
   createFood,
-  createMealPlanRecord,
+  createMeal,
   createWTrackDatabase,
-  setCycleStartDate,
-  setDayMealPlan,
   type WTrackDatabase,
 } from '../../../../database/index.ts';
 import { TodayMealsSection } from './TodayMealsSection.tsx';
@@ -82,7 +78,7 @@ describe('TodayMealsSection', () => {
     expect(await screen.findByText('Whey Shake')).toBeInTheDocument();
   });
 
-  it('reflects dynamic timed meals from today split day meal plan, completes slot, and adds an extra meal', async () => {
+  it('reflects direct daily timed meals, completes slot, and adds an extra meal', async () => {
     const yogurt = await createFood(
       {
         name: 'Greek Yogurt',
@@ -95,17 +91,8 @@ describe('TodayMealsSection', () => {
       testDb,
     );
 
-    const plan = await createMealPlanRecord('Training Day Plan', testDb);
-    const { slot } = await addMealSlotToPlan(
-      plan.id,
-      { title: 'Morning Fuel', time: '08:00' },
-      testDb,
-    );
-    await addFoodToMealPlanSlot(plan.id, slot.id, yogurt.id, 1, testDb);
-
-    const split = await configureSplitComposition(4, 1, testDb);
-    await setCycleStartDate('2026-06-15', testDb);
-    await setDayMealPlan(split.days[0].id, plan.id, testDb);
+    const meal = await createMeal({ title: 'Morning Fuel', time: '08:00' }, testDb);
+    await addFoodToMeal(meal.id, yogurt.id, 1, testDb);
 
     render(
       <AppThemeProvider>
@@ -115,7 +102,7 @@ describe('TodayMealsSection', () => {
 
     const expectedPct = Math.round((220 / DEFAULT_CALORIE_GOAL) * 100);
 
-    expect(await screen.findByText('Training Day Plan')).toBeInTheDocument();
+    expect(await screen.findByText('Daily Meals')).toBeInTheDocument();
     expect(screen.getByText('0 of 1 done')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Morning Fuel' })).toBeInTheDocument();
     expect(screen.getByText('8:00 AM')).toBeInTheDocument();

@@ -8,10 +8,8 @@ import {
   assignExercisesToDay,
   configureSplitComposition,
   createExercise,
-  createMealPlanRecord,
   createWTrackDatabase,
   deleteExercise,
-  deleteMealPlanRecord,
   deleteSplitDay,
   getAllExercises,
   getExerciseUsageCount,
@@ -20,7 +18,6 @@ import {
   reorderDayExercises,
   reorderSplitDays,
   setCycleLength,
-  setDayMealPlan,
   updateDayExerciseSets,
   updateExercise,
   updateSplitDay,
@@ -227,29 +224,12 @@ describe('Dexie Repositories & Data Integrity', () => {
       expect(afterRemove.exercises.map((item) => item.order)).toEqual([0, 1]);
     });
 
-    it('attaches, changes, and safely clears meal plans on split days', async () => {
-      const highCarb = await createMealPlanRecord('Training Day High Carb', testDb);
-      const restPlan = await createMealPlanRecord('Rest Day Maintenance', testDb);
-      const day = await addSplitDay({ name: 'Leg Day', type: 'workout' }, testDb);
-
-      const attached = await setDayMealPlan(day.id, highCarb.id, testDb);
-      expect(attached.mealPlanId).toBe(highCarb.id);
-
-      const changed = await setDayMealPlan(day.id, restPlan.id, testDb);
-      expect(changed.mealPlanId).toBe(restPlan.id);
-
-      await deleteMealPlanRecord(restPlan.id, testDb);
-      const afterPlanDelete = await getSplitState(testDb);
-      expect(afterPlanDelete.days[0].mealPlanId).toBeNull();
-    });
-
-    it('persists exercises, split days, order, and meal plan across database reload', async () => {
-      const plan = await createMealPlanRecord('Cut Day', testDb);
+    it('persists exercises, split days, and order across database reload', async () => {
       const ex1 = await createExercise({ name: 'Pull-Up', notes: 'Weighted', defaultSets: 4 }, testDb);
       const ex2 = await createExercise({ name: 'Barbell Row', defaultSets: 3 }, testDb);
 
       const state = await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
-      await updateSplitDay(state.days[0].id, { name: 'Back Day', mealPlanId: plan.id }, testDb);
+      await updateSplitDay(state.days[0].id, { name: 'Back Day' }, testDb);
       await assignExercisesToDay(state.days[0].id, [ex2.id, ex1.id], testDb);
       await updateSplitDay(state.days[1].id, { name: 'Rest', type: 'rest' }, testDb);
 
@@ -264,7 +244,6 @@ describe('Dexie Repositories & Data Integrity', () => {
       const reloadedSplit = await getSplitState(reopenedDb);
       expect(reloadedSplit.cycleLength).toBe(MIN_SPLIT_CYCLE_DAYS);
       expect(reloadedSplit.days[0].name).toBe('Back Day');
-      expect(reloadedSplit.days[0].mealPlanId).toBe(plan.id);
       expect(reloadedSplit.days[0].exercises.map((e) => e.exerciseId)).toEqual([ex2.id, ex1.id]);
       expect(reloadedSplit.days[1].type).toBe('rest');
     });

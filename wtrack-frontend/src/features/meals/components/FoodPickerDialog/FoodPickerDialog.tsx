@@ -136,7 +136,7 @@ export function FoodPickerDialog({
             <AppEmptyState
               icon={<RestaurantIcon />}
               title="Your food library is empty"
-              description="Add foods with calories and macros so you can build meal plans or log meals."
+              description="Add foods with calories and macros to reuse in your meals."
               primaryAction={
                 onCreateFood
                   ? {

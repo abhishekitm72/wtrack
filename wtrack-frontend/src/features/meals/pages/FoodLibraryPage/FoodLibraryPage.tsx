@@ -1,18 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import { CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import {
-  AppButton,
-  AppCard,
   AppEmptyState,
-  AppPageHeader,
   AppSearch,
   AppToast,
   ConfirmDialog,
-  MacroSummary,
+  type AppToastState,
 } from '../../../../components/index.ts';
 import type { FoodItem } from '../../../../database/index.ts';
 import { FoodFormDialog } from '../../components/FoodFormDialog/FoodFormDialog.tsx';
@@ -21,7 +19,7 @@ import { filterFoods, type FoodFormValues } from '../../services/nutrition.servi
 import { formatFoodUsageWarning, type FoodLibraryPageProps } from './FoodLibraryPage.ts';
 import './FoodLibraryPage.css';
 
-export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
+export function FoodLibraryPage({ database, onBack }: FoodLibraryPageProps) {
   const { foods, loading, error, addFood, editFood, removeFood, checkUsageCount } =
     useFoods(database);
 
@@ -34,6 +32,17 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
   const [deleteTarget, setDeleteTarget] = useState<FoodItem | null>(null);
   const [deleteUsageCount, setDeleteUsageCount] = useState(0);
   const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<AppToastState | null>(null);
+
+  const showToast = (severity: AppToastState['severity'], message: string) => {
+    setToast({ id: Date.now() + Math.random(), severity, message });
+  };
+
+  useEffect(() => {
+    if (error) {
+      showToast('error', error);
+    }
+  }, [error]);
 
   const filteredFoods = useMemo(() => filterFoods(foods, query), [foods, query]);
 
@@ -55,8 +64,10 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
     try {
       if (editingFood) {
         await editFood(editingFood.id, values);
+        showToast('success', 'Food updated.');
       } else {
         await addFood(values);
+        showToast('success', 'Food added.');
       }
       setFormOpen(false);
     } catch (err) {
@@ -79,6 +90,9 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
       await removeFood(deleteTarget.id);
       setDeleteTarget(null);
       setDeleteUsageCount(0);
+      showToast('success', 'Food deleted.');
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Unable to delete food.');
     } finally {
       setDeleting(false);
     }
@@ -86,23 +100,32 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
 
   return (
     <section className="wtrack-food-library page-container" aria-label="Food Library">
-      <AppPageHeader
-        title="Food Library"
-        subtitle={
-          foods.length > 0
-            ? `${foods.length} saved ${foods.length === 1 ? 'food' : 'foods'}`
-            : 'Save foods with calories and macros to reuse in meal plans and daily logging.'
-        }
-        actions={
-          <AppButton label="New Food" startIcon={<AddIcon />} onClick={handleOpenCreate} />
-        }
-      />
+      <header className="wtrack-food-library__header">
+        <div className="wtrack-food-library__title-row">
+          {onBack ? (
+            <button
+              type="button"
+              aria-label="Back to Meals"
+              className="wtrack-food-library__back-btn"
+              onClick={onBack}
+            >
+              <ArrowBackIcon fontSize="small" />
+            </button>
+          ) : null}
+          <Typography variant="h2" component="h1">
+            Food Library
+          </Typography>
+          {foods.length > 0 ? (
+            <span className="wtrack-food-library__count">{foods.length}</span>
+          ) : null}
+        </div>
+      </header>
 
       {foods.length > 0 ? (
         <AppSearch
           value={query}
           onChange={setQuery}
-          placeholder="Search foods by name or serving..."
+          placeholder="Search foods..."
           ariaLabel="Search food library"
         />
       ) : null}
@@ -114,10 +137,10 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
       ) : foods.length === 0 ? (
         <AppEmptyState
           icon={<RestaurantIcon />}
-          title="Your food library is empty"
-          description="Create reusable foods with serving sizes, calories, protein, carbs, and fat."
+          title="No foods yet"
+          description="Add foods with serving size and macros."
           primaryAction={{
-            label: 'Create First Food',
+            label: 'New Food',
             onClick: handleOpenCreate,
             startIcon: <AddIcon />,
           }}
@@ -125,55 +148,65 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
       ) : filteredFoods.length === 0 ? (
         <AppEmptyState
           title="No matching foods"
-          description="No saved foods match your search."
+          description="Try a different search."
           primaryAction={{
             label: 'Clear Search',
             onClick: () => setQuery(''),
           }}
         />
       ) : (
-        <div className="wtrack-food-library__grid">
+        <div className="wtrack-food-library__list" role="list" aria-label="Foods">
           {filteredFoods.map((food) => (
-            <AppCard
-              key={food.id}
-              title={food.name}
-              headerAction={
-                <div className="wtrack-food-library__card-actions">
-                  <Tooltip title="Edit food">
-                    <IconButton
-                      aria-label={`Edit ${food.name}`}
-                      onClick={() => handleOpenEdit(food)}
-                    >
-                      <EditOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Delete food">
-                    <IconButton
-                      aria-label={`Delete ${food.name}`}
-                      color="error"
-                      onClick={() => void handleRequestDelete(food)}
-                    >
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
+            <div key={food.id} className="wtrack-food-library__row" role="listitem">
+              <div className="wtrack-food-library__row-copy">
+                <div className="wtrack-food-library__row-top">
+                  <span className="wtrack-food-library__row-name">{food.name}</span>
+                  <span className="wtrack-food-library__row-serving">{food.servingSize}</span>
                 </div>
-              }
-            >
-              <div className="wtrack-food-library__card-body">
-                <Typography variant="body2" className="wtrack-food-library__serving">
-                  Serving: {food.servingSize}
-                </Typography>
-                <MacroSummary
-                  calories={food.calories}
-                  proteinGrams={food.proteinGrams}
-                  carbsGrams={food.carbsGrams}
-                  fatGrams={food.fatGrams}
-                />
+                <span className="wtrack-food-library__row-sub">
+                  {food.calories} kcal · P {food.proteinGrams}g · C {food.carbsGrams}g · F{' '}
+                  {food.fatGrams}g
+                </span>
               </div>
-            </AppCard>
+
+              <div className="wtrack-food-library__row-actions">
+                <Tooltip title="Edit food">
+                  <IconButton
+                    size="small"
+                    aria-label={`Edit ${food.name}`}
+                    onClick={() => handleOpenEdit(food)}
+                  >
+                    <EditOutlinedIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Delete food">
+                  <IconButton
+                    size="small"
+                    aria-label={`Delete ${food.name}`}
+                    color="error"
+                    onClick={() => void handleRequestDelete(food)}
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </div>
+            </div>
           ))}
         </div>
       )}
+
+      {!loading ? (
+        <Tooltip title="New Food">
+          <button
+            type="button"
+            className="wtrack-food-library__fab"
+            aria-label="New Food"
+            onClick={handleOpenCreate}
+          >
+            <AddIcon />
+          </button>
+        </Tooltip>
+      ) : null}
 
       <FoodFormDialog
         open={formOpen}
@@ -187,7 +220,7 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete Food"
-        message={deleteTarget ? `Delete "${deleteTarget.name}" from your food library?` : ''}
+        message={deleteTarget ? `Delete "${deleteTarget.name}"?` : ''}
         warningDetail={formatFoodUsageWarning(deleteUsageCount)}
         confirmLabel="Delete"
         tone="danger"
@@ -196,7 +229,13 @@ export function FoodLibraryPage({ database }: FoodLibraryPageProps) {
         onCancel={() => setDeleteTarget(null)}
       />
 
-      <AppToast open={Boolean(error)} severity="error" message={error} />
+      <AppToast
+        open={Boolean(toast)}
+        toastKey={toast?.id}
+        severity={toast?.severity}
+        message={toast?.message ?? null}
+        onClose={() => setToast(null)}
+      />
     </section>
   );
 }

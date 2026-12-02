@@ -67,7 +67,7 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
     const splitState = await getSplitState(upgradedDb);
     expect(splitState.cycleLength).toBe(1);
     expect(splitState.days[0].name).toBe('Chest + Shoulders');
-    expect(splitState.days[0].mealPlanId).toBe('mp-1');
+    expect(splitState.days[0].mealPlanId).toBeNull();
     expect(splitState.cycleStartDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     // 3. Verify unique &date constraint on v2 workoutSessions table
@@ -103,8 +103,8 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
     upgradedDb.close();
   });
 
-  it('upgrades a v2 database to v3 preserving workouts and backfilling mealPlan.slots', async () => {
-    const dbName = `wtrack-v2-v3-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  it('upgrades a v2 database through v7 cleanly initializing direct meals table', async () => {
+    const dbName = `wtrack-v2-v7-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     createdDbNames.push(dbName);
 
     const v2Db = new Dexie(dbName);
@@ -127,14 +127,14 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
     });
     v2Db.close();
 
-    const v3Db = createWTrackDatabase(dbName);
-    await v3Db.open();
+    const upgradedDb = createWTrackDatabase(dbName);
+    await upgradedDb.open();
 
-    const plan = await v3Db.mealPlans.get('mp-legacy');
-    expect(plan?.name).toBe('Working day Meal');
-    expect(Array.isArray(plan?.slots)).toBe(true);
+    const meals = await upgradedDb.meals.toArray();
+    expect(Array.isArray(meals)).toBe(true);
+    expect(meals).toHaveLength(0);
 
-    v3Db.close();
+    upgradedDb.close();
   });
 
   it('upgrades a v3 database to v4 preserving foods and enabling bodyStats storage', async () => {
@@ -266,8 +266,8 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
     v5Db.close();
   });
 
-  it('upgrades a v5 database to v6 migrating legacy meal plan slots to dynamic user-named meals with time', async () => {
-    const dbName = `wtrack-v5-v6-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  it('upgrades a v5 database through v7 migrating legacy meal plan slots directly into meals table', async () => {
+    const dbName = `wtrack-v5-v7-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     createdDbNames.push(dbName);
 
     const v5Db = new Dexie(dbName);
@@ -318,15 +318,15 @@ describe('Dexie v1 -> v2 Schema Migration', () => {
     });
     v5Db.close();
 
-    const v6Db = createWTrackDatabase(dbName);
-    await v6Db.open();
+    const v7Db = createWTrackDatabase(dbName);
+    await v7Db.open();
 
-    const migrated = await v6Db.mealPlans.get('mp-v5');
-    expect(migrated?.slots).toHaveLength(1);
-    expect(migrated?.slots[0].title).toBe('Pre Workout');
-    expect(migrated?.slots[0].time).toBe('');
-    expect(migrated?.slots[0].items[0].foodName).toBe('Banana');
+    const migratedMeals = await v7Db.meals.toArray();
+    expect(migratedMeals).toHaveLength(1);
+    expect(migratedMeals[0].title).toBe('Pre Workout');
+    expect(migratedMeals[0].time).toBe('');
+    expect(migratedMeals[0].items[0].foodName).toBe('Banana');
 
-    v6Db.close();
+    v7Db.close();
   });
 });

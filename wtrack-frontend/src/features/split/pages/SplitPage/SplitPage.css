@@ -1,7 +1,7 @@
 .wtrack-split-page {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-5);
+  gap: var(--spacing-4);
 }
 
 .wtrack-split-page__header {
@@ -21,12 +21,6 @@
   flex-shrink: 0;
   color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
-  padding: var(--spacing-1) var(--spacing-2);
-  min-width: 0;
-}
-
-.wtrack-split-page__library-btn:hover {
-  background-color: var(--color-primary-subtle);
 }
 
 .wtrack-split-page__subtitle {
@@ -35,77 +29,75 @@
 
 .wtrack-split-page__loading {
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: var(--spacing-12) 0;
+  padding: var(--spacing-10) 0;
 }
 
 .wtrack-split-page__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: var(--spacing-5);
   align-items: start;
 }
 
-.wtrack-split-page__days-list {
+.wtrack-split-page__list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  min-width: 0;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  overflow: hidden;
 }
 
-.wtrack-split-page__editor-panel {
+.wtrack-split-page__list > * + * {
+  border-top: 1px solid var(--color-divider);
+}
+
+.wtrack-split-page__editor-pane {
   position: sticky;
   top: var(--spacing-6);
-  min-width: 0;
 }
 
 .wtrack-split-page__fab {
   position: fixed;
-  right: calc(var(--spacing-4) + var(--safe-area-right));
+  right: calc(var(--spacing-5) + var(--safe-area-right));
   bottom: calc(var(--floating-nav-height) + var(--safe-area-bottom) + var(--spacing-6));
   z-index: var(--z-sticky);
   width: var(--fab-size);
   height: var(--fab-size);
-  border: none;
   border-radius: var(--radius-full);
+  border: 0;
   background-color: var(--color-primary);
   color: var(--color-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
   box-shadow: var(--shadow-lg);
+  cursor: pointer;
   transition:
     background-color var(--transition-fast),
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
+    transform var(--transition-fast);
 }
 
-.wtrack-split-page__fab:hover {
+.wtrack-split-page__fab:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
-.wtrack-split-page__fab:active {
-  background-color: var(--color-primary-active);
-  transform: scale(0.96);
+.wtrack-split-page__fab:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 @media (min-width: 600px) {
   .wtrack-split-page__fab {
-    right: calc(var(--spacing-8) + var(--safe-area-right));
-    bottom: calc(var(--spacing-8) + var(--safe-area-bottom));
+    bottom: calc(var(--spacing-6) + var(--safe-area-bottom));
   }
 }
 
 @media (min-width: 960px) {
   .wtrack-split-page__layout {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
     gap: var(--spacing-6);
-  }
-
-  .wtrack-split-page__editor-panel {
-    top: var(--spacing-8);
   }
 }

@@ -1,18 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import { CircularProgress, IconButton, Tooltip, Typography } from '@mui/material';
 import {
-  AppBadge,
-  AppButton,
-  AppCard,
   AppEmptyState,
-  AppPageHeader,
   AppSearch,
   AppToast,
   ConfirmDialog,
+  type AppToastState,
 } from '../../../../components/index.ts';
 import type { Exercise } from '../../../../database/index.ts';
 import { ExerciseFormDialog } from '../../components/ExerciseFormDialog/ExerciseFormDialog.tsx';
@@ -28,7 +26,7 @@ import {
 } from './ExerciseLibraryPage.ts';
 import './ExerciseLibraryPage.css';
 
-export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
+export function ExerciseLibraryPage({ database, onBack }: ExerciseLibraryPageProps) {
   const {
     exercises,
     loading,
@@ -48,6 +46,17 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
   const [deleteTarget, setDeleteTarget] = useState<Exercise | null>(null);
   const [deleteUsageCount, setDeleteUsageCount] = useState(0);
   const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<AppToastState | null>(null);
+
+  const showToast = (severity: AppToastState['severity'], message: string) => {
+    setToast({ id: Date.now() + Math.random(), severity, message });
+  };
+
+  useEffect(() => {
+    if (error) {
+      showToast('error', error);
+    }
+  }, [error]);
 
   const filteredExercises = useMemo(
     () => filterExercises(exercises, searchQuery),
@@ -72,8 +81,10 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
     try {
       if (editingExercise) {
         await editExercise(editingExercise.id, values);
+        showToast('success', 'Exercise updated.');
       } else {
         await addExercise(values);
+        showToast('success', 'Exercise added.');
       }
       setFormOpen(false);
     } catch (err) {
@@ -98,6 +109,9 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
       await removeExercise(deleteTarget.id);
       setDeleteTarget(null);
       setDeleteUsageCount(0);
+      showToast('success', 'Exercise deleted.');
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Unable to delete exercise.');
     } finally {
       setDeleting(false);
     }
@@ -105,31 +119,34 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
 
   return (
     <section className="wtrack-exercise-library page-container" aria-label="Exercise Library">
-      <AppPageHeader
-        title="Exercise Library"
-        subtitle={
-          exercises.length > 0
-            ? `${exercises.length} saved ${exercises.length === 1 ? 'exercise' : 'exercises'}`
-            : 'Create and organize exercises for your workout split.'
-        }
-        actions={
-          <AppButton
-            label="New Exercise"
-            startIcon={<AddIcon />}
-            onClick={handleOpenCreate}
-          />
-        }
-      />
+      <header className="wtrack-exercise-library__header">
+        <div className="wtrack-exercise-library__title-row">
+          {onBack ? (
+            <button
+              type="button"
+              aria-label="Back to Split"
+              className="wtrack-exercise-library__back-btn"
+              onClick={onBack}
+            >
+              <ArrowBackIcon fontSize="small" />
+            </button>
+          ) : null}
+          <Typography variant="h2" component="h1">
+            Exercise Library
+          </Typography>
+          {exercises.length > 0 ? (
+            <span className="wtrack-exercise-library__count">{exercises.length}</span>
+          ) : null}
+        </div>
+      </header>
 
       {exercises.length > 0 ? (
-        <div className="wtrack-exercise-library__controls">
-          <AppSearch
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search exercises by name or notes..."
-            ariaLabel="Search exercises"
-          />
-        </div>
+        <AppSearch
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search exercises..."
+          ariaLabel="Search exercises"
+        />
       ) : null}
 
       {loading ? (
@@ -139,10 +156,10 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
       ) : exercises.length === 0 ? (
         <AppEmptyState
           icon={<FitnessCenterIcon />}
-          title="Your exercise library is empty"
-          description="Add exercises with default set targets and notes so you can assign them to workout days in your split."
+          title="No exercises yet"
+          description="Add exercises to reuse in your workout split."
           primaryAction={{
-            label: 'Create First Exercise',
+            label: 'New Exercise',
             onClick: handleOpenCreate,
             startIcon: <AddIcon />,
           }}
@@ -150,22 +167,30 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
       ) : filteredExercises.length === 0 ? (
         <AppEmptyState
           title="No matching exercises"
-          description="No saved exercises match your current search."
+          description="Try a different search."
           primaryAction={{
             label: 'Clear Search',
             onClick: () => setSearchQuery(''),
           }}
         />
       ) : (
-        <div className="wtrack-exercise-library__grid">
-          {filteredExercises.map((exercise) => (
-            <AppCard
-              key={exercise.id}
-              title={exercise.name}
-              headerAction={
-                <div className="wtrack-exercise-library__card-actions">
+        <div className="wtrack-exercise-library__list" role="list" aria-label="Exercises">
+          {filteredExercises.map((exercise) => {
+            const subline = exercise.notes
+              ? `${formatSetsLabel(exercise.defaultSets)} · ${exercise.notes}`
+              : formatSetsLabel(exercise.defaultSets);
+
+            return (
+              <div key={exercise.id} className="wtrack-exercise-library__row" role="listitem">
+                <div className="wtrack-exercise-library__row-copy">
+                  <span className="wtrack-exercise-library__row-name">{exercise.name}</span>
+                  <span className="wtrack-exercise-library__row-sub">{subline}</span>
+                </div>
+
+                <div className="wtrack-exercise-library__row-actions">
                   <Tooltip title="Edit exercise">
                     <IconButton
+                      size="small"
                       aria-label={`Edit ${exercise.name}`}
                       onClick={() => handleOpenEdit(exercise)}
                     >
@@ -174,6 +199,7 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
                   </Tooltip>
                   <Tooltip title="Delete exercise">
                     <IconButton
+                      size="small"
                       aria-label={`Delete ${exercise.name}`}
                       color="error"
                       onClick={() => void handleRequestDelete(exercise)}
@@ -182,22 +208,24 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
                     </IconButton>
                   </Tooltip>
                 </div>
-              }
-            >
-              <div className="wtrack-exercise-library__card-body">
-                <div>
-                  <AppBadge label={formatSetsLabel(exercise.defaultSets)} tone="primary" />
-                </div>
-                {exercise.notes ? (
-                  <Typography variant="body2" className="wtrack-exercise-library__notes">
-                    {exercise.notes}
-                  </Typography>
-                ) : null}
               </div>
-            </AppCard>
-          ))}
+            );
+          })}
         </div>
       )}
+
+      {!loading ? (
+        <Tooltip title="New Exercise">
+          <button
+            type="button"
+            className="wtrack-exercise-library__fab"
+            aria-label="New Exercise"
+            onClick={handleOpenCreate}
+          >
+            <AddIcon />
+          </button>
+        </Tooltip>
+      ) : null}
 
       <ExerciseFormDialog
         open={formOpen}
@@ -213,7 +241,7 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
         title="Delete Exercise"
         message={
           deleteTarget
-            ? `Are you sure you want to delete "${deleteTarget.name}"?`
+            ? `Delete "${deleteTarget.name}"?`
             : ''
         }
         warningDetail={formatExerciseUsageWarning(deleteUsageCount)}
@@ -224,7 +252,13 @@ export function ExerciseLibraryPage({ database }: ExerciseLibraryPageProps) {
         onCancel={() => setDeleteTarget(null)}
       />
 
-      <AppToast open={Boolean(error)} severity="error" message={error} />
+      <AppToast
+        open={Boolean(toast)}
+        toastKey={toast?.id}
+        severity={toast?.severity}
+        message={toast?.message ?? null}
+        onClose={() => setToast(null)}
+      />
     </section>
   );
 }

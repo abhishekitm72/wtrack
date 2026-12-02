@@ -11,7 +11,8 @@ import type {
   Exercise,
   ExerciseSession,
   FoodItem,
-  MealPlan,
+  MealFoodItem,
+  MealTemplate,
   NutritionGoals,
   SplitConfig,
   SplitDay,
@@ -20,11 +21,26 @@ import type {
   WorkoutSet,
 } from './types.ts';
 
+interface LegacyMealPlanRecord {
+  id: string;
+  name: string;
+  slots?: Array<{
+    id?: string;
+    title?: string;
+    slotType?: string;
+    time?: string;
+    order?: number;
+    items?: MealFoodItem[];
+  }>;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export class WTrackDatabase extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>;
   splitDays!: EntityTable<SplitDay, 'id'>;
   splitConfig!: EntityTable<SplitConfig, 'id'>;
-  mealPlans!: EntityTable<MealPlan, 'id'>;
+  meals!: EntityTable<MealTemplate, 'id'>;
   workoutSessions!: EntityTable<WorkoutSession, 'id'>;
   exerciseSessions!: EntityTable<ExerciseSession, 'id'>;
   workoutSets!: EntityTable<WorkoutSet, 'id'>;
@@ -82,7 +98,7 @@ export class WTrackDatabase extends Dexie {
         dailyMealSlots: 'id, dailyMealLogId, slotType, orderIndex, [dailyMealLogId+orderIndex]',
       })
       .upgrade(async (tx) => {
-        const mealPlansTable = tx.table<MealPlan>('mealPlans');
+        const mealPlansTable = tx.table<LegacyMealPlanRecord>('mealPlans');
         await mealPlansTable.toCollection().modify((plan) => {
           if (!Array.isArray(plan.slots)) {
             plan.slots = [];
@@ -149,14 +165,12 @@ export class WTrackDatabase extends Dexie {
             .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
             .join(' ');
 
-        const mealPlansTable = tx.table<MealPlan>('mealPlans');
+        const mealPlansTable = tx.table<LegacyMealPlanRecord>('mealPlans');
         await mealPlansTable.toCollection().modify((plan) => {
-          const rawSlots = Array.isArray(plan.slots)
-            ? (plan.slots as unknown as Array<Record<string, unknown>>)
-            : [];
-          const migrated: MealPlan['slots'] = [];
+          const rawSlots = Array.isArray(plan.slots) ? plan.slots : [];
+          const migrated: NonNullable<LegacyMealPlanRecord['slots']> = [];
           rawSlots.forEach((raw) => {
-            const items = Array.isArray(raw.items) ? (raw.items as MealPlan['slots'][number]['items']) : [];
+            const items = Array.isArray(raw.items) ? raw.items : [];
             if (typeof raw.id === 'string' && typeof raw.title === 'string') {
               migrated.push({
                 id: raw.id,
@@ -189,6 +203,65 @@ export class WTrackDatabase extends Dexie {
             mutable.time = '';
           }
           delete mutable.slotType;
+        });
+      });
+
+    this.version(7)
+      .stores({
+        exercises: 'id, name, createdAt, updatedAt',
+        splitDays: 'id, dayIndex, type, mealPlanId',
+        splitConfig: 'id',
+        mealPlans: 'id, name',
+        meals: 'id, order, updatedAt',
+        workoutSessions: 'id, &date, splitDayId, isRestOverride',
+        exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+        workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+        foods: 'id, name, createdAt, updatedAt',
+        nutritionGoals: 'id',
+        dailyMealLogs: 'id, &date, mealPlanId',
+        dailyMealSlots: 'id, dailyMealLogId, planSlotId, orderIndex, [dailyMealLogId+orderIndex]',
+        bodyStats: 'id, date, createdAt',
+        userProfile: 'id',
+        bodyStatsGoals: 'id',
+        appleIntegration: 'id',
+      })
+      .upgrade(async (tx) => {
+        const now = new Date().toISOString();
+        const legacyPlans = await tx.table<LegacyMealPlanRecord>('mealPlans').toArray();
+        const mealsTable = tx.table<MealTemplate>('meals');
+        const existingMealsCount = await mealsTable.count();
+
+        if (existingMealsCount === 0 && legacyPlans.length > 0) {
+          const migratedMeals: MealTemplate[] = [];
+          const seenIds = new Set<string>();
+
+          for (const plan of legacyPlans) {
+            const slots = (plan.slots ?? []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            for (const slot of slots) {
+              if (!slot.title) continue;
+              const id = slot.id && !seenIds.has(slot.id) ? slot.id : generateId();
+              seenIds.add(id);
+              migratedMeals.push({
+                id,
+                title: slot.title,
+                time: typeof slot.time === 'string' ? slot.time : '',
+                order: migratedMeals.length,
+                items: (slot.items ?? []).map((item, idx) => ({ ...item, order: idx })),
+                createdAt: plan.createdAt ?? now,
+                updatedAt: plan.updatedAt ?? now,
+              });
+            }
+          }
+
+          if (migratedMeals.length > 0) {
+            await mealsTable.bulkAdd(migratedMeals);
+          }
+        }
+
+        await tx.table<LegacyMealPlanRecord>('mealPlans').clear();
+
+        await tx.table<SplitDay>('splitDays').toCollection().modify((day) => {
+          day.mealPlanId = null;
         });
       });
   }

@@ -115,9 +115,8 @@ export function TodayMealsSection({
     }
   };
 
-  const emptyDescription = snapshot.activeMealPlan
-    ? `Your attached plan (${snapshot.activeMealPlan.name}) has no foods yet. Add foods to its slots in Meals, or log an extra meal for today.`
-    : 'Plan your meals in Meals and attach a meal plan to today’s split day, or add an extra meal for today.';
+  const hasPlannedMeals = visibleSlots.some((slot) => !slot.isExtra);
+  const emptyDescription = 'Add your daily meals in Meals, or log an extra meal for today.';
 
   return (
     <div className="wtrack-today-meals">
@@ -157,7 +156,7 @@ export function TodayMealsSection({
                 <div className="wtrack-today-meals__hero-top">
                   <span className="wtrack-today-meals__plan-badge">
                     <LunchDiningOutlinedIcon fontSize="small" />
-                    <span>{snapshot.activeMealPlan ? snapshot.activeMealPlan.name : 'Extra Meals'}</span>
+                    <span>{hasPlannedMeals ? 'Daily Meals' : 'Extra Meals'}</span>
                   </span>
                 </div>
 

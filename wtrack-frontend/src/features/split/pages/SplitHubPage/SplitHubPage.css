@@ -1,23 +1,4 @@
 .wtrack-split-hub {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.wtrack-split-hub__back-btn {
-  align-self: flex-start;
-  border-radius: var(--radius-full);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-primary);
-  padding: var(--spacing-1) var(--spacing-3);
-  min-height: 2.375rem;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-xs);
-}
-
-.wtrack-split-hub__back-btn:hover {
-  background-color: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
 }

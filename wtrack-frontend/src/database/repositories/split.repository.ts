@@ -64,7 +64,7 @@ function createEmptySplitDay(
     name: validateDayName(input.name),
     type: input.type ?? 'workout',
     exercises: [],
-    mealPlanId: input.mealPlanId ?? null,
+    mealPlanId: null,
     updatedAt: now,
   };
 }
@@ -257,59 +257,42 @@ export async function updateSplitDay(
   patch: UpdateSplitDayInput,
   database: WTrackDatabase = db,
 ): Promise<SplitDay> {
-  return database.transaction(
-    'rw',
-    database.splitDays,
-    database.exercises,
-    database.mealPlans,
-    async () => {
-      const existing = await database.splitDays.get(dayId);
-      if (!existing) {
-        throw new Error('Split day not found.');
-      }
+  return database.transaction('rw', database.splitDays, database.exercises, async () => {
+    const existing = await database.splitDays.get(dayId);
+    if (!existing) {
+      throw new Error('Split day not found.');
+    }
 
-      const nextType = patch.type ?? existing.type;
-      const nextName = patch.name !== undefined ? validateDayName(patch.name) : existing.name;
+    const nextType = patch.type ?? existing.type;
+    const nextName = patch.name !== undefined ? validateDayName(patch.name) : existing.name;
 
-      let nextMealPlanId = existing.mealPlanId;
-      if (patch.mealPlanId !== undefined) {
-        if (patch.mealPlanId !== null) {
-          const mealPlan = await database.mealPlans.get(patch.mealPlanId);
-          if (!mealPlan) {
-            throw new Error('Selected meal plan not found.');
-          }
-        }
-        nextMealPlanId = patch.mealPlanId;
-      }
+    let nextExercises: SplitDayExercise[];
+    if (nextType === 'rest') {
+      nextExercises = [];
+    } else if (patch.exercises !== undefined) {
+      const allExerciseIds = new Set(
+        (await database.exercises.toArray()).map((exercise) => exercise.id),
+      );
+      const validEntries = patch.exercises.filter((entry) =>
+        allExerciseIds.has(entry.exerciseId),
+      );
+      nextExercises = normalizeDayExercises(validEntries);
+    } else {
+      nextExercises = existing.exercises;
+    }
 
-      let nextExercises: SplitDayExercise[];
-      if (nextType === 'rest') {
-        nextExercises = [];
-      } else if (patch.exercises !== undefined) {
-        const allExerciseIds = new Set(
-          (await database.exercises.toArray()).map((exercise) => exercise.id),
-        );
-        const validEntries = patch.exercises.filter((entry) =>
-          allExerciseIds.has(entry.exerciseId),
-        );
-        nextExercises = normalizeDayExercises(validEntries);
-      } else {
-        nextExercises = existing.exercises;
-      }
+    const updated: SplitDay = {
+      ...existing,
+      name: nextName,
+      type: nextType,
+      exercises: nextExercises,
+      mealPlanId: null,
+      updatedAt: new Date().toISOString(),
+    };
 
-      const updated: SplitDay = {
-        ...existing,
-        name: nextName,
-        type: nextType,
-        exercises: nextExercises,
-        mealPlanId: nextMealPlanId,
-        updatedAt: new Date().toISOString(),
-      };
-
-      await database.splitDays.put(updated);
-      return updated;
-    },
-  );
+    await database.splitDays.put(updated);
+    return updated;
+  });
 }
 
 export async function deleteSplitDay(
@@ -510,12 +493,4 @@ export async function removeExerciseFromDay(
     await database.splitDays.put(updated);
     return updated;
   });
-}
-
-export async function setDayMealPlan(
-  dayId: string,
-  mealPlanId: string | null,
-  database: WTrackDatabase = db,
-): Promise<SplitDay> {
-  return updateSplitDay(dayId, { mealPlanId }, database);
 }

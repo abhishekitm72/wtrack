@@ -1,16 +1,8 @@
-import {
-  MAX_SPLIT_CYCLE_DAYS,
-  MIN_SPLIT_CYCLE_DAYS,
-} from '../../../constants/split.constants.ts';
 import type {
   Exercise,
-  MealPlan,
   SplitDay,
   SplitDayExercise,
 } from '../../../database/index.ts';
-import type { AppSelectOption } from '../../../components/index.ts';
-
-export const NO_MEAL_PLAN_VALUE = '__none__';
 
 export interface SplitSummary {
   totalDays: number;
@@ -71,23 +63,6 @@ export function moveItem<T>(items: readonly T[], fromIndex: number, toIndex: num
   const [moved] = copy.splice(fromIndex, 1);
   copy.splice(toIndex, 0, moved);
   return copy;
-}
-
-export function validateCycleLengthInput(value: number): string | null {
-  if (!Number.isInteger(value) || value < MIN_SPLIT_CYCLE_DAYS || value > MAX_SPLIT_CYCLE_DAYS) {
-    return `Cycle length must be between ${MIN_SPLIT_CYCLE_DAYS} and ${MAX_SPLIT_CYCLE_DAYS} days.`;
-  }
-  return null;
-}
-
-export function buildMealPlanOptions(mealPlans: readonly MealPlan[]): AppSelectOption[] {
-  return [
-    { value: NO_MEAL_PLAN_VALUE, label: 'No meal plan attached' },
-    ...mealPlans.map((plan) => ({
-      value: plan.id,
-      label: plan.name,
-    })),
-  ];
 }
 
 export function resolveDayExercises(

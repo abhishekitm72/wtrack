@@ -17,6 +17,7 @@ import {
   AppEmptyState,
   AppToast,
   ConfirmDialog,
+  type AppToastState,
 } from '../../../../components/index.ts';
 import type { SplitDay } from '../../../../database/index.ts';
 import { toLocalDateKey } from '../../../../utils/date.ts';
@@ -50,7 +51,6 @@ export function SplitPage({
   const {
     splitState,
     exercises,
-    mealPlans,
     restOverrideDates,
     loading,
     error,
@@ -67,12 +67,21 @@ export function SplitPage({
 
   const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
   const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
-
+  const [addingDay, setAddingDay] = useState(false);
+  const [savingDay, setSavingDay] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<SplitDay | null>(null);
   const [deletingDay, setDeletingDay] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [toast, setToast] = useState<AppToastState | null>(null);
 
-  const summary = useMemo(() => getSplitSummary(splitState.days), [splitState.days]);
+  const showToast = (severity: AppToastState['severity'], message: string) => {
+    setToast({ id: Date.now() + Math.random(), severity, message });
+  };
+
+  useEffect(() => {
+    if (error) {
+      showToast('error', error);
+    }
+  }, [error]);
 
   useEffect(() => {
     if (splitState.days.length === 0) {
@@ -86,32 +95,27 @@ export function SplitPage({
     }
   }, [splitState.days, selectedDayId]);
 
-  const exerciseMap = useMemo(
-    () => new Map(exercises.map((exercise) => [exercise.id, exercise])),
-    [exercises],
-  );
+  const effectiveTodayKey = todayDateKey ?? toLocalDateKey(new Date());
 
-  const mealPlanMap = useMemo(
-    () => new Map(mealPlans.map((plan) => [plan.id, plan])),
-    [mealPlans],
-  );
-
-  const resolvedToday = useMemo(() => {
+  const todaySplitDayId = useMemo(() => {
     if (splitState.days.length === 0 || !splitState.cycleStartDate) {
       return null;
     }
-    return resolveScheduledSplitDay({
-      targetDate: todayDateKey ?? toLocalDateKey(new Date()),
+    const resolved = resolveScheduledSplitDay({
+      targetDate: effectiveTodayKey,
       cycleStartDate: splitState.cycleStartDate,
       days: splitState.days,
       restOverrideDates,
     });
-  }, [splitState.days, splitState.cycleStartDate, todayDateKey, restOverrideDates]);
+    return resolved?.splitDay.id ?? null;
+  }, [splitState.days, splitState.cycleStartDate, effectiveTodayKey, restOverrideDates]);
 
   const selectedDay = useMemo(
     () => splitState.days.find((day) => day.id === selectedDayId) ?? null,
     [splitState.days, selectedDayId],
   );
+
+  const summary = useMemo(() => getSplitSummary(splitState.days), [splitState.days]);
 
   const handleSelectDay = (dayId: string) => {
     setSelectedDayId(dayId);
@@ -121,26 +125,28 @@ export function SplitPage({
   };
 
   const handleAddDay = async () => {
-    setActionError(null);
+    setAddingDay(true);
     try {
       const created = await createDay({ type: 'workout' });
       setSelectedDayId(created.id);
+      showToast('success', `${getSplitDayNumberLabel(created.dayIndex)} added.`);
       if (!isDesktop) {
         setMobileEditorOpen(true);
       }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to add split day.');
+      showToast('error', err instanceof Error ? err.message : 'Unable to add split day.');
+    } finally {
+      setAddingDay(false);
     }
   };
 
-  const handleReorderDay = async (fromIndex: number, toIndex: number) => {
-    setActionError(null);
-    const ids = splitState.days.map((day) => day.id);
-    const reordered = moveItem(ids, fromIndex, toIndex);
+  const handleMoveDay = async (fromIndex: number, toIndex: number) => {
     try {
+      const ids = splitState.days.map((day) => day.id);
+      const reordered = moveItem(ids, fromIndex, toIndex);
       await reorderDays(reordered);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to reorder split days.');
+      showToast('error', err instanceof Error ? err.message : 'Unable to reorder split days.');
     }
   };
 
@@ -149,44 +155,59 @@ export function SplitPage({
       return;
     }
     setDeletingDay(true);
-    setActionError(null);
     try {
       await removeDay(deleteTarget.id);
       setDeleteTarget(null);
+      setMobileEditorOpen(false);
+      showToast('success', 'Split day deleted.');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to delete split day.');
+      showToast('error', err instanceof Error ? err.message : 'Unable to delete split day.');
     } finally {
       setDeletingDay(false);
     }
   };
 
-  const displayedError = actionError ?? error;
+  const handleSaveDay = async (
+    dayId: string,
+    patch: Parameters<typeof saveDay>[1],
+  ) => {
+    setSavingDay(true);
+    try {
+      await saveDay(dayId, patch);
+      showToast('success', 'Split day saved.');
+    } finally {
+      setSavingDay(false);
+    }
+  };
 
-  const editorNode = selectedDay ? (
-    <SplitDayEditor
-      day={selectedDay}
-      exercises={exercises}
-      mealPlans={mealPlans}
-      onSaveDay={async (dayId, patch) => {
-        await saveDay(dayId, patch);
-      }}
-      onAssignExercises={async (dayId, exerciseIds) => {
-        await assignExercises(dayId, exerciseIds);
-      }}
-      onReorderExercises={async (dayId, orderedIds) => {
-        await reorderExercises(dayId, orderedIds);
-      }}
-      onChangeExerciseSets={async (dayId, assignmentId, sets) => {
-        await changeExerciseSets(dayId, assignmentId, sets);
-      }}
-      onRemoveExercise={async (dayId, assignmentId) => {
-        await removeAssignedExercise(dayId, assignmentId);
-      }}
-      onQuickCreateExercise={quickCreateExercise}
-      onOpenExerciseLibrary={onOpenExerciseLibrary}
-      onClose={!isDesktop ? () => setMobileEditorOpen(false) : undefined}
-    />
-  ) : null;
+  const editorProps = selectedDay
+    ? {
+        day: selectedDay,
+        exercises,
+        canDelete: canDeleteSplitDay(splitState.days.length),
+        saving: savingDay,
+        onSaveDay: handleSaveDay,
+        onDeleteDay: (day: SplitDay) => setDeleteTarget(day),
+        onAssignExercises: async (dayId: string, exerciseIds: string[]) => {
+          await assignExercises(dayId, exerciseIds);
+        },
+        onReorderExercises: async (dayId: string, orderedIds: string[]) => {
+          await reorderExercises(dayId, orderedIds);
+        },
+        onChangeExerciseSets: async (dayId: string, assignmentId: string, sets: number) => {
+          await changeExerciseSets(dayId, assignmentId, sets);
+        },
+        onRemoveExercise: async (dayId: string, assignmentId: string) => {
+          await removeAssignedExercise(dayId, assignmentId);
+        },
+        onQuickCreateExercise: async (
+          values: Parameters<typeof quickCreateExercise>[0],
+        ) => {
+          await quickCreateExercise(values);
+        },
+        onOpenExerciseLibrary,
+      }
+    : null;
 
   return (
     <section
@@ -212,11 +233,11 @@ export function SplitPage({
           ) : null}
         </div>
 
-        <Typography variant="body2" className="wtrack-split-page__subtitle">
-          {summary.totalDays > 0
-            ? `Repeating ${summary.totalDays}-day cycle · ${summary.workoutDays} working, ${summary.restDays} rest`
-            : 'Configure working and rest days in Profile → Goals, then assign exercises and meal plans here.'}
-        </Typography>
+        {summary.totalDays > 0 ? (
+          <Typography variant="body2" className="wtrack-split-page__subtitle">
+            {summary.totalDays}-day cycle · {summary.workoutDays} working, {summary.restDays} rest
+          </Typography>
+        ) : null}
       </header>
 
       {loading ? (
@@ -226,8 +247,8 @@ export function SplitPage({
       ) : splitState.days.length === 0 ? (
         <AppEmptyState
           icon={<CalendarMonthIcon />}
-          title="No workout split configured yet"
-          description="Set your working days and rest days in Profile → Goals to generate your repeating split cycle."
+          title="No workout split yet"
+          description="Set working and rest days in Profile → Goals."
           primaryAction={
             onNavigateToGoals
               ? {
@@ -240,51 +261,38 @@ export function SplitPage({
         />
       ) : (
         <div className="wtrack-split-page__layout">
-          <div className="wtrack-split-page__days-list" aria-label="Split cycle days">
+          <div className="wtrack-split-page__list" aria-label="Split cycle days">
             {splitState.days.map((day) => (
               <SplitDayCard
                 key={day.id}
                 day={day}
                 totalDays={splitState.days.length}
-                selected={day.id === selectedDayId}
-                isToday={resolvedToday?.splitDay.id === day.id}
-                canDelete={canDeleteSplitDay(splitState.days.length)}
-                exerciseMap={exerciseMap}
-                mealPlan={day.mealPlanId ? mealPlanMap.get(day.mealPlanId) : undefined}
+                selected={selectedDay?.id === day.id}
+                isToday={todaySplitDayId === day.id}
                 onSelect={handleSelectDay}
-                onMoveUp={(index) => void handleReorderDay(index, index - 1)}
-                onMoveDown={(index) => void handleReorderDay(index, index + 1)}
-                onDelete={(target) => setDeleteTarget(target)}
+                onMoveUp={(index) => void handleMoveDay(index, index - 1)}
+                onMoveDown={(index) => void handleMoveDay(index, index + 1)}
               />
             ))}
           </div>
 
-          {isDesktop && editorNode ? (
-            <div className="wtrack-split-page__editor-panel">
-              <AppCard>{editorNode}</AppCard>
+          {isDesktop && editorProps ? (
+            <div className="wtrack-split-page__editor-pane">
+              <AppCard>
+                <SplitDayEditor {...editorProps} />
+              </AppCard>
             </div>
           ) : null}
         </div>
       )}
 
-      {!isDesktop && selectedDay && editorNode ? (
-        <AppDialog
-          open={mobileEditorOpen}
-          title={getSplitDayNumberLabel(selectedDay.dayIndex)}
-          subtitle={getSplitDayDisplayName(selectedDay)}
-          maxWidth="sm"
-          onClose={() => setMobileEditorOpen(false)}
-        >
-          {editorNode}
-        </AppDialog>
-      ) : null}
-
-      {splitState.days.length > 0 && canAddSplitDay(splitState.days.length) ? (
+      {!loading && splitState.days.length > 0 && canAddSplitDay(splitState.days.length) ? (
         <Tooltip title="Add Day">
           <button
             type="button"
-            aria-label="Add Day"
             className="wtrack-split-page__fab"
+            aria-label="Add Day"
+            disabled={addingDay}
             onClick={() => void handleAddDay()}
           >
             <AddIcon />
@@ -292,12 +300,23 @@ export function SplitPage({
         </Tooltip>
       ) : null}
 
+      {!isDesktop && editorProps && selectedDay ? (
+        <AppDialog
+          open={mobileEditorOpen}
+          title={`${getSplitDayNumberLabel(selectedDay.dayIndex)} · ${getSplitDayDisplayName(selectedDay)}`}
+          maxWidth="sm"
+          onClose={() => setMobileEditorOpen(false)}
+        >
+          <SplitDayEditor {...editorProps} onClose={() => setMobileEditorOpen(false)} />
+        </AppDialog>
+      ) : null}
+
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete Split Day"
         message={
           deleteTarget
-            ? `Delete ${getSplitDayNumberLabel(deleteTarget.dayIndex)} (${getSplitDayDisplayName(deleteTarget)}) from your split cycle?`
+            ? `Delete ${getSplitDayNumberLabel(deleteTarget.dayIndex)} (${getSplitDayDisplayName(deleteTarget)})?`
             : ''
         }
         warningDetail={formatDeleteDayWarning(deleteTarget)}
@@ -309,10 +328,11 @@ export function SplitPage({
       />
 
       <AppToast
-        open={Boolean(displayedError)}
-        severity="error"
-        message={displayedError}
-        onClose={() => setActionError(null)}
+        open={Boolean(toast)}
+        toastKey={toast?.id}
+        severity={toast?.severity}
+        message={toast?.message ?? null}
+        onClose={() => setToast(null)}
       />
     </section>
   );

@@ -35,9 +35,10 @@ describe('ExerciseLibraryPage', () => {
       </AppThemeProvider>,
     );
 
-    expect(await screen.findByText(/your exercise library is empty/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no exercises yet/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /create first exercise/i }));
+    const newButtons = screen.getAllByRole('button', { name: /new exercise/i });
+    fireEvent.click(newButtons[0]);
 
     // Trigger validation error on empty name
     fireEvent.click(screen.getByRole('button', { name: /create exercise/i }));
@@ -58,8 +59,7 @@ describe('ExerciseLibraryPage', () => {
     });
 
     expect(await screen.findByText('Romanian Deadlift')).toBeInTheDocument();
-    expect(screen.getByText('4 sets')).toBeInTheDocument();
-    expect(screen.getByText('Slow eccentric, hinge at hips')).toBeInTheDocument();
+    expect(screen.getByText('4 sets · Slow eccentric, hinge at hips')).toBeInTheDocument();
   });
 
   it('edits an exercise and supports searching with no-results empty state', async () => {

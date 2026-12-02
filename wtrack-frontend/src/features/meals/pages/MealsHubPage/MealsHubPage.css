@@ -1,31 +1,12 @@
 .wtrack-meals-hub {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.wtrack-meals-hub__back-btn {
-  align-self: flex-start;
-  border-radius: var(--radius-full);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-primary);
-  padding: var(--spacing-1) var(--spacing-3);
-  min-height: 2.375rem;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-xs);
-}
-
-.wtrack-meals-hub__back-btn:hover {
-  background-color: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
 }
 
 .wtrack-meals-hub__content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-5);
+  gap: var(--spacing-4);
 }
 
 .wtrack-meals-hub__header {
@@ -45,12 +26,6 @@
   flex-shrink: 0;
   color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
-  padding: var(--spacing-1) var(--spacing-2);
-  min-width: 0;
-}
-
-.wtrack-meals-hub__library-btn:hover {
-  background-color: var(--color-primary-subtle);
 }
 
 .wtrack-meals-hub__subtitle {
@@ -59,180 +34,77 @@
 
 .wtrack-meals-hub__loading {
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: var(--spacing-12) 0;
+  padding: var(--spacing-10) 0;
 }
 
-/* Plan Switcher Bar */
-.wtrack-meals-hub__plan-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2);
-  overflow-x: auto;
-  padding-bottom: var(--spacing-1);
-  scrollbar-width: none;
-}
-
-.wtrack-meals-hub__plan-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.wtrack-meals-hub__plan-pill {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1);
-  min-height: 2.375rem;
-  padding: var(--spacing-1) var(--spacing-4);
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-family: var(--font-family-base);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.wtrack-meals-hub__plan-pill:hover {
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
-}
-
-.wtrack-meals-hub__plan-pill--active {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.wtrack-meals-hub__plan-pill--active:hover {
-  background-color: var(--color-primary-hover);
-  color: var(--color-on-primary);
-}
-
-.wtrack-meals-hub__plan-pill--new {
-  border-style: dashed;
-  color: var(--color-primary);
-  border-color: var(--color-border-strong);
-}
-
-.wtrack-meals-hub__plan-pill--new:hover {
-  border-color: var(--color-primary);
-  background-color: var(--color-primary-subtle);
-  color: var(--color-primary);
-}
-
-/* Active Plan Meta Card */
-.wtrack-meals-hub__plan-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-.wtrack-meals-hub__plan-summary-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-}
-
-.wtrack-meals-hub__plan-meta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-  min-width: 0;
-}
-
-.wtrack-meals-hub__plan-attachment {
-  color: var(--color-text-secondary);
-}
-
-.wtrack-meals-hub__plan-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-1);
-  flex: 0 0 auto;
-}
-
-/* Split-Style Master-Detail Layout */
 .wtrack-meals-hub__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: var(--spacing-5);
   align-items: start;
 }
 
-.wtrack-meals-hub__meals-list {
+.wtrack-meals-hub__list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-  min-width: 0;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  overflow: hidden;
 }
 
-.wtrack-meals-hub__editor-panel {
+.wtrack-meals-hub__list > * + * {
+  border-top: 1px solid var(--color-divider);
+}
+
+.wtrack-meals-hub__editor-pane {
   position: sticky;
   top: var(--spacing-6);
-  min-width: 0;
+}
+
+.wtrack-meals-hub__fab {
+  position: fixed;
+  right: calc(var(--spacing-5) + var(--safe-area-right));
+  bottom: calc(var(--floating-nav-height) + var(--safe-area-bottom) + var(--spacing-6));
+  z-index: var(--z-sticky);
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border-radius: var(--radius-full);
+  border: 0;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.wtrack-meals-hub__fab:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-2px);
 }
 
 .wtrack-meals-hub__dialog-form {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3);
-}
-
-/* Circular Bottom-Right + FAB (Matches SplitPage) */
-.wtrack-meals-hub__fab {
-  position: fixed;
-  right: calc(var(--spacing-4) + var(--safe-area-right));
-  bottom: calc(var(--floating-nav-height) + var(--safe-area-bottom) + var(--spacing-6));
-  z-index: var(--z-sticky);
-  width: var(--fab-size);
-  height: var(--fab-size);
-  border: none;
-  border-radius: var(--radius-full);
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: var(--shadow-lg);
-  transition:
-    background-color var(--transition-fast),
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.wtrack-meals-hub__fab:hover {
-  background-color: var(--color-primary-hover);
-  transform: translateY(-1px);
-}
-
-.wtrack-meals-hub__fab:active {
-  background-color: var(--color-primary-active);
-  transform: scale(0.96);
+  gap: var(--spacing-4);
+  padding-top: var(--spacing-1);
 }
 
 @media (min-width: 600px) {
   .wtrack-meals-hub__fab {
-    right: calc(var(--spacing-8) + var(--safe-area-right));
-    bottom: calc(var(--spacing-8) + var(--safe-area-bottom));
+    bottom: calc(var(--spacing-6) + var(--safe-area-bottom));
   }
 }
 
 @media (min-width: 960px) {
   .wtrack-meals-hub__layout {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
     gap: var(--spacing-6);
-  }
-
-  .wtrack-meals-hub__editor-panel {
-    top: var(--spacing-8);
   }
 }

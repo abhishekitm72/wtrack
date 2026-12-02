@@ -116,21 +116,19 @@ export async function getFoodUsageCount(
   foodId: string,
   database: WTrackDatabase = db,
 ): Promise<number> {
-  const plans = await database.mealPlans.toArray();
-  return plans.filter((plan) =>
-    (plan.slots ?? []).some((slot) => slot.items.some((item) => item.foodId === foodId)),
-  ).length;
+  const meals = await database.meals.toArray();
+  return meals.filter((meal) => meal.items.some((item) => item.foodId === foodId)).length;
 }
 
 /**
  * Deletes a food from the library while preserving historical logged meal snapshots
- * and removing references from meal plan templates transactionally.
+ * and removing references from daily meal templates transactionally.
  */
 export async function deleteFood(
   id: string,
   database: WTrackDatabase = db,
 ): Promise<void> {
-  await database.transaction('rw', database.foods, database.mealPlans, async () => {
+  await database.transaction('rw', database.foods, database.meals, async () => {
     const existing = await database.foods.get(id);
     if (!existing) {
       return;
@@ -138,27 +136,15 @@ export async function deleteFood(
 
     await database.foods.delete(id);
 
-    const plans = await database.mealPlans.toArray();
+    const meals = await database.meals.toArray();
     const now = new Date().toISOString();
 
-    for (const plan of plans) {
-      let modified = false;
-      const nextSlots = (plan.slots ?? []).map((slot) => {
-        const remaining = slot.items.filter((item) => item.foodId !== id);
-        if (remaining.length !== slot.items.length) {
-          modified = true;
-          return {
-            ...slot,
-            items: remaining.map((item, idx) => ({ ...item, order: idx })),
-          };
-        }
-        return slot;
-      });
-
-      if (modified) {
-        await database.mealPlans.put({
-          ...plan,
-          slots: nextSlots,
+    for (const meal of meals) {
+      const remaining = meal.items.filter((item) => item.foodId !== id);
+      if (remaining.length !== meal.items.length) {
+        await database.meals.put({
+          ...meal,
+          items: remaining.map((item, idx) => ({ ...item, order: idx })),
           updatedAt: now,
         });
       }

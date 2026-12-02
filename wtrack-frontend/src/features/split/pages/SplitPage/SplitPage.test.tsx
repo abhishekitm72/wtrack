@@ -5,7 +5,6 @@ import { THEME_STORAGE_KEY } from '../../../../constants/theme.constants.ts';
 import { AppThemeProvider } from '../../../../context/ThemeContext/ThemeContext.tsx';
 import {
   createExercise,
-  createMealPlanRecord,
   createWTrackDatabase,
   getSplitState,
   setCycleLength,
@@ -31,7 +30,7 @@ describe('SplitPage', () => {
     await testDb.delete();
   });
 
-  it('shows empty state, adds a day, and deletes a day with confirmation', async () => {
+  it('adds a day via FAB and deletes a day with confirmation inside the day editor', async () => {
     const targetCycleLength = MIN_SPLIT_CYCLE_DAYS + 1;
     await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
 
@@ -45,26 +44,17 @@ describe('SplitPage', () => {
       await screen.findByRole('button', { name: `Configure Day ${MIN_SPLIT_CYCLE_DAYS}` }),
     ).toBeInTheDocument();
 
-    // Add an extra day via header CTA
+    // Add an extra day via bottom-right FAB
     fireEvent.click(screen.getByRole('button', { name: 'Add Day' }));
 
-    // On mobile viewport (jsdom default), editor dialog opens for the new day -> close it first
-    const closeBtn = await screen.findByRole('button', { name: 'Close dialog' });
-    fireEvent.click(closeBtn);
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-
-    expect(
-      await screen.findByRole('button', { name: `Configure Day ${targetCycleLength}` }),
-    ).toBeInTheDocument();
-
-    // Delete last day with confirmation
-    fireEvent.click(screen.getByRole('button', { name: `Delete Day ${targetCycleLength}` }));
+    // Delete the newly added day from inside the editor
+    fireEvent.click(await screen.findByRole('button', { name: `Delete Day ${targetCycleLength}` }));
     expect(
       await screen.findByText(new RegExp(`delete day ${targetCycleLength}`, 'i')),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /delete day/i }));
+    const dialogs = screen.getAllByRole('dialog');
+    const confirmDialog = dialogs[dialogs.length - 1];
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: /delete day/i }));
 
     await waitFor(() => {
       expect(
@@ -77,12 +67,11 @@ describe('SplitPage', () => {
     expect(state.days).toHaveLength(MIN_SPLIT_CYCLE_DAYS);
   });
 
-  it('assigns multiple exercises preserving selection order, updates sets, attaches meal plan, and renders in dark theme', async () => {
+  it('assigns multiple exercises preserving selection order with no meal plan clutter and renders in dark theme', async () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
 
     const ex1 = await createExercise({ name: 'Bench Press', defaultSets: 4 }, testDb);
     const ex2 = await createExercise({ name: 'Cable Fly', defaultSets: 3 }, testDb);
-    const plan = await createMealPlanRecord('High Protein Bulk', testDb);
     await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
 
     render(
@@ -91,15 +80,17 @@ describe('SplitPage', () => {
       </AppThemeProvider>,
     );
 
-    // Split Setup is moved to Profile -> Goals (not on SplitPage)
     expect(await screen.findByRole('button', { name: 'Configure Day 1' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /split setup/i })).not.toBeInTheDocument();
 
     // Open Day 1 editor
     fireEvent.click(screen.getByRole('button', { name: 'Configure Day 1' }));
 
-    // Open Select Exercises picker (in mobile dialog or desktop panel)
-    const selectButtons = await screen.findAllByRole('button', { name: /add exercises|select exercises/i });
+    // Meal plan selector has been removed from Split
+    expect(screen.queryByLabelText(/attached meal plan/i)).not.toBeInTheDocument();
+
+    // Open Add Exercises picker
+    const selectButtons = await screen.findAllByRole('button', { name: /add exercises/i });
     fireEvent.click(selectButtons[0]);
 
     // Select Cable Fly first (#1), then Bench Press (#2) to verify order preservation
@@ -115,17 +106,6 @@ describe('SplitPage', () => {
     await waitFor(async () => {
       const state = await getSplitState(testDb);
       expect(state.days[0].exercises.map((e) => e.exerciseId)).toEqual([ex2.id, ex1.id]);
-    });
-
-    // Attach meal plan via MUI Select
-    const mealSelect = screen.getByLabelText(/attached meal plan/i);
-    fireEvent.mouseDown(mealSelect);
-    const option = await screen.findByRole('option', { name: 'High Protein Bulk' });
-    fireEvent.click(option);
-
-    await waitFor(async () => {
-      const state = await getSplitState(testDb);
-      expect(state.days[0].mealPlanId).toBe(plan.id);
     });
 
     // Confirm dark theme applied cleanly

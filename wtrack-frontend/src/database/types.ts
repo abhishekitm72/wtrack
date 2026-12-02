@@ -84,7 +84,7 @@ export interface UpdateFoodInput {
   fatGrams?: number;
 }
 
-export interface MealPlanFoodItem {
+export interface MealFoodItem {
   id: string;
   foodId: string;
   foodName: string;
@@ -97,31 +97,25 @@ export interface MealPlanFoodItem {
   order: number;
 }
 
-export interface MealPlanSlot {
+export interface MealTemplate {
   id: string;
   title: string;
   /** Optional 24-hour local meal time (`HH:mm`), or empty string when unset. */
   time: string;
   order: number;
-  items: MealPlanFoodItem[];
+  items: MealFoodItem[];
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface AddMealPlanSlotInput {
+export interface CreateMealInput {
   title: string;
   time?: string;
 }
 
-export interface UpdateMealPlanSlotInput {
+export interface UpdateMealInput {
   title?: string;
   time?: string;
-}
-
-export interface MealPlan {
-  id: string;
-  name: string;
-  slots: MealPlanSlot[];
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface NutritionGoals {
@@ -181,13 +175,11 @@ export interface UpdateSplitDayInput {
   name?: string;
   type?: SplitDayType;
   exercises?: SplitDayExercise[];
-  mealPlanId?: string | null;
 }
 
 export interface AddSplitDayInput {
   name?: string;
   type?: SplitDayType;
-  mealPlanId?: string | null;
 }
 
 export interface WorkoutSession {

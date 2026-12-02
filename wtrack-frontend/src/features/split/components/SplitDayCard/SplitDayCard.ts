@@ -1,17 +1,13 @@
-import type { Exercise, MealPlan, SplitDay } from '../../../../database/index.ts';
+import type { SplitDay } from '../../../../database/index.ts';
 
 export interface SplitDayCardProps {
   day: SplitDay;
   totalDays: number;
   selected: boolean;
   isToday?: boolean;
-  canDelete: boolean;
-  exerciseMap: ReadonlyMap<string, Exercise>;
-  mealPlan?: MealPlan;
   onSelect: (dayId: string) => void;
-  onMoveUp: (index: number) => void;
-  onMoveDown: (index: number) => void;
-  onDelete: (day: SplitDay) => void;
+  onMoveUp: (dayIndex: number) => void;
+  onMoveDown: (dayIndex: number) => void;
 }
 
 export function canMoveDayUp(dayIndex: number): boolean {
@@ -26,15 +22,13 @@ export function formatDayShortCode(dayIndex: number): string {
   return `D${dayIndex + 1}`;
 }
 
-export function formatExercisePreviewLine(
-  exerciseNames: readonly string[],
-  isRest: boolean,
-): string {
-  if (isRest) {
-    return 'Recovery & rest';
+export function formatDaySubtitle(day: SplitDay): string {
+  if (day.type === 'rest') {
+    return 'Rest';
   }
-  if (exerciseNames.length === 0) {
-    return 'No exercises assigned yet';
+  const count = day.exercises.length;
+  if (count === 0) {
+    return 'No exercises';
   }
-  return exerciseNames.join(' · ');
+  return count === 1 ? '1 exercise' : `${count} exercises`;
 }

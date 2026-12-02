@@ -12,9 +12,8 @@ import type {
   DailyMealSlot,
   FoodItem,
   LoggedFoodItem,
-  MealPlan,
-  MealPlanFoodItem,
-  MealPlanSlot,
+  MealFoodItem,
+  MealTemplate,
   NutritionGoals,
 } from '../../../database/types.ts';
 
@@ -25,7 +24,7 @@ export interface MacroTotals {
   fatGrams: number;
 }
 
-export interface MealPlanSummary extends MacroTotals {
+export interface MealsSummary extends MacroTotals {
   foodCount: number;
 }
 
@@ -98,7 +97,7 @@ export function scaleFoodMacros(
   };
 }
 
-export function scalePlanItemMacros(item: MealPlanFoodItem): MacroTotals {
+export function scaleMealItemMacros(item: MealFoodItem): MacroTotals {
   return {
     calories: Math.round(item.caloriesPerServing * item.servings),
     proteinGrams: round1(item.proteinPerServing * item.servings),
@@ -107,14 +106,14 @@ export function scalePlanItemMacros(item: MealPlanFoodItem): MacroTotals {
   };
 }
 
-export function sumPlanSlotMacros(slot: Pick<MealPlanSlot, 'items'>): MacroTotals {
+export function sumMealMacros(meal: Pick<MealTemplate, 'items'>): MacroTotals {
   let calories = 0;
   let proteinGrams = 0;
   let carbsGrams = 0;
   let fatGrams = 0;
 
-  for (const item of slot.items) {
-    const scaled = scalePlanItemMacros(item);
+  for (const item of meal.items) {
+    const scaled = scaleMealItemMacros(item);
     calories += scaled.calories;
     proteinGrams += scaled.proteinGrams;
     carbsGrams += scaled.carbsGrams;
@@ -150,17 +149,17 @@ export function sumLoggedItemMacros(items: readonly LoggedFoodItem[]): MacroTota
   };
 }
 
-export function computeMealPlanSummary(plan: MealPlan): MealPlanSummary {
+export function computeMealsSummary(meals: readonly MealTemplate[]): MealsSummary {
   let foodCount = 0;
   let calories = 0;
   let proteinGrams = 0;
   let carbsGrams = 0;
   let fatGrams = 0;
 
-  for (const slot of plan.slots ?? []) {
-    for (const item of slot.items) {
+  for (const meal of meals) {
+    for (const item of meal.items) {
       foodCount += 1;
-      const scaled = scalePlanItemMacros(item);
+      const scaled = scaleMealItemMacros(item);
       calories += scaled.calories;
       proteinGrams += scaled.proteinGrams;
       carbsGrams += scaled.carbsGrams;
