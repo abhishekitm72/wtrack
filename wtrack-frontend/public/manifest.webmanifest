@@ -1,7 +1,8 @@
 {
+  "id": "/",
   "name": "wtrack",
   "short_name": "wtrack",
-  "description": "wtrack web application",
+  "description": "Offline-first workout split, training log, nutrition, and body stats tracker",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -19,7 +20,13 @@
       "src": "/icons/favicons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/favicons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
