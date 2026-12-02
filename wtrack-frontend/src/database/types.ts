@@ -1,3 +1,4 @@
+import type { ACTIVE_NUTRITION_GOALS_ID } from '../constants/nutrition.constants.ts';
 import type { ACTIVE_SPLIT_CONFIG_ID } from '../constants/split.constants.ts';
 
 export type SplitDayType = 'workout' | 'rest';
@@ -48,9 +49,106 @@ export interface SplitConfig {
   updatedAt: string;
 }
 
+export type StandardMealSlotType = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+export type DailyMealSlotType = StandardMealSlotType | 'extra';
+
+export interface FoodItem {
+  id: string;
+  name: string;
+  servingSize: string;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateFoodInput {
+  name: string;
+  servingSize: string;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+}
+
+export interface UpdateFoodInput {
+  name?: string;
+  servingSize?: string;
+  calories?: number;
+  proteinGrams?: number;
+  carbsGrams?: number;
+  fatGrams?: number;
+}
+
+export interface MealPlanFoodItem {
+  id: string;
+  foodId: string;
+  foodName: string;
+  servingSize: string;
+  servings: number;
+  caloriesPerServing: number;
+  proteinPerServing: number;
+  carbsPerServing: number;
+  fatPerServing: number;
+  order: number;
+}
+
+export interface MealPlanSlot {
+  slotType: StandardMealSlotType;
+  items: MealPlanFoodItem[];
+}
+
 export interface MealPlan {
   id: string;
   name: string;
+  slots: MealPlanSlot[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NutritionGoals {
+  id: typeof ACTIVE_NUTRITION_GOALS_ID;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  updatedAt: string;
+}
+
+export interface LoggedFoodItem {
+  id: string;
+  foodId: string | null;
+  foodName: string;
+  servingSize: string;
+  servings: number;
+  calories: number;
+  proteinGrams: number;
+  carbsGrams: number;
+  fatGrams: number;
+  fromPlan: boolean;
+}
+
+export interface DailyMealLog {
+  id: string;
+  /** Normalized local calendar date key (`YYYY-MM-DD`), unique per day. */
+  date: string;
+  mealPlanId: string | null;
+  isManualPlanOverride: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DailyMealSlot {
+  id: string;
+  dailyMealLogId: string;
+  slotType: DailyMealSlotType;
+  title: string;
+  orderIndex: number;
+  isExtra: boolean;
+  isCompleted: boolean;
+  items: LoggedFoodItem[];
   createdAt: string;
   updatedAt: string;
 }

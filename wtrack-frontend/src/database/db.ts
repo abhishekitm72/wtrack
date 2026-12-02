@@ -1,10 +1,15 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { STANDARD_MEAL_SLOTS } from '../constants/nutrition.constants.ts';
 import { WTRACK_DB_NAME } from '../constants/split.constants.ts';
 import { toLocalDateKey } from '../utils/date.ts';
 import type {
+  DailyMealLog,
+  DailyMealSlot,
   Exercise,
   ExerciseSession,
+  FoodItem,
   MealPlan,
+  NutritionGoals,
   SplitConfig,
   SplitDay,
   WorkoutSession,
@@ -19,6 +24,10 @@ export class WTrackDatabase extends Dexie {
   workoutSessions!: EntityTable<WorkoutSession, 'id'>;
   exerciseSessions!: EntityTable<ExerciseSession, 'id'>;
   workoutSets!: EntityTable<WorkoutSet, 'id'>;
+  foods!: EntityTable<FoodItem, 'id'>;
+  nutritionGoals!: EntityTable<NutritionGoals, 'id'>;
+  dailyMealLogs!: EntityTable<DailyMealLog, 'id'>;
+  dailyMealSlots!: EntityTable<DailyMealSlot, 'id'>;
 
   constructor(name: string = WTRACK_DB_NAME) {
     super(name);
@@ -46,6 +55,32 @@ export class WTrackDatabase extends Dexie {
           if (!config.cycleStartDate) {
             const anchorDate = config.updatedAt ? new Date(config.updatedAt) : new Date();
             config.cycleStartDate = toLocalDateKey(anchorDate);
+          }
+        });
+      });
+
+    this.version(3)
+      .stores({
+        exercises: 'id, name, createdAt, updatedAt',
+        splitDays: 'id, dayIndex, type, mealPlanId',
+        splitConfig: 'id',
+        mealPlans: 'id, name',
+        workoutSessions: 'id, &date, splitDayId, isRestOverride',
+        exerciseSessions: 'id, workoutSessionId, exerciseId, orderIndex, [workoutSessionId+orderIndex]',
+        workoutSets: 'id, exerciseSessionId, setNumber, completedAt, [exerciseSessionId+setNumber]',
+        foods: 'id, name, createdAt, updatedAt',
+        nutritionGoals: 'id',
+        dailyMealLogs: 'id, &date, mealPlanId',
+        dailyMealSlots: 'id, dailyMealLogId, slotType, orderIndex, [dailyMealLogId+orderIndex]',
+      })
+      .upgrade(async (tx) => {
+        const mealPlansTable = tx.table<MealPlan>('mealPlans');
+        await mealPlansTable.toCollection().modify((plan) => {
+          if (!Array.isArray(plan.slots)) {
+            plan.slots = STANDARD_MEAL_SLOTS.map(({ slotType }) => ({
+              slotType,
+              items: [],
+            }));
           }
         });
       });

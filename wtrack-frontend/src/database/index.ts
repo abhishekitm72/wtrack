@@ -6,3 +6,6 @@ export * from './repositories/mealPlan.repository.ts';
 export * from './repositories/workoutSession.repository.ts';
 export * from './repositories/exerciseSession.repository.ts';
 export * from './repositories/workoutSet.repository.ts';
+export * from './repositories/food.repository.ts';
+export * from './repositories/nutritionGoals.repository.ts';
+export * from './repositories/dailyMealLog.repository.ts';
