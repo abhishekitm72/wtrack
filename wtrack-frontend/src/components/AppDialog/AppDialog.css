@@ -1,4 +1,4 @@
-.wtrack-app-dialog__title-row {
+.MuiDialogTitle-root.wtrack-app-dialog__title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8,7 +8,7 @@
   background-color: var(--color-surface);
 }
 
-.wtrack-app-dialog__title-row--fullscreen {
+.MuiDialogTitle-root.wtrack-app-dialog__title-row--fullscreen {
   padding-top: calc(var(--spacing-3) + var(--safe-area-top));
   padding-left: calc(var(--spacing-4) + var(--safe-area-left));
   padding-right: calc(var(--spacing-4) + var(--safe-area-right));
@@ -19,29 +19,37 @@
   color: var(--color-text-secondary);
 }
 
-.wtrack-app-dialog__content {
-  padding: var(--spacing-4);
-  background-color: var(--color-bg);
+.MuiDialogContent-root.wtrack-app-dialog__content,
+.MuiDialogTitle-root + .MuiDialogContent-root.wtrack-app-dialog__content {
+  padding: var(--spacing-5) var(--spacing-4) var(--spacing-5);
+  padding-left: calc(var(--spacing-4) + var(--safe-area-left));
+  padding-right: calc(var(--spacing-4) + var(--safe-area-right));
+  background-color: var(--color-surface);
 }
 
-.wtrack-app-dialog__actions {
+.MuiDialogActions-root.wtrack-app-dialog__actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-5);
+  padding: var(--spacing-3) var(--spacing-4);
   border-top: 1px solid var(--color-divider);
   background-color: var(--color-surface);
 }
 
-.wtrack-app-dialog__actions--fullscreen {
+.MuiDialogActions-root.wtrack-app-dialog__actions--fullscreen {
   padding-left: calc(var(--spacing-4) + var(--safe-area-left));
   padding-right: calc(var(--spacing-4) + var(--safe-area-right));
-  padding-bottom: calc(var(--spacing-3) + var(--safe-area-bottom));
+  padding-bottom: calc(var(--spacing-4) + var(--safe-area-bottom));
 }
 
 @media (min-width: 600px) {
-  .wtrack-app-dialog__content {
-    padding: var(--spacing-5);
+  .MuiDialogContent-root.wtrack-app-dialog__content,
+  .MuiDialogTitle-root + .MuiDialogContent-root.wtrack-app-dialog__content {
+    padding: var(--spacing-6) var(--spacing-5);
+  }
+
+  .MuiDialogActions-root.wtrack-app-dialog__actions {
+    padding: var(--spacing-3) var(--spacing-5);
   }
 }
