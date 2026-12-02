@@ -285,13 +285,13 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
     {
       value: 'light',
       title: 'Light',
-      description: 'Clean warm light surface for bright daytime sessions.',
+      description: 'Bright surface for daytime use.',
       icon: <LightModeOutlinedIcon fontSize="small" />,
     },
     {
       value: 'dark',
       title: 'Dark',
-      description: 'Low-glare dark canvas for gym floors and evening logging.',
+      description: 'Low-glare dark canvas for evening or gym lighting.',
       icon: <DarkModeOutlinedIcon fontSize="small" />,
     },
     {
@@ -339,6 +339,26 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
     );
   };
 
+  const renderDetailHeaderBadge = (section: ProfileSection) => {
+    if (section === 'apple-watch') {
+      return (
+        <AppBadge
+          label={apple.appleWatchConnected ? 'Connected' : 'Not Connected'}
+          tone={apple.appleWatchConnected ? 'success' : 'default'}
+        />
+      );
+    }
+    if (section === 'apple-fitness') {
+      return (
+        <AppBadge
+          label={apple.appleFitnessConnected ? 'Connected' : 'Not Connected'}
+          tone={apple.appleFitnessConnected ? 'success' : 'default'}
+        />
+      );
+    }
+    return null;
+  };
+
   const renderDetailContent = (section: ProfileSection) => {
     switch (section) {
       case 'user-details':
@@ -348,85 +368,68 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
             onSubmit={(event) => void handleSaveDetails(event)}
             noValidate
           >
-            <div className="wtrack-profile__detail-intro">
-              <div className="wtrack-profile__detail-emblem" aria-hidden="true">
-                <PersonOutlineIcon fontSize="large" />
-              </div>
-              <h2 className="wtrack-profile__detail-heading">Personal Details</h2>
-              <p className="wtrack-profile__detail-sub">
-                Keep your name, age, mobile number, and email updated on this device.
-              </p>
-            </div>
-
             {detailsFeedback ? (
               <Alert severity={detailsFeedback.severity}>{detailsFeedback.message}</Alert>
             ) : null}
 
-            <div className="wtrack-profile__soft-panel">
-              <div className="wtrack-profile__field-grid">
-                <AppTextField
-                  id="profile-name"
-                  label="Full Name"
-                  value={nameInput}
-                  onChange={(next) => {
-                    setNameInput(next);
-                    setDetailsFeedback(null);
-                  }}
-                  placeholder="e.g., Alex Morgan"
-                  maxLength={MAX_PROFILE_NAME_LENGTH}
-                  disabled={savingDetails}
-                />
+            <div className="wtrack-profile__field-grid">
+              <AppTextField
+                id="profile-name"
+                label="Full Name"
+                value={nameInput}
+                onChange={(next) => {
+                  setNameInput(next);
+                  setDetailsFeedback(null);
+                }}
+                placeholder="e.g., Alex Morgan"
+                maxLength={MAX_PROFILE_NAME_LENGTH}
+                disabled={savingDetails}
+              />
 
-                <AppTextField
-                  id="profile-age"
-                  label="Age"
-                  type="number"
-                  value={ageInput}
-                  onChange={(next) => {
-                    setAgeInput(next);
-                    setDetailsFeedback(null);
-                  }}
-                  placeholder="e.g., 28"
-                  disabled={savingDetails}
-                />
+              <AppTextField
+                id="profile-age"
+                label="Age"
+                type="number"
+                value={ageInput}
+                onChange={(next) => {
+                  setAgeInput(next);
+                  setDetailsFeedback(null);
+                }}
+                placeholder="e.g., 28"
+                disabled={savingDetails}
+              />
 
-                <AppTextField
-                  id="profile-mobile"
-                  label="Mobile Number"
-                  type="tel"
-                  value={mobileInput}
-                  onChange={(next) => {
-                    setMobileInput(next);
-                    setDetailsFeedback(null);
-                  }}
-                  placeholder="e.g., +91 98765 43210"
-                  maxLength={MAX_PROFILE_MOBILE_LENGTH}
-                  disabled={savingDetails}
-                />
+              <AppTextField
+                id="profile-mobile"
+                label="Mobile Number"
+                type="tel"
+                value={mobileInput}
+                onChange={(next) => {
+                  setMobileInput(next);
+                  setDetailsFeedback(null);
+                }}
+                placeholder="e.g., +91 98765 43210"
+                maxLength={MAX_PROFILE_MOBILE_LENGTH}
+                disabled={savingDetails}
+              />
 
-                <AppTextField
-                  id="profile-email"
-                  label="Email"
-                  type="email"
-                  value={emailInput}
-                  onChange={(next) => {
-                    setEmailInput(next);
-                    setDetailsFeedback(null);
-                  }}
-                  placeholder="e.g., alex@example.com"
-                  maxLength={MAX_PROFILE_EMAIL_LENGTH}
-                  disabled={savingDetails}
-                />
-              </div>
+              <AppTextField
+                id="profile-email"
+                label="Email"
+                type="email"
+                value={emailInput}
+                onChange={(next) => {
+                  setEmailInput(next);
+                  setDetailsFeedback(null);
+                }}
+                placeholder="e.g., alex@example.com"
+                maxLength={MAX_PROFILE_EMAIL_LENGTH}
+                disabled={savingDetails}
+              />
             </div>
 
-            <div className="wtrack-profile__pill-cta-wrap">
-              <AppButton
-                type="submit"
-                label="Save Details"
-                loading={savingDetails}
-                className="wtrack-profile__pill-cta"
-              />
+            <div className="wtrack-profile__actions">
+              <AppButton type="submit" label="Save Details" loading={savingDetails} />
             </div>
           </form>
         );
@@ -438,24 +441,12 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
             onSubmit={(event) => void handleSaveGoals(event)}
             noValidate
           >
-            <div className="wtrack-profile__detail-intro">
-              <div className="wtrack-profile__detail-emblem" aria-hidden="true">
-                <FlagOutlinedIcon fontSize="large" />
-              </div>
-              <h2 className="wtrack-profile__detail-heading">Daily &amp; Body Goals</h2>
-              <p className="wtrack-profile__detail-sub">
-                Define your daily calories, macros, and body measurement targets.
-              </p>
-            </div>
-
             {goalsFeedback ? (
               <Alert severity={goalsFeedback.severity}>{goalsFeedback.message}</Alert>
             ) : null}
 
-            <div className="wtrack-profile__soft-panel">
-              <div className="wtrack-profile__panel-header">
-                <span className="wtrack-profile__panel-eyebrow">Meal &amp; Nutrition Goals</span>
-              </div>
+            <div className="wtrack-profile__section">
+              <span className="wtrack-profile__section-label">Meal &amp; Nutrition Goals</span>
 
               <div className="wtrack-profile__field-grid">
                 <AppNumberInput
@@ -531,10 +522,8 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
               </div>
             </div>
 
-            <div className="wtrack-profile__soft-panel">
-              <div className="wtrack-profile__panel-header">
-                <span className="wtrack-profile__panel-eyebrow">Body Stats Goals</span>
-              </div>
+            <div className="wtrack-profile__section wtrack-profile__section-divider">
+              <span className="wtrack-profile__section-label">Body Stats Goals</span>
 
               <div className="wtrack-profile__field-grid">
                 <AppTextField
@@ -612,107 +601,74 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
               </div>
             </div>
 
-            <div className="wtrack-profile__pill-cta-wrap">
-              <AppButton
-                type="submit"
-                label="Save Goals"
-                loading={savingGoals}
-                className="wtrack-profile__pill-cta"
-              />
+            <div className="wtrack-profile__actions">
+              <AppButton type="submit" label="Save Goals" loading={savingGoals} />
             </div>
           </form>
         );
 
       case 'appearance':
         return (
-          <div className="wtrack-profile__form">
-            <div className="wtrack-profile__detail-intro">
-              <div className="wtrack-profile__detail-emblem" aria-hidden="true">
-                <PaletteOutlinedIcon fontSize="large" />
-              </div>
-              <h2 className="wtrack-profile__detail-heading">Customize Appearance</h2>
-              <p className="wtrack-profile__detail-sub">
-                Choose how wtrack looks across your phone, tablet, and desktop.
-              </p>
-            </div>
-
-            <div
-              className="wtrack-profile__theme-list"
-              role="radiogroup"
-              aria-label="Theme preference"
-            >
-              {themeOptions.map((option) => {
-                const selected = preference === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    className={[
-                      'wtrack-profile__theme-card',
-                      selected ? 'wtrack-profile__theme-card--active' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    onClick={() => setThemePreference(option.value)}
-                  >
-                    <span className="wtrack-profile__theme-card-left">
-                      <span className="wtrack-profile__theme-icon" aria-hidden="true">
-                        {option.icon}
-                      </span>
-                      <span className="wtrack-profile__theme-copy">
-                        <Typography variant="h4" component="span">
-                          {option.title}
-                        </Typography>
-                        <Typography variant="caption" className="wtrack-profile__theme-desc">
-                          {option.description}
-                        </Typography>
-                      </span>
+          <div
+            className="wtrack-profile__theme-list"
+            role="radiogroup"
+            aria-label="Theme preference"
+          >
+            {themeOptions.map((option) => {
+              const selected = preference === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={[
+                    'wtrack-profile__theme-card',
+                    selected ? 'wtrack-profile__theme-card--active' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={() => setThemePreference(option.value)}
+                >
+                  <span className="wtrack-profile__theme-card-left">
+                    <span className="wtrack-profile__theme-icon" aria-hidden="true">
+                      {option.icon}
                     </span>
+                    <span className="wtrack-profile__theme-copy">
+                      <Typography variant="body1" fontWeight={600} component="span">
+                        {option.title}
+                      </Typography>
+                      <Typography variant="caption" className="wtrack-profile__theme-desc">
+                        {option.description}
+                      </Typography>
+                    </span>
+                  </span>
 
-                    {selected ? (
-                      <CheckCircleIcon color="primary" fontSize="small" aria-hidden="true" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
+                  {selected ? (
+                    <CheckCircleIcon color="primary" fontSize="small" aria-hidden="true" />
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
         );
 
       case 'apple-watch':
         return (
           <div className="wtrack-profile__form">
-            <div className="wtrack-profile__detail-intro">
-              <div className="wtrack-profile__detail-emblem" aria-hidden="true">
-                <WatchOutlinedIcon fontSize="large" />
-              </div>
-              <h2 className="wtrack-profile__detail-heading">Apple Watch</h2>
-              <p className="wtrack-profile__detail-sub">
-                Sync live strength sessions, heart rate zones, and wrist rest-timer alerts.
-              </p>
-              <AppBadge
-                label={apple.appleWatchConnected ? 'Connected' : 'Not Connected'}
-                tone={apple.appleWatchConnected ? 'success' : 'default'}
-              />
-            </div>
-
             {appleFeedback ? (
               <Alert severity={appleFeedback.severity}>{appleFeedback.message}</Alert>
             ) : null}
 
-            <div className="wtrack-profile__soft-panel">
-              <AppTextField
-                id="apple-watch-device-name"
-                label="Paired Watch Name"
-                value={deviceNameInput}
-                onChange={setDeviceNameInput}
-                placeholder="e.g., Apple Watch Series 10"
-                maxLength={MAX_APPLE_DEVICE_NAME_LENGTH}
-                disabled={appleBusy}
-              />
-            </div>
+            <AppTextField
+              id="apple-watch-device-name"
+              label="Paired Watch Name"
+              value={deviceNameInput}
+              onChange={setDeviceNameInput}
+              placeholder="e.g., Apple Watch Series 10"
+              maxLength={MAX_APPLE_DEVICE_NAME_LENGTH}
+              disabled={appleBusy}
+            />
 
             <div className="wtrack-profile__toggle-group">
               <div className="wtrack-profile__toggle-row">
@@ -755,7 +711,7 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
                     Rest Timer Haptics
                   </Typography>
                   <Typography variant="caption" className="wtrack-profile__toggle-sub">
-                    Gentle wrist tap when rest between sets ends
+                    Wrist tap when rest between sets ends
                   </Typography>
                 </div>
                 <Switch
@@ -793,7 +749,7 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
               ) : null}
             </div>
 
-            <div className="wtrack-profile__pill-cta-wrap">
+            <div className="wtrack-profile__actions">
               <AppButton
                 label={
                   apple.appleWatchConnected ? 'Disconnect Apple Watch' : 'Connect Apple Watch'
@@ -801,7 +757,6 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
                 variant={apple.appleWatchConnected ? 'outlined' : 'contained'}
                 color={apple.appleWatchConnected ? 'inherit' : 'primary'}
                 loading={appleBusy}
-                className="wtrack-profile__pill-cta"
                 onClick={() =>
                   void handleUpdateApple(
                     {
@@ -824,20 +779,6 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
       case 'apple-fitness':
         return (
           <div className="wtrack-profile__form">
-            <div className="wtrack-profile__detail-intro">
-              <div className="wtrack-profile__detail-emblem" aria-hidden="true">
-                <FavoriteBorderOutlinedIcon fontSize="large" />
-              </div>
-              <h2 className="wtrack-profile__detail-heading">Apple Fitness &amp; Health</h2>
-              <p className="wtrack-profile__detail-sub">
-                Connect your Move, Exercise, and Stand rings with daily nutrition and body stats.
-              </p>
-              <AppBadge
-                label={apple.appleFitnessConnected ? 'Connected' : 'Not Connected'}
-                tone={apple.appleFitnessConnected ? 'success' : 'default'}
-              />
-            </div>
-
             {appleFeedback ? (
               <Alert severity={appleFeedback.severity}>{appleFeedback.message}</Alert>
             ) : null}
@@ -922,12 +863,12 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
               ) : null}
             </div>
 
-            <Alert severity="info">
-              Preferences are stored offline on this device. Direct HealthKit background sync
-              activates when paired through the iOS companion bridge.
-            </Alert>
+            <Typography variant="caption" className="wtrack-profile__toggle-sub">
+              Sync preferences are stored locally on this device and activate when paired with the
+              iOS HealthKit bridge.
+            </Typography>
 
-            <div className="wtrack-profile__pill-cta-wrap">
+            <div className="wtrack-profile__actions">
               <AppButton
                 label={
                   apple.appleFitnessConnected
@@ -937,7 +878,6 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
                 variant={apple.appleFitnessConnected ? 'outlined' : 'contained'}
                 color={apple.appleFitnessConnected ? 'inherit' : 'primary'}
                 loading={appleBusy}
-                className="wtrack-profile__pill-cta"
                 onClick={() =>
                   void handleUpdateApple(
                     {
@@ -973,8 +913,8 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
         <div className="wtrack-profile__shell">
           {showMenuPane ? (
             <div className="wtrack-profile__pane wtrack-profile__pane--menu">
-              <div className="wtrack-profile__topbar">
-                {onBack ? (
+              {onBack ? (
+                <div className="wtrack-profile__menu-topbar">
                   <button
                     type="button"
                     aria-label="Go back"
@@ -983,20 +923,16 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
                   >
                     <ArrowBackIcon fontSize="small" />
                   </button>
-                ) : (
-                  <span />
-                )}
-                <h1 className="wtrack-profile__topbar-title">Profile</h1>
-                <span />
-              </div>
+                </div>
+              ) : null}
 
               <div className="wtrack-profile__hero">
                 <div className="wtrack-profile__avatar-ring" aria-hidden="true">
                   {initials || <PersonOutlineIcon fontSize="large" />}
                 </div>
-                <h2 className="wtrack-profile__hero-name">
+                <h1 className="wtrack-profile__hero-name">
                   {snapshot.profile.name || 'Your Profile'}
-                </h2>
+                </h1>
                 <p className="wtrack-profile__hero-sub">
                   {snapshot.profile.email || 'Tap User Details to complete your profile'}
                 </p>
@@ -1032,29 +968,30 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
 
           {showDetailPane && displayedDetailSection ? (
             <div className="wtrack-profile__pane wtrack-profile__pane--detail">
-              <div className="wtrack-profile__topbar">
-                {!isDesktop ? (
-                  <button
-                    type="button"
-                    aria-label="Back to Profile"
-                    className="wtrack-profile__back-circle"
-                    onClick={() => setActiveSection(null)}
-                  >
-                    <ArrowBackIcon fontSize="small" />
-                  </button>
-                ) : (
-                  <span />
-                )}
-                {isDesktop ? (
-                  <h2 className="wtrack-profile__topbar-title">
-                    {PROFILE_SECTION_TITLES[displayedDetailSection]}
-                  </h2>
-                ) : (
-                  <h1 className="wtrack-profile__topbar-title">
-                    {PROFILE_SECTION_TITLES[displayedDetailSection]}
-                  </h1>
-                )}
-                <span />
+              <div className="wtrack-profile__detail-header">
+                <div className="wtrack-profile__detail-header-left">
+                  {!isDesktop ? (
+                    <button
+                      type="button"
+                      aria-label="Back to Profile"
+                      className="wtrack-profile__back-circle"
+                      onClick={() => setActiveSection(null)}
+                    >
+                      <ArrowBackIcon fontSize="small" />
+                    </button>
+                  ) : null}
+                  {isDesktop ? (
+                    <h2 className="wtrack-profile__detail-title">
+                      {PROFILE_SECTION_TITLES[displayedDetailSection]}
+                    </h2>
+                  ) : (
+                    <h1 className="wtrack-profile__detail-title">
+                      {PROFILE_SECTION_TITLES[displayedDetailSection]}
+                    </h1>
+                  )}
+                </div>
+
+                {renderDetailHeaderBadge(displayedDetailSection)}
               </div>
 
               <div className="wtrack-profile__detail-body">

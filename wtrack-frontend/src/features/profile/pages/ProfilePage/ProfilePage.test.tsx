@@ -36,10 +36,8 @@ describe('ProfilePage', () => {
       </AppThemeProvider>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
-
-    // All 5 menu items exist in order
-    const menuNav = screen.getByRole('navigation', { name: 'Profile menu' });
+    const menuNav = await screen.findByRole('navigation', { name: 'Profile menu' });
+    expect(screen.queryByRole('heading', { name: /^profile$/i })).not.toBeInTheDocument();
     const buttons = Array.from(menuNav.querySelectorAll('button')).map((b) => b.textContent);
     expect(buttons[0]).toContain('User Details');
     expect(buttons[1]).toContain('Goals');

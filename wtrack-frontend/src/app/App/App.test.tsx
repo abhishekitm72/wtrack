@@ -56,7 +56,7 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /theme:/i })).not.toBeInTheDocument();
     const profileButtons = screen.getAllByRole('button', { name: 'Profile' });
     fireEvent.click(profileButtons[0]);
-    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
+    expect(await screen.findByRole('navigation', { name: 'Profile menu' })).toBeInTheDocument();
   });
 
   it('switches theme mode via Profile Appearance tab', async () => {
