@@ -10,6 +10,7 @@ export function SplitHubPage({
   database,
   todayDateKey,
   initialView = 'split',
+  onNavigateToGoals,
 }: SplitHubPageProps) {
   const [subView, setSubView] = useState<SplitSubView>(initialView);
 
@@ -20,6 +21,7 @@ export function SplitHubPage({
           database={database}
           todayDateKey={todayDateKey}
           onOpenExerciseLibrary={() => setSubView('exercises')}
+          onNavigateToGoals={onNavigateToGoals}
         />
       ) : (
         <>

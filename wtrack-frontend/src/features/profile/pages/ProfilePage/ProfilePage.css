@@ -368,6 +368,23 @@
   color: var(--color-text-secondary);
 }
 
+.wtrack-profile__split-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-subtle);
+}
+
+.wtrack-profile__split-error {
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
 /* Simple Informative Toggle Rows */
 .wtrack-profile__toggle-group {
   border: 1px solid var(--color-border);

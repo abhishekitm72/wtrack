@@ -6,6 +6,7 @@ import {
   getAppleIntegrationSettings,
   getBodyStatsGoals,
   getNutritionGoals,
+  getSplitState,
   getUserProfile,
   type WTrackDatabase,
 } from '../../../../database/index.ts';
@@ -87,9 +88,17 @@ describe('ProfilePage', () => {
     fireEvent.change(screen.getByLabelText(/target weight/i), { target: { value: '72.5' } });
     fireEvent.change(screen.getByLabelText(/target body fat/i), { target: { value: '14' } });
     fireEvent.change(screen.getByLabelText(/target waist/i), { target: { value: '78' } });
+
+    // Workout Split Setup lives in Goals (default 4 working + 1 rest = 5-day repeating cycle)
+    expect(screen.getByText(/4 working \+ 1 rest = 5-day repeating cycle/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Working Days' }), {
+      target: { value: '5' },
+    });
+    expect(screen.getByText(/5 working \+ 1 rest = 6-day repeating cycle/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /save goals/i }));
 
-    expect(await screen.findByText('Meal & body stats goals saved.')).toBeInTheDocument();
+    expect(await screen.findByText('Goals & split setup saved.')).toBeInTheDocument();
 
     const storedNutrition = await getNutritionGoals(testDb);
     expect(storedNutrition.calories).toBe(2060);
@@ -100,6 +109,10 @@ describe('ProfilePage', () => {
     expect(storedBodyGoals.targetWeightKg).toBe(72.5);
     expect(storedBodyGoals.targetBodyFatPercent).toBe(14);
     expect(storedBodyGoals.targetWaistCm).toBe(78);
+    const storedSplit = await getSplitState(testDb);
+    expect(storedSplit.cycleLength).toBe(6);
+    expect(storedSplit.days.filter((d) => d.type === 'workout')).toHaveLength(5);
+    expect(storedSplit.days.filter((d) => d.type === 'rest')).toHaveLength(1);
 
     // 3. Appearance
     fireEvent.click(screen.getByRole('button', { name: 'Back to Profile' }));

@@ -1,20 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add';
-import TuneIcon from '@mui/icons-material/Tune';
-import { Alert, CircularProgress, Typography, useMediaQuery, useTheme } from '@mui/material';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
+import { Alert, CircularProgress, useMediaQuery, useTheme } from '@mui/material';
 import {
-  AppBadge,
   AppButton,
   AppCard,
   AppDialog,
-  AppNumberInput,
+  AppEmptyState,
   AppPageHeader,
   ConfirmDialog,
 } from '../../../../components/index.ts';
-import {
-  MAX_SPLIT_CYCLE_DAYS,
-  MIN_SPLIT_CYCLE_DAYS,
-} from '../../../../constants/split.constants.ts';
 import type { SplitDay } from '../../../../database/index.ts';
 import { toLocalDateKey } from '../../../../utils/date.ts';
 import { resolveScheduledSplitDay } from '../../../today/services/splitCycle.service.ts';
@@ -31,15 +27,16 @@ import {
   canAddSplitDay,
   canDeleteSplitDay,
   formatDeleteDayWarning,
-  validateSplitComposition,
   type SplitPageProps,
 } from './SplitPage.ts';
 import './SplitPage.css';
 
-const DEFAULT_WORKING_DAYS = Math.max(1, MIN_SPLIT_CYCLE_DAYS - 1);
-const DEFAULT_REST_DAYS = Math.max(0, MIN_SPLIT_CYCLE_DAYS - DEFAULT_WORKING_DAYS);
-
-export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: SplitPageProps) {
+export function SplitPage({
+  database,
+  todayDateKey,
+  onOpenExerciseLibrary,
+  onNavigateToGoals,
+}: SplitPageProps) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -50,7 +47,6 @@ export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: Spl
     restOverrideDates,
     loading,
     error,
-    applySplitComposition,
     createDay,
     saveDay,
     removeDay,
@@ -64,11 +60,6 @@ export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: Spl
 
   const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
   const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
-
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [workingDaysInput, setWorkingDaysInput] = useState<number>(DEFAULT_WORKING_DAYS);
-  const [restDaysInput, setRestDaysInput] = useState<number>(DEFAULT_REST_DAYS);
-  const [applyingSetup, setApplyingSetup] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<SplitDay | null>(null);
   const [deletingDay, setDeletingDay] = useState(false);
@@ -114,30 +105,6 @@ export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: Spl
     () => splitState.days.find((day) => day.id === selectedDayId) ?? null,
     [splitState.days, selectedDayId],
   );
-
-  const compositionError = validateSplitComposition(workingDaysInput, restDaysInput);
-  const totalCyclePreview = workingDaysInput + restDaysInput;
-
-  const handleOpenSetupDialog = () => {
-    setWorkingDaysInput(summary.workoutDays > 0 ? summary.workoutDays : DEFAULT_WORKING_DAYS);
-    setRestDaysInput(summary.totalDays > 0 ? summary.restDays : DEFAULT_REST_DAYS);
-    setActionError(null);
-    setSetupOpen(true);
-  };
-
-  const handleApplyComposition = async () => {
-    if (compositionError) return;
-    setApplyingSetup(true);
-    setActionError(null);
-    try {
-      await applySplitComposition(workingDaysInput, restDaysInput);
-      setSetupOpen(false);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to configure split cycle.');
-    } finally {
-      setApplyingSetup(false);
-    }
-  };
 
   const handleSelectDay = (dayId: string) => {
     setSelectedDayId(dayId);
@@ -188,51 +155,6 @@ export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: Spl
 
   const displayedError = actionError ?? error;
 
-  const renderCompositionControls = () => (
-    <>
-      <div className="wtrack-split-page__setup-grid">
-        <AppNumberInput
-          id="split-working-days"
-          label="Working Days"
-          ariaLabel="Working Days"
-          value={workingDaysInput}
-          onChange={setWorkingDaysInput}
-          min={1}
-          max={MAX_SPLIT_CYCLE_DAYS}
-          step={1}
-          unit="days"
-        />
-        <AppNumberInput
-          id="split-rest-days"
-          label="Rest Days"
-          ariaLabel="Rest Days"
-          value={restDaysInput}
-          onChange={setRestDaysInput}
-          min={0}
-          max={MAX_SPLIT_CYCLE_DAYS - 1}
-          step={1}
-          unit="days"
-        />
-      </div>
-
-      <div className="wtrack-split-page__setup-summary">
-        <Typography variant="body2" fontWeight={600}>
-          {workingDaysInput} working + {restDaysInput} rest = {totalCyclePreview}-day repeating cycle
-        </Typography>
-        <AppBadge
-          label={`Allowed: ${MIN_SPLIT_CYCLE_DAYS}–${MAX_SPLIT_CYCLE_DAYS} days`}
-          tone={compositionError ? 'warning' : 'secondary'}
-        />
-      </div>
-
-      {compositionError ? (
-        <span role="alert" className="wtrack-split-page__setup-error">
-          {compositionError}
-        </span>
-      ) : null}
-    </>
-  );
-
   const editorNode = selectedDay ? (
     <SplitDayEditor
       day={selectedDay}
@@ -269,28 +191,16 @@ export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: Spl
         subtitle={
           summary.totalDays > 0
             ? `Repeating ${summary.totalDays}-day cycle · ${summary.workoutDays} working, ${summary.restDays} rest`
-            : 'Choose your working days and rest days to create a repeating calendar cycle.'
+            : 'Configure working and rest days in Profile → Goals, then assign exercises and meal plans here.'
         }
         actions={
-          splitState.days.length > 0 ? (
-            <>
-              <AppButton
-                label="Split Setup"
-                variant="outlined"
-                color="secondary"
-                size="small"
-                startIcon={<TuneIcon fontSize="small" />}
-                onClick={handleOpenSetupDialog}
-              />
-              {canAddSplitDay(splitState.days.length) ? (
-                <AppButton
-                  label="Add Day"
-                  size="small"
-                  startIcon={<AddIcon fontSize="small" />}
-                  onClick={() => void handleAddDay()}
-                />
-              ) : null}
-            </>
+          splitState.days.length > 0 && canAddSplitDay(splitState.days.length) ? (
+            <AppButton
+              label="Add Day"
+              size="small"
+              startIcon={<AddIcon fontSize="small" />}
+              onClick={() => void handleAddDay()}
+            />
           ) : undefined
         }
       />
@@ -302,20 +212,20 @@ export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: Spl
           <CircularProgress />
         </div>
       ) : splitState.days.length === 0 ? (
-        <AppCard
-          title="Choose Your Split Cycle"
-          description="Select how many working days and rest days you want. Your split will repeat continuously on the calendar."
-        >
-          <div className="wtrack-split-page__setup-card">
-            {renderCompositionControls()}
-            <AppButton
-              label="Create Split"
-              disabled={Boolean(compositionError)}
-              loading={applyingSetup}
-              onClick={() => void handleApplyComposition()}
-            />
-          </div>
-        </AppCard>
+        <AppEmptyState
+          icon={<CalendarMonthIcon />}
+          title="No workout split configured yet"
+          description="Set your working days and rest days in Profile → Goals to generate your repeating split cycle."
+          primaryAction={
+            onNavigateToGoals
+              ? {
+                  label: 'Go to Goals',
+                  onClick: onNavigateToGoals,
+                  startIcon: <FlagOutlinedIcon />,
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="wtrack-split-page__layout">
           <div className="wtrack-split-page__days-list" aria-label="Split cycle days">
@@ -356,35 +266,6 @@ export function SplitPage({ database, todayDateKey, onOpenExerciseLibrary }: Spl
           {editorNode}
         </AppDialog>
       ) : null}
-
-      <AppDialog
-        open={setupOpen}
-        title="Split Cycle Setup"
-        subtitle="Adjust working days and rest days. Existing day plans are preserved where possible."
-        maxWidth="sm"
-        fullScreenOnMobile={false}
-        disableClose={applyingSetup}
-        onClose={() => setSetupOpen(false)}
-        actions={
-          <>
-            <AppButton
-              label="Cancel"
-              variant="outlined"
-              color="inherit"
-              disabled={applyingSetup}
-              onClick={() => setSetupOpen(false)}
-            />
-            <AppButton
-              label="Update Split"
-              disabled={Boolean(compositionError)}
-              loading={applyingSetup}
-              onClick={() => void handleApplyComposition()}
-            />
-          </>
-        }
-      >
-        <div className="wtrack-split-page__setup-card">{renderCompositionControls()}</div>
-      </AppDialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

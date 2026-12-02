@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  configureSplitComposition,
   createDefaultAppleIntegration,
   createDefaultBodyStatsGoals,
   createDefaultNutritionGoals,
@@ -8,6 +9,7 @@ import {
   getAppleIntegrationSettings,
   getBodyStatsGoals,
   getNutritionGoals,
+  getSplitState,
   getUserProfile,
   saveAppleIntegrationSettings,
   saveBodyStatsGoals,
@@ -16,6 +18,7 @@ import {
   type AppleIntegrationSettings,
   type BodyStatsGoals,
   type NutritionGoals,
+  type SplitState,
   type UpdateAppleIntegrationInput,
   type UpdateBodyStatsGoalsInput,
   type UpdateNutritionGoalsInput,
@@ -29,6 +32,7 @@ export interface ProfileSnapshot {
   nutritionGoals: NutritionGoals;
   bodyStatsGoals: BodyStatsGoals;
   appleIntegration: AppleIntegrationSettings;
+  splitState: SplitState;
 }
 
 export interface UseProfileResult {
@@ -38,6 +42,7 @@ export interface UseProfileResult {
   saveDetails: (input: UpdateUserProfileInput) => Promise<UserProfile>;
   saveMealGoals: (input: UpdateNutritionGoalsInput) => Promise<NutritionGoals>;
   saveBodyGoals: (input: UpdateBodyStatsGoalsInput) => Promise<BodyStatsGoals>;
+  saveSplitComposition: (workingDays: number, restDays: number) => Promise<SplitState>;
   saveAppleSettings: (patch: UpdateAppleIntegrationInput) => Promise<AppleIntegrationSettings>;
 }
 
@@ -47,6 +52,7 @@ function createInitialSnapshot(): ProfileSnapshot {
     nutritionGoals: createDefaultNutritionGoals(),
     bodyStatsGoals: createDefaultBodyStatsGoals(),
     appleIntegration: createDefaultAppleIntegration(),
+    splitState: { cycleLength: 0, cycleStartDate: null, days: [] },
   };
 }
 
@@ -60,17 +66,20 @@ export function useProfile(
 
   const load = useCallback(async () => {
     try {
-      const [profile, nutritionGoals, bodyStatsGoals, appleIntegration] = await Promise.all([
-        getUserProfile(database),
-        getNutritionGoals(database),
-        getBodyStatsGoals(database),
-        getAppleIntegrationSettings(database),
-      ]);
+      const [profile, nutritionGoals, bodyStatsGoals, appleIntegration, splitState] =
+        await Promise.all([
+          getUserProfile(database),
+          getNutritionGoals(database),
+          getBodyStatsGoals(database),
+          getAppleIntegrationSettings(database),
+          getSplitState(database),
+        ]);
       setSnapshot({
         profile,
         nutritionGoals,
         bodyStatsGoals,
         appleIntegration,
+        splitState,
       });
       setError(null);
     } catch (err) {
@@ -112,6 +121,15 @@ export function useProfile(
     [database],
   );
 
+  const saveSplitComposition = useCallback(
+    async (workingDays: number, restDays: number) => {
+      const saved = await configureSplitComposition(workingDays, restDays, database);
+      setSnapshot((prev) => ({ ...prev, splitState: saved }));
+      return saved;
+    },
+    [database],
+  );
+
   const saveAppleSettings = useCallback(
     async (patch: UpdateAppleIntegrationInput) => {
       const saved = await saveAppleIntegrationSettings(patch, database);
@@ -128,6 +146,7 @@ export function useProfile(
     saveDetails,
     saveMealGoals,
     saveBodyGoals,
+    saveSplitComposition,
     saveAppleSettings,
   };
 }

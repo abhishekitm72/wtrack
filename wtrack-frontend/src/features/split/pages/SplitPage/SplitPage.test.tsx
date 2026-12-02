@@ -83,6 +83,7 @@ describe('SplitPage', () => {
     const ex1 = await createExercise({ name: 'Bench Press', defaultSets: 4 }, testDb);
     const ex2 = await createExercise({ name: 'Cable Fly', defaultSets: 3 }, testDb);
     const plan = await createMealPlanRecord('High Protein Bulk', testDb);
+    await setCycleLength(MIN_SPLIT_CYCLE_DAYS, testDb);
 
     render(
       <AppThemeProvider>
@@ -90,13 +91,12 @@ describe('SplitPage', () => {
       </AppThemeProvider>,
     );
 
-    // Empty state offers Working Days + Rest Days configuration -> Create Split (default 4 working + 1 rest = 5 days)
-    expect(await screen.findByText(/choose your split cycle/i)).toBeInTheDocument();
-    expect(screen.getByText(/4 working \+ 1 rest = 5-day repeating cycle/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /create split/i }));
+    // Split Setup is moved to Profile -> Goals (not on SplitPage)
+    expect(await screen.findByRole('button', { name: 'Configure Day 1' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /split setup/i })).not.toBeInTheDocument();
 
     // Open Day 1 editor
-    fireEvent.click(await screen.findByRole('button', { name: 'Configure Day 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Configure Day 1' }));
 
     // Open Select Exercises picker (in mobile dialog or desktop panel)
     const selectButtons = await screen.findAllByRole('button', { name: /add exercises|select exercises/i });

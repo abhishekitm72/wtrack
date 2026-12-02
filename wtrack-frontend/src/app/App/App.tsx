@@ -16,7 +16,10 @@ import {
 } from '@mui/material';
 import { getUserProfile, type UserProfile } from '../../database/index.ts';
 import { MealsHubPage } from '../../features/meals/pages/MealsHubPage/MealsHubPage.tsx';
-import { getProfileInitials } from '../../features/profile/pages/ProfilePage/ProfilePage.ts';
+import {
+  getProfileInitials,
+  type ProfileSection,
+} from '../../features/profile/pages/ProfilePage/ProfilePage.ts';
 import { ProfilePage } from '../../features/profile/pages/ProfilePage/ProfilePage.tsx';
 import { SplitHubPage } from '../../features/split/pages/SplitHubPage/SplitHubPage.tsx';
 import { TodayPage } from '../../features/today/pages/TodayPage/TodayPage.tsx';
@@ -38,12 +41,14 @@ export default function App({
   const [lastMainTab, setLastMainTab] = useState<Exclude<ActiveTab, 'profile'>>(
     initialTab === 'profile' ? 'today' : initialTab,
   );
+  const [profileInitialSection, setProfileInitialSection] = useState<ProfileSection | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
-  const handleSelectTab = (next: ActiveTab) => {
+  const handleSelectTab = (next: ActiveTab, profileSection: ProfileSection | null = null) => {
     if (next !== 'profile') {
       setLastMainTab(next);
     }
+    setProfileInitialSection(profileSection);
     setActiveTab(next);
   };
 
@@ -79,7 +84,13 @@ export default function App({
           />
         );
       case 'split':
-        return <SplitHubPage database={database} todayDateKey={todayDateKey} />;
+        return (
+          <SplitHubPage
+            database={database}
+            todayDateKey={todayDateKey}
+            onNavigateToGoals={() => handleSelectTab('profile', 'goals')}
+          />
+        );
       case 'meals':
         return <MealsHubPage database={database} />;
       case 'you':
@@ -88,6 +99,7 @@ export default function App({
         return (
           <ProfilePage
             database={database}
+            initialSection={profileInitialSection}
             onProfileUpdated={setProfile}
             onBack={() => handleSelectTab(lastMainTab)}
           />

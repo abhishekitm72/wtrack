@@ -1,3 +1,4 @@
+import { MAX_SPLIT_CYCLE_DAYS, MIN_SPLIT_CYCLE_DAYS } from '../../../../constants/split.constants.ts';
 import type { UserProfile, WTrackDatabase } from '../../../../database/index.ts';
 
 export type ProfileSection =
@@ -9,8 +10,23 @@ export type ProfileSection =
 
 export interface ProfilePageProps {
   database?: WTrackDatabase;
+  initialSection?: ProfileSection | null;
   onProfileUpdated?: (profile: UserProfile) => void;
   onBack?: () => void;
+}
+
+export function validateSplitComposition(workingDays: number, restDays: number): string | null {
+  if (!Number.isInteger(workingDays) || workingDays < 1) {
+    return 'Select at least 1 working day.';
+  }
+  if (!Number.isInteger(restDays) || restDays < 0) {
+    return 'Rest days cannot be negative.';
+  }
+  const total = workingDays + restDays;
+  if (total < MIN_SPLIT_CYCLE_DAYS || total > MAX_SPLIT_CYCLE_DAYS) {
+    return `Total cycle must be between ${MIN_SPLIT_CYCLE_DAYS} and ${MAX_SPLIT_CYCLE_DAYS} days (currently ${total}).`;
+  }
+  return null;
 }
 
 export const PROFILE_SECTION_TITLES: Record<ProfileSection, string> = {

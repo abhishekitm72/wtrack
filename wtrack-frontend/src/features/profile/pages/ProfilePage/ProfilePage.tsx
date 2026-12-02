@@ -38,6 +38,10 @@ import {
   MAX_PROFILE_MOBILE_LENGTH,
   MAX_PROFILE_NAME_LENGTH,
 } from '../../../../constants/profile.constants.ts';
+import {
+  MAX_SPLIT_CYCLE_DAYS,
+  MIN_SPLIT_CYCLE_DAYS,
+} from '../../../../constants/split.constants.ts';
 import { useAppTheme } from '../../../../context/ThemeContext/ThemeContext.ts';
 import type { ThemePreference } from '../../../../styles/mui-theme.ts';
 import { calculateCaloriesFromMacros } from '../../../meals/services/nutrition.service.ts';
@@ -48,10 +52,14 @@ import {
   parseOptionalInteger,
   parseOptionalNumber,
   PROFILE_SECTION_TITLES,
+  validateSplitComposition,
   type ProfilePageProps,
   type ProfileSection,
 } from './ProfilePage.ts';
 import './ProfilePage.css';
+
+const DEFAULT_WORKING_DAYS = Math.max(1, MIN_SPLIT_CYCLE_DAYS - 1);
+const DEFAULT_REST_DAYS = Math.max(0, MIN_SPLIT_CYCLE_DAYS - DEFAULT_WORKING_DAYS);
 
 interface MenuEntry {
   id: ProfileSection;
@@ -61,7 +69,12 @@ interface MenuEntry {
   connected?: boolean;
 }
 
-export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageProps) {
+export function ProfilePage({
+  database,
+  initialSection = null,
+  onProfileUpdated,
+  onBack,
+}: ProfilePageProps) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -72,12 +85,19 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
     saveDetails,
     saveMealGoals,
     saveBodyGoals,
+    saveSplitComposition,
     saveAppleSettings,
   } = useProfile(database, onProfileUpdated);
 
   const { preference, resolvedMode, setThemePreference } = useAppTheme();
 
-  const [activeSection, setActiveSection] = useState<ProfileSection | null>(null);
+  const [activeSection, setActiveSection] = useState<ProfileSection | null>(initialSection);
+
+  useEffect(() => {
+    if (initialSection !== null) {
+      setActiveSection(initialSection);
+    }
+  }, [initialSection]);
 
   // User Details state
   const [nameInput, setNameInput] = useState('');
@@ -100,6 +120,8 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
   const [targetChestInput, setTargetChestInput] = useState('');
   const [targetArmInput, setTargetArmInput] = useState('');
   const [targetThighInput, setTargetThighInput] = useState('');
+  const [workingDaysInput, setWorkingDaysInput] = useState<number>(DEFAULT_WORKING_DAYS);
+  const [restDaysInput, setRestDaysInput] = useState<number>(DEFAULT_REST_DAYS);
   const [savingGoals, setSavingGoals] = useState(false);
   const [goalsFeedback, setGoalsFeedback] = useState<{
     severity: 'success' | 'error';
@@ -141,6 +163,19 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
     setDeviceNameInput(snapshot.appleIntegration.deviceName);
   }, [snapshot.appleIntegration.deviceName]);
 
+  useEffect(() => {
+    const days = snapshot.splitState.days;
+    if (days.length > 0) {
+      const workoutCount = days.filter((d) => d.type === 'workout').length;
+      const restCount = days.filter((d) => d.type === 'rest').length;
+      setWorkingDaysInput(workoutCount > 0 ? workoutCount : DEFAULT_WORKING_DAYS);
+      setRestDaysInput(restCount);
+    } else {
+      setWorkingDaysInput(DEFAULT_WORKING_DAYS);
+      setRestDaysInput(DEFAULT_REST_DAYS);
+    }
+  }, [snapshot.splitState.days]);
+
   const handleOpenSection = (section: ProfileSection) => {
     setActiveSection(section);
     setDetailsFeedback(null);
@@ -174,8 +209,15 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
     }
   };
 
+  const splitCompositionError = validateSplitComposition(workingDaysInput, restDaysInput);
+  const splitCyclePreview = workingDaysInput + restDaysInput;
+
   const handleSaveGoals = async (event?: FormEvent) => {
     event?.preventDefault();
+    if (splitCompositionError) {
+      setGoalsFeedback({ severity: 'error', message: splitCompositionError });
+      return;
+    }
     setSavingGoals(true);
     setGoalsFeedback(null);
     try {
@@ -194,7 +236,19 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
         targetArmCm: parseOptionalNumber(targetArmInput),
         targetThighCm: parseOptionalNumber(targetThighInput),
       });
-      setGoalsFeedback({ severity: 'success', message: 'Meal & body stats goals saved.' });
+
+      const currentDays = snapshot.splitState.days;
+      const currentWorkoutCount = currentDays.filter((d) => d.type === 'workout').length;
+      const currentRestCount = currentDays.filter((d) => d.type === 'rest').length;
+      if (
+        currentDays.length === 0 ||
+        currentWorkoutCount !== workingDaysInput ||
+        currentRestCount !== restDaysInput
+      ) {
+        await saveSplitComposition(workingDaysInput, restDaysInput);
+      }
+
+      setGoalsFeedback({ severity: 'success', message: 'Goals & split setup saved.' });
     } catch (err) {
       setGoalsFeedback({
         severity: 'error',
@@ -575,8 +629,67 @@ export function ProfilePage({ database, onProfileUpdated, onBack }: ProfilePageP
               </div>
             </div>
 
+            <div className="wtrack-profile__section wtrack-profile__section-divider">
+              <span className="wtrack-profile__section-label">Workout Split Setup</span>
+
+              <div className="wtrack-profile__field-grid">
+                <AppNumberInput
+                  id="profile-split-working-days"
+                  label="Working Days"
+                  ariaLabel="Working Days"
+                  value={workingDaysInput}
+                  onChange={(next) => {
+                    setWorkingDaysInput(next);
+                    setGoalsFeedback(null);
+                  }}
+                  min={1}
+                  max={MAX_SPLIT_CYCLE_DAYS}
+                  step={1}
+                  unit="days"
+                  disabled={savingGoals}
+                />
+                <AppNumberInput
+                  id="profile-split-rest-days"
+                  label="Rest Days"
+                  ariaLabel="Rest Days"
+                  value={restDaysInput}
+                  onChange={(next) => {
+                    setRestDaysInput(next);
+                    setGoalsFeedback(null);
+                  }}
+                  min={0}
+                  max={MAX_SPLIT_CYCLE_DAYS - 1}
+                  step={1}
+                  unit="days"
+                  disabled={savingGoals}
+                />
+              </div>
+
+              <div className="wtrack-profile__split-summary">
+                <Typography variant="body2" fontWeight={600}>
+                  {workingDaysInput} working + {restDaysInput} rest = {splitCyclePreview}-day
+                  repeating cycle
+                </Typography>
+                <AppBadge
+                  label={`Allowed: ${MIN_SPLIT_CYCLE_DAYS}–${MAX_SPLIT_CYCLE_DAYS} days`}
+                  tone={splitCompositionError ? 'warning' : 'secondary'}
+                />
+              </div>
+
+              {splitCompositionError ? (
+                <span role="alert" className="wtrack-profile__split-error">
+                  {splitCompositionError}
+                </span>
+              ) : null}
+            </div>
+
             <div className="wtrack-profile__actions">
-              <AppButton type="submit" label="Save Goals" loading={savingGoals} />
+              <AppButton
+                type="submit"
+                label="Save Goals"
+                disabled={Boolean(splitCompositionError)}
+                loading={savingGoals}
+              />
             </div>
           </form>
         );

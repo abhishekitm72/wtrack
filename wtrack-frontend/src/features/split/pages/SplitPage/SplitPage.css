@@ -11,38 +11,6 @@
   padding: var(--spacing-12) 0;
 }
 
-.wtrack-split-page__setup-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-  max-width: 36rem;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.wtrack-split-page__setup-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-4);
-}
-
-.wtrack-split-page__setup-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-  padding: var(--spacing-3) var(--spacing-4);
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-subtle);
-}
-
-.wtrack-split-page__setup-error {
-  color: var(--color-error);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
 .wtrack-split-page__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -61,12 +29,6 @@
   position: sticky;
   top: var(--spacing-6);
   min-width: 0;
-}
-
-@media (max-width: 479px) {
-  .wtrack-split-page__setup-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (min-width: 960px) {
