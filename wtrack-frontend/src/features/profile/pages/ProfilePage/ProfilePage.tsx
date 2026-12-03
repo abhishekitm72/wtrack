@@ -5,7 +5,6 @@ import CakeOutlinedIcon from '@mui/icons-material/CakeOutlined';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
@@ -13,12 +12,9 @@ import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import SettingsBrightnessOutlinedIcon from '@mui/icons-material/SettingsBrightnessOutlined';
-import SyncIcon from '@mui/icons-material/Sync';
-import WatchOutlinedIcon from '@mui/icons-material/WatchOutlined';
 import {
   Button,
   CircularProgress,
-  Switch,
   Typography,
   useMediaQuery,
   useTheme,
@@ -37,7 +33,6 @@ import {
   MIN_NUTRITION_GOAL,
 } from '../../../../constants/nutrition.constants.ts';
 import {
-  MAX_APPLE_DEVICE_NAME_LENGTH,
   MAX_PROFILE_EMAIL_LENGTH,
   MAX_PROFILE_MOBILE_LENGTH,
   MAX_PROFILE_NAME_LENGTH,
@@ -53,7 +48,6 @@ import { BmiCalculator } from '../../components/BmiCalculator/BmiCalculator.tsx'
 import { useProfile } from '../../hooks/useProfile.ts';
 import { calculateBmi } from '../../services/bmi.service.ts';
 import {
-  formatSyncTimestamp,
   getProfileInitials,
   parseOptionalInteger,
   parseOptionalNumber,
@@ -72,7 +66,6 @@ interface MenuEntry {
   label: string;
   hint?: string;
   icon: ReactNode;
-  connected?: boolean;
 }
 
 export function ProfilePage({
@@ -93,7 +86,6 @@ export function ProfilePage({
     saveMealGoals,
     saveBodyGoals,
     saveSplitComposition,
-    saveAppleSettings,
   } = useProfile(database, onProfileUpdated);
 
   const { preference, resolvedMode, setThemePreference } = useAppTheme();
@@ -148,10 +140,6 @@ export function ProfilePage({
   const [editingSplitSetup, setEditingSplitSetup] = useState(false);
   const [savingSplitSetup, setSavingSplitSetup] = useState(false);
 
-  // Apple Watch & Fitness state
-  const [deviceNameInput, setDeviceNameInput] = useState('Apple Watch');
-  const [appleBusy, setAppleBusy] = useState(false);
-
   useEffect(() => {
     setNameInput(snapshot.profile.name);
     setAgeInput(snapshot.profile.age !== null ? String(snapshot.profile.age) : '');
@@ -174,10 +162,6 @@ export function ProfilePage({
     setTargetArmInput(g.targetArmCm !== null ? String(g.targetArmCm) : '');
     setTargetThighInput(g.targetThighCm !== null ? String(g.targetThighCm) : '');
   }, [snapshot.bodyStatsGoals]);
-
-  useEffect(() => {
-    setDeviceNameInput(snapshot.appleIntegration.deviceName);
-  }, [snapshot.appleIntegration.deviceName]);
 
   useEffect(() => {
     const days = snapshot.splitState.days;
@@ -323,26 +307,6 @@ export function ProfilePage({
     }
   };
 
-  const handleUpdateApple = async (
-    patch: Parameters<typeof saveAppleSettings>[0],
-    successMessage?: string,
-  ) => {
-    setAppleBusy(true);
-    try {
-      await saveAppleSettings(patch);
-      if (successMessage) {
-        showToast('success', successMessage);
-      }
-    } catch (err) {
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Unable to update Apple integration.',
-      );
-    } finally {
-      setAppleBusy(false);
-    }
-  };
-
   const handleSaveHeight = async (heightCm: number | null) => {
     try {
       await saveHeight(heightCm);
@@ -353,7 +317,6 @@ export function ProfilePage({
   };
 
   const initials = getProfileInitials(snapshot.profile.name);
-  const apple = snapshot.appleIntegration;
   const calculatedCalories = calculateCaloriesFromMacros(proteinGoal, carbsGoal, fatGoal);
   const savedBmi =
     snapshot.profile.heightCm && snapshot.latestWeightKg
@@ -382,23 +345,6 @@ export function ProfilePage({
       label: 'Appearance',
       hint: preference === 'system' ? `System (${resolvedMode})` : preference === 'dark' ? 'Dark' : 'Light',
       icon: <PaletteOutlinedIcon fontSize="small" />,
-    },
-  ];
-
-  const integrationMenuItems: MenuEntry[] = [
-    {
-      id: 'apple-watch',
-      label: 'Apple Watch',
-      hint: apple.appleWatchConnected ? apple.deviceName : undefined,
-      icon: <WatchOutlinedIcon fontSize="small" />,
-      connected: apple.appleWatchConnected,
-    },
-    {
-      id: 'apple-fitness',
-      label: 'Apple Fitness & Health',
-      hint: apple.appleFitnessConnected ? 'Connected' : undefined,
-      icon: <FavoriteBorderOutlinedIcon fontSize="small" />,
-      connected: apple.appleFitnessConnected,
     },
   ];
 
@@ -459,33 +405,12 @@ export function ProfilePage({
         </span>
 
         <span className="wtrack-profile__menu-item-right" aria-hidden="true">
-          {item.connected ? <span className="wtrack-profile__status-dot" /> : null}
           <span className="wtrack-profile__arrow-circle">
             <ArrowForwardIcon fontSize="small" />
           </span>
         </span>
       </button>
     );
-  };
-
-  const renderDetailHeaderBadge = (section: ProfileSection) => {
-    if (section === 'apple-watch') {
-      return (
-        <AppBadge
-          label={apple.appleWatchConnected ? 'Connected' : 'Not Connected'}
-          tone={apple.appleWatchConnected ? 'success' : 'default'}
-        />
-      );
-    }
-    if (section === 'apple-fitness') {
-      return (
-        <AppBadge
-          label={apple.appleFitnessConnected ? 'Connected' : 'Not Connected'}
-          tone={apple.appleFitnessConnected ? 'success' : 'default'}
-        />
-      );
-    }
-    return null;
   };
 
   const renderDetailContent = (section: ProfileSection) => {
@@ -998,241 +923,6 @@ export function ProfilePage({
             })}
           </div>
         );
-
-      case 'apple-watch':
-        return (
-          <div className="wtrack-profile__form">
-            <AppTextField
-              id="apple-watch-device-name"
-              label="Paired Watch Name"
-              value={deviceNameInput}
-              onChange={setDeviceNameInput}
-              placeholder="e.g., Apple Watch Series 10"
-              maxLength={MAX_APPLE_DEVICE_NAME_LENGTH}
-              disabled={appleBusy}
-            />
-
-            <div className="wtrack-profile__toggle-group">
-              <div className="wtrack-profile__toggle-row">
-                <div className="wtrack-profile__toggle-copy">
-                  <Typography variant="body2" fontWeight={600}>
-                    Workout Sessions
-                  </Typography>
-                  <Typography variant="caption" className="wtrack-profile__toggle-sub">
-                    Sync strength workouts &amp; duration from watchOS
-                  </Typography>
-                </div>
-                <Switch
-                  inputProps={{ 'aria-label': 'Sync Workout Sessions' }}
-                  checked={apple.syncWorkouts}
-                  disabled={appleBusy}
-                  onChange={(_e, checked) => void handleUpdateApple({ syncWorkouts: checked })}
-                />
-              </div>
-
-              <div className="wtrack-profile__toggle-row">
-                <div className="wtrack-profile__toggle-copy">
-                  <Typography variant="body2" fontWeight={600}>
-                    Heart Rate Zones
-                  </Typography>
-                  <Typography variant="caption" className="wtrack-profile__toggle-sub">
-                    Capture average &amp; peak BPM per session
-                  </Typography>
-                </div>
-                <Switch
-                  inputProps={{ 'aria-label': 'Sync Heart Rate Zones' }}
-                  checked={apple.syncHeartRate}
-                  disabled={appleBusy}
-                  onChange={(_e, checked) => void handleUpdateApple({ syncHeartRate: checked })}
-                />
-              </div>
-
-              <div className="wtrack-profile__toggle-row">
-                <div className="wtrack-profile__toggle-copy">
-                  <Typography variant="body2" fontWeight={600}>
-                    Rest Timer Haptics
-                  </Typography>
-                  <Typography variant="caption" className="wtrack-profile__toggle-sub">
-                    Wrist tap when rest between sets ends
-                  </Typography>
-                </div>
-                <Switch
-                  inputProps={{ 'aria-label': 'Enable Rest Timer Haptics' }}
-                  checked={apple.restTimerHaptics}
-                  disabled={appleBusy}
-                  onChange={(_e, checked) =>
-                    void handleUpdateApple({ restTimerHaptics: checked })
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="wtrack-profile__sync-row">
-              <Typography variant="caption">
-                Last sync: <strong>{formatSyncTimestamp(apple.lastSyncedAt)}</strong>
-              </Typography>
-              {apple.appleWatchConnected ? (
-                <Button
-                  size="small"
-                  startIcon={<SyncIcon fontSize="small" />}
-                  disabled={appleBusy}
-                  onClick={() =>
-                    void handleUpdateApple(
-                      {
-                        deviceName: deviceNameInput,
-                        lastSyncedAt: new Date().toISOString(),
-                      },
-                      'Apple Watch preferences synced.',
-                    )
-                  }
-                >
-                  Sync Now
-                </Button>
-              ) : null}
-            </div>
-
-            <div className="wtrack-profile__actions">
-              <AppButton
-                label={
-                  apple.appleWatchConnected ? 'Disconnect Apple Watch' : 'Connect Apple Watch'
-                }
-                variant={apple.appleWatchConnected ? 'outlined' : 'contained'}
-                color={apple.appleWatchConnected ? 'inherit' : 'primary'}
-                loading={appleBusy}
-                onClick={() =>
-                  void handleUpdateApple(
-                    {
-                      appleWatchConnected: !apple.appleWatchConnected,
-                      deviceName: deviceNameInput,
-                      lastSyncedAt: !apple.appleWatchConnected
-                        ? new Date().toISOString()
-                        : apple.lastSyncedAt,
-                    },
-                    !apple.appleWatchConnected
-                      ? `${deviceNameInput.trim() || 'Apple Watch'} connected.`
-                      : 'Apple Watch disconnected.',
-                  )
-                }
-              />
-            </div>
-          </div>
-        );
-
-      case 'apple-fitness':
-        return (
-          <div className="wtrack-profile__form">
-            <div className="wtrack-profile__toggle-group">
-              <div className="wtrack-profile__toggle-row">
-                <div className="wtrack-profile__toggle-copy">
-                  <Typography variant="body2" fontWeight={600}>
-                    Activity Rings (Move · Exercise · Stand)
-                  </Typography>
-                  <Typography variant="caption" className="wtrack-profile__toggle-sub">
-                    Contribute completed workouts to daily rings
-                  </Typography>
-                </div>
-                <Switch
-                  inputProps={{ 'aria-label': 'Sync Activity Rings' }}
-                  checked={apple.syncActivityRings}
-                  disabled={appleBusy}
-                  onChange={(_e, checked) =>
-                    void handleUpdateApple({ syncActivityRings: checked })
-                  }
-                />
-              </div>
-
-              <div className="wtrack-profile__toggle-row">
-                <div className="wtrack-profile__toggle-copy">
-                  <Typography variant="body2" fontWeight={600}>
-                    Active Calories Burned
-                  </Typography>
-                  <Typography variant="caption" className="wtrack-profile__toggle-sub">
-                    Read active energy expenditure from Apple Fitness
-                  </Typography>
-                </div>
-                <Switch
-                  inputProps={{ 'aria-label': 'Sync Active Calories' }}
-                  checked={apple.syncActiveCalories}
-                  disabled={appleBusy}
-                  onChange={(_e, checked) =>
-                    void handleUpdateApple({ syncActiveCalories: checked })
-                  }
-                />
-              </div>
-
-              <div className="wtrack-profile__toggle-row">
-                <div className="wtrack-profile__toggle-copy">
-                  <Typography variant="body2" fontWeight={600}>
-                    Body Measurements
-                  </Typography>
-                  <Typography variant="caption" className="wtrack-profile__toggle-sub">
-                    Sync body weight &amp; body fat % with Apple Health
-                  </Typography>
-                </div>
-                <Switch
-                  inputProps={{ 'aria-label': 'Sync Body Measurements' }}
-                  checked={apple.syncBodyMeasurements}
-                  disabled={appleBusy}
-                  onChange={(_e, checked) =>
-                    void handleUpdateApple({ syncBodyMeasurements: checked })
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="wtrack-profile__sync-row">
-              <Typography variant="caption">
-                Last sync: <strong>{formatSyncTimestamp(apple.lastSyncedAt)}</strong>
-              </Typography>
-              {apple.appleFitnessConnected ? (
-                <Button
-                  size="small"
-                  startIcon={<SyncIcon fontSize="small" />}
-                  disabled={appleBusy}
-                  onClick={() =>
-                    void handleUpdateApple(
-                      { lastSyncedAt: new Date().toISOString() },
-                      'Apple Fitness & Health preferences synced.',
-                    )
-                  }
-                >
-                  Sync Now
-                </Button>
-              ) : null}
-            </div>
-
-            <Typography variant="caption" className="wtrack-profile__toggle-sub">
-              Sync preferences are stored locally on this device and activate when paired with the
-              iOS HealthKit bridge.
-            </Typography>
-
-            <div className="wtrack-profile__actions">
-              <AppButton
-                label={
-                  apple.appleFitnessConnected
-                    ? 'Disconnect Apple Fitness'
-                    : 'Connect Apple Fitness'
-                }
-                variant={apple.appleFitnessConnected ? 'outlined' : 'contained'}
-                color={apple.appleFitnessConnected ? 'inherit' : 'primary'}
-                loading={appleBusy}
-                onClick={() =>
-                  void handleUpdateApple(
-                    {
-                      appleFitnessConnected: !apple.appleFitnessConnected,
-                      lastSyncedAt: !apple.appleFitnessConnected
-                        ? new Date().toISOString()
-                        : apple.lastSyncedAt,
-                    },
-                    !apple.appleFitnessConnected
-                      ? 'Apple Fitness & Health connected.'
-                      : 'Apple Fitness disconnected.',
-                  )
-                }
-              />
-            </div>
-          </div>
-        );
     }
   };
 
@@ -1294,10 +984,6 @@ export function ProfilePage({
                 <div className="wtrack-profile__menu-group">
                   {primaryMenuItems.map(renderMenuButton)}
                 </div>
-
-                <div className="wtrack-profile__menu-group">
-                  {integrationMenuItems.map(renderMenuButton)}
-                </div>
               </nav>
             </div>
           ) : null}
@@ -1326,8 +1012,6 @@ export function ProfilePage({
                     </h1>
                   )}
                 </div>
-
-                {renderDetailHeaderBadge(displayedDetailSection)}
               </div>
 
               <div className="wtrack-profile__detail-body">

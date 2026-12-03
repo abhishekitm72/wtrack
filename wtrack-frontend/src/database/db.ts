@@ -1,7 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { WTRACK_DB_NAME } from '../constants/split.constants.ts';
 import type {
-  AppleIntegrationSettings,
   BodyStatCheckIn,
   BodyStatsGoals,
   DailyMealLog,
@@ -33,12 +32,11 @@ export class WTrackDatabase extends Dexie {
   bodyStats!: EntityTable<BodyStatCheckIn, 'id'>;
   userProfile!: EntityTable<UserProfile, 'id'>;
   bodyStatsGoals!: EntityTable<BodyStatsGoals, 'id'>;
-  appleIntegration!: EntityTable<AppleIntegrationSettings, 'id'>;
 
   constructor(name: string = WTRACK_DB_NAME) {
     super(name);
 
-    this.version(8).stores({
+    this.version(9).stores({
       exercises: 'id, name, createdAt, updatedAt',
       splitDays: 'id, dayIndex, type, mealPlanId',
       splitConfig: 'id',
@@ -53,7 +51,7 @@ export class WTrackDatabase extends Dexie {
       bodyStats: 'id, date, createdAt',
       userProfile: 'id',
       bodyStatsGoals: 'id',
-      appleIntegration: 'id',
+      appleIntegration: null,
     });
   }
 }

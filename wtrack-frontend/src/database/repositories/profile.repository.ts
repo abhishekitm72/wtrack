@@ -7,10 +7,8 @@ import {
   MIN_MEASUREMENT_CM,
 } from '../../constants/bodyStats.constants.ts';
 import {
-  ACTIVE_APPLE_INTEGRATION_ID,
   ACTIVE_BODY_STATS_GOALS_ID,
   ACTIVE_USER_PROFILE_ID,
-  MAX_APPLE_DEVICE_NAME_LENGTH,
   MAX_PROFILE_AGE,
   MAX_PROFILE_EMAIL_LENGTH,
   MAX_PROFILE_HEIGHT_CM,
@@ -21,9 +19,7 @@ import {
 } from '../../constants/profile.constants.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type {
-  AppleIntegrationSettings,
   BodyStatsGoals,
-  UpdateAppleIntegrationInput,
   UpdateBodyStatsGoalsInput,
   UpdateUserProfileInput,
   UserProfile,
@@ -68,23 +64,6 @@ export function createDefaultBodyStatsGoals(): BodyStatsGoals {
     targetChestCm: null,
     targetArmCm: null,
     targetThighCm: null,
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-export function createDefaultAppleIntegration(): AppleIntegrationSettings {
-  return {
-    id: ACTIVE_APPLE_INTEGRATION_ID,
-    appleWatchConnected: false,
-    appleFitnessConnected: false,
-    syncWorkouts: true,
-    syncActiveCalories: true,
-    syncHeartRate: true,
-    syncActivityRings: true,
-    syncBodyMeasurements: false,
-    restTimerHaptics: true,
-    deviceName: 'Apple Watch',
-    lastSyncedAt: null,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -213,35 +192,4 @@ export async function saveBodyStatsGoals(
 
   await database.bodyStatsGoals.put(goals);
   return goals;
-}
-
-export async function getAppleIntegrationSettings(
-  database: WTrackDatabase = db,
-): Promise<AppleIntegrationSettings> {
-  const existing = await database.appleIntegration.get(ACTIVE_APPLE_INTEGRATION_ID);
-  return existing ?? createDefaultAppleIntegration();
-}
-
-export async function saveAppleIntegrationSettings(
-  patch: UpdateAppleIntegrationInput,
-  database: WTrackDatabase = db,
-): Promise<AppleIntegrationSettings> {
-  const current = await getAppleIntegrationSettings(database);
-  const nextDeviceName =
-    patch.deviceName !== undefined ? patch.deviceName.trim() : current.deviceName;
-
-  if (nextDeviceName.length > MAX_APPLE_DEVICE_NAME_LENGTH) {
-    throw new Error(`Device name must be at most ${MAX_APPLE_DEVICE_NAME_LENGTH} characters.`);
-  }
-
-  const next: AppleIntegrationSettings = {
-    ...current,
-    ...patch,
-    id: ACTIVE_APPLE_INTEGRATION_ID,
-    deviceName: nextDeviceName || 'Apple Watch',
-    updatedAt: new Date().toISOString(),
-  };
-
-  await database.appleIntegration.put(next);
-  return next;
 }

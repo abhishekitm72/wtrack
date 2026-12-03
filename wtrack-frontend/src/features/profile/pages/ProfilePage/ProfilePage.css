@@ -233,13 +233,6 @@
   flex-shrink: 0;
 }
 
-.wtrack-profile__status-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--radius-full);
-  background-color: var(--color-success);
-}
-
 .wtrack-profile__arrow-circle {
   width: 2rem;
   height: 2rem;
@@ -417,50 +410,6 @@
 }
 
 /* Simple Informative Toggle Rows */
-.wtrack-profile__toggle-group {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.wtrack-profile__toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-3);
-  padding: var(--spacing-3) var(--spacing-4);
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.wtrack-profile__toggle-row:last-child {
-  border-bottom: none;
-}
-
-.wtrack-profile__toggle-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.wtrack-profile__toggle-sub {
-  color: var(--color-text-secondary);
-}
-
-.wtrack-profile__sync-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-  padding: var(--spacing-2) var(--spacing-3);
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-}
-
 /* Simple Appearance Options */
 .wtrack-profile__theme-list {
   display: flex;

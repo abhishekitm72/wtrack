@@ -1,6 +1,5 @@
 import type { ACTIVE_NUTRITION_GOALS_ID } from '../constants/nutrition.constants.ts';
 import type {
-  ACTIVE_APPLE_INTEGRATION_ID,
   ACTIVE_BODY_STATS_GOALS_ID,
   ACTIVE_USER_PROFILE_ID,
 } from '../constants/profile.constants.ts';
@@ -305,22 +304,3 @@ export interface UpdateBodyStatsGoalsInput {
   targetArmCm: number | null;
   targetThighCm: number | null;
 }
-
-export interface AppleIntegrationSettings {
-  id: typeof ACTIVE_APPLE_INTEGRATION_ID;
-  appleWatchConnected: boolean;
-  appleFitnessConnected: boolean;
-  syncWorkouts: boolean;
-  syncActiveCalories: boolean;
-  syncHeartRate: boolean;
-  syncActivityRings: boolean;
-  syncBodyMeasurements: boolean;
-  restTimerHaptics: boolean;
-  deviceName: string;
-  lastSyncedAt: string | null;
-  updatedAt: string;
-}
-
-export type UpdateAppleIntegrationInput = Partial<
-  Omit<AppleIntegrationSettings, 'id' | 'updatedAt'>
->;

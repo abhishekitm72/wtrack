@@ -20,9 +20,7 @@
   gap: var(--spacing-3);
   min-height: calc(var(--mobile-topbar-height) + var(--safe-area-top));
   padding: calc(var(--safe-area-top) + var(--spacing-2)) calc(var(--spacing-4) + var(--safe-area-right)) var(--spacing-2) calc(var(--spacing-4) + var(--safe-area-left));
-  background-color: var(--color-surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-divider);
 }
 
@@ -292,9 +290,7 @@
     padding-top: var(--safe-area-top);
     padding-left: var(--safe-area-left);
     padding-right: var(--safe-area-right);
-    background-color: var(--color-surface-glass);
-    backdrop-filter: blur(var(--blur-glass));
-    -webkit-backdrop-filter: blur(var(--blur-glass));
+    background-color: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -324,8 +320,6 @@
     border-bottom: 0;
     border-right: 1px solid var(--color-border);
     background-color: var(--color-surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     padding: 0;
   }
 

@@ -102,7 +102,7 @@ export default function App({
   const profileInitials = profile ? getProfileInitials(profile.name) : '';
   const profileDisplayName = profile?.name.trim() || 'Profile';
   const profileSubtitle =
-    profile?.email.trim() || profile?.mobileNumber.trim() || 'Details · Goals · Apple';
+    profile?.email.trim() || profile?.mobileNumber.trim() || 'Details · Goals · BMI';
   const isProfileActive = activeTab === 'profile';
 
   const renderContent = () => {
@@ -146,7 +146,7 @@ export default function App({
       <header className="wtrack-app-shell__mobile-topbar">
         <div className="wtrack-app-shell__mobile-brand">
           <img
-            src="/icons/favicons/favicon-32x32.png"
+            src="/icons/favicons/icon-192.png"
             alt=""
             className="wtrack-app-shell__mobile-logo"
           />
@@ -180,7 +180,7 @@ export default function App({
         <div className="wtrack-app-shell__sidebar-inner">
           <div className="wtrack-app-shell__brand">
             <img
-              src="/icons/favicons/favicon-32x32.png"
+              src="/icons/favicons/icon-192.png"
               alt=""
               className="wtrack-app-shell__logo"
             />
