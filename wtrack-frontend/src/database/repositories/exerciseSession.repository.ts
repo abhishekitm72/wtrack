@@ -2,17 +2,6 @@ import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type { ExerciseSession } from '../types.ts';
 
-export async function getExerciseSessionsForWorkout(
-  workoutSessionId: string,
-  database: WTrackDatabase = db,
-): Promise<ExerciseSession[]> {
-  const rows = await database.exerciseSessions
-    .where('workoutSessionId')
-    .equals(workoutSessionId)
-    .toArray();
-  return rows.sort((a, b) => a.orderIndex - b.orderIndex);
-}
-
 export async function toggleExerciseCompletion(
   exerciseSessionId: string,
   isCompleted: boolean,

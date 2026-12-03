@@ -52,14 +52,6 @@ export async function getAllExercises(database: WTrackDatabase = db): Promise<Ex
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-export async function getExerciseById(
-  id: string,
-  database: WTrackDatabase = db,
-): Promise<Exercise | undefined> {
-  const row = await database.exercises.get(id);
-  return row ? { ...row, repRange: row.repRange ?? '' } : undefined;
-}
-
 export async function createExercise(
   input: CreateExerciseInput,
   database: WTrackDatabase = db,

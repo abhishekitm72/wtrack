@@ -24,10 +24,6 @@ export interface MacroTotals {
   fatGrams: number;
 }
 
-export interface MealsSummary extends MacroTotals {
-  foodCount: number;
-}
-
 export interface DailyNutritionSummary {
   totals: MacroTotals;
   remainingCalories: number;
@@ -149,33 +145,6 @@ export function sumLoggedItemMacros(items: readonly LoggedFoodItem[]): MacroTota
   };
 }
 
-export function computeMealsSummary(meals: readonly MealTemplate[]): MealsSummary {
-  let foodCount = 0;
-  let calories = 0;
-  let proteinGrams = 0;
-  let carbsGrams = 0;
-  let fatGrams = 0;
-
-  for (const meal of meals) {
-    for (const item of meal.items) {
-      foodCount += 1;
-      const scaled = scaleMealItemMacros(item);
-      calories += scaled.calories;
-      proteinGrams += scaled.proteinGrams;
-      carbsGrams += scaled.carbsGrams;
-      fatGrams += scaled.fatGrams;
-    }
-  }
-
-  return {
-    foodCount,
-    calories: Math.round(calories),
-    proteinGrams: round1(proteinGrams),
-    carbsGrams: round1(carbsGrams),
-    fatGrams: round1(fatGrams),
-  };
-}
-
 function computePercent(actual: number, goal: number): number {
   if (goal <= 0) return 0;
   return Math.min(100, Math.round((actual / goal) * 100));
@@ -199,11 +168,6 @@ export function computeDailyNutritionSummary(
     completedSlots,
     totalSlots: slots.length,
   };
-}
-
-export function formatNumberCompact(value: number): string {
-  const rounded = round1(value);
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(rounded);
 }
 
 export function filterFoods(foods: readonly FoodItem[], query: string): FoodItem[] {

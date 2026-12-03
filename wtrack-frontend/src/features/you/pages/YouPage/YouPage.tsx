@@ -170,7 +170,7 @@ export function YouPage({ todayDateKey, database }: YouPageProps) {
           </div>
         </div>
       ) : (
-        <div className="wtrack-you-page__grid">
+        <div className="wtrack-you-page__grid wtrack-you-page__grid--stretch">
           <div className="wtrack-you-page__col">
             <CycleStartDateCard
               cycleStartDate={data.splitState.cycleStartDate}

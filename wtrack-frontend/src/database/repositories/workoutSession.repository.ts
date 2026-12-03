@@ -32,13 +32,6 @@ export interface TodayWorkoutSnapshot {
   isNewlyInitialized: boolean;
 }
 
-export async function getWorkoutSessionByDate(
-  dateKey: string,
-  database: WTrackDatabase = db,
-): Promise<WorkoutSession | undefined> {
-  return database.workoutSessions.where('date').equals(dateKey).first();
-}
-
 export async function getAllRestOverrideDates(database: WTrackDatabase = db): Promise<string[]> {
   const all = await database.workoutSessions.toArray();
   return all

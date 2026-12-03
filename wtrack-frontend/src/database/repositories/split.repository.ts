@@ -102,54 +102,6 @@ export async function setCycleStartDate(
   });
 }
 
-export async function setCycleLength(
-  targetLength: number,
-  database: WTrackDatabase = db,
-): Promise<SplitState> {
-  const validatedLength = validateCycleLength(targetLength);
-
-  return database.transaction('rw', database.splitConfig, database.splitDays, async () => {
-    const [existingConfig, existingDays] = await Promise.all([
-      database.splitConfig.get(ACTIVE_SPLIT_CONFIG_ID),
-      database.splitDays.orderBy('dayIndex').toArray(),
-    ]);
-    const now = new Date().toISOString();
-    const cycleStartDate = existingConfig?.cycleStartDate ?? toLocalDateKey(new Date());
-
-    let nextDays: SplitDay[];
-    if (validatedLength > existingDays.length) {
-      const additions: SplitDay[] = [];
-      for (let i = existingDays.length; i < validatedLength; i++) {
-        additions.push(createEmptySplitDay(i, {}, now));
-      }
-      await database.splitDays.bulkAdd(additions);
-      nextDays = [...existingDays, ...additions];
-    } else if (validatedLength < existingDays.length) {
-      const toKeep = existingDays.slice(0, validatedLength);
-      const toRemove = existingDays.slice(validatedLength);
-      await database.splitDays.bulkDelete(toRemove.map((day) => day.id));
-      nextDays = toKeep;
-    } else {
-      nextDays = existingDays;
-    }
-
-    const normalizedDays = nextDays.map((day, index) => ({
-      ...day,
-      dayIndex: index,
-    }));
-
-    await database.splitDays.bulkPut(normalizedDays);
-    await database.splitConfig.put({
-      id: ACTIVE_SPLIT_CONFIG_ID,
-      cycleLength: validatedLength,
-      cycleStartDate,
-      updatedAt: now,
-    });
-
-    return { cycleLength: validatedLength, cycleStartDate, days: normalizedDays };
-  });
-}
-
 /**
  * Configures the repeating split cycle by specifying Working Days + Rest Days
  * (e.g. 4 working + 1 rest = 5-day repeating cycle), preserving existing workout

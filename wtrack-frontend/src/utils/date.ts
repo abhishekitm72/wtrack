@@ -52,22 +52,6 @@ export function getWeekdayIndex(dateKey: string): number {
   return new Date(year, month - 1, day).getDay();
 }
 
-export function formatWeekday(dateKey: string): string {
-  const { year, month, day } = parseLocalDateKey(dateKey);
-  return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(
-    new Date(year, month - 1, day),
-  );
-}
-
-export function formatFullLocalDate(dateKey: string): string {
-  const { year, month, day } = parseLocalDateKey(dateKey);
-  return new Intl.DateTimeFormat(undefined, {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(new Date(year, month - 1, day));
-}
-
 export function formatShortLocalDate(dateKey: string): string {
   const { year, month, day } = parseLocalDateKey(dateKey);
   return new Intl.DateTimeFormat(undefined, {
@@ -114,11 +98,4 @@ export function formatTodayDateSubtitle(dateKey: string): string {
     month: 'short',
     day: 'numeric',
   }).format(new Date(year, month - 1, day));
-}
-
-export function getTimeGreeting(date: Date = new Date()): string {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
 }

@@ -3,7 +3,6 @@ export const FALLBACK_SET_REPS = 10;
 
 export const MIN_SET_WEIGHT_KG = 0;
 export const MAX_SET_WEIGHT_KG = 1000;
-export const WEIGHT_STEP_KG = 2.5;
 
 export const MIN_SET_REPS = 0;
 export const MAX_SET_REPS = 500;

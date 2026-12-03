@@ -43,7 +43,7 @@ export function BodyTransformationCard({
     <AppCard className="wtrack-body-transform">
       <div className="wtrack-body-transform__header">
         <Typography variant="h4" component="h2" className="wtrack-body-transform__title">
-          Body Transformation
+          {meta.label} Transformation
         </Typography>
 
         <div

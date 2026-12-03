@@ -43,13 +43,6 @@ export async function getAllFoods(database: WTrackDatabase = db): Promise<FoodIt
   return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-export async function getFoodById(
-  id: string,
-  database: WTrackDatabase = db,
-): Promise<FoodItem | undefined> {
-  return database.foods.get(id);
-}
-
 export async function createFood(
   input: CreateFoodInput,
   database: WTrackDatabase = db,

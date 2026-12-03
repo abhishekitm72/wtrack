@@ -58,19 +58,6 @@ export async function getAllMeals(database: WTrackDatabase = db): Promise<MealTe
     }));
 }
 
-export async function getMealById(
-  id: string,
-  database: WTrackDatabase = db,
-): Promise<MealTemplate | undefined> {
-  const meal = await database.meals.get(id);
-  if (!meal) return undefined;
-  return {
-    ...meal,
-    time: meal.time ?? '',
-    items: normalizeItems(meal.items),
-  };
-}
-
 export async function createMeal(
   input: CreateMealInput,
   database: WTrackDatabase = db,

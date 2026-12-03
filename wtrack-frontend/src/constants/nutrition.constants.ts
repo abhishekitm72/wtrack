@@ -1,9 +1,9 @@
 export const ACTIVE_NUTRITION_GOALS_ID = 'active' as const;
 
-export const DEFAULT_CALORIE_GOAL = 1870;
-export const DEFAULT_PROTEIN_GOAL_G = 160;
-export const DEFAULT_CARBS_GOAL_G = 150;
-export const DEFAULT_FAT_GOAL_G = 70;
+export const DEFAULT_CALORIE_GOAL = 0;
+export const DEFAULT_PROTEIN_GOAL_G = 0;
+export const DEFAULT_CARBS_GOAL_G = 0;
+export const DEFAULT_FAT_GOAL_G = 0;
 
 export const KCAL_PER_GRAM_PROTEIN = 4;
 export const KCAL_PER_GRAM_CARBS = 4;

@@ -26,17 +26,6 @@ function validateReps(reps: number): number {
   return reps;
 }
 
-export async function getSetsForExerciseSession(
-  exerciseSessionId: string,
-  database: WTrackDatabase = db,
-): Promise<WorkoutSet[]> {
-  const sets = await database.workoutSets
-    .where('exerciseSessionId')
-    .equals(exerciseSessionId)
-    .toArray();
-  return sets.sort((a, b) => a.setNumber - b.setNumber);
-}
-
 /**
  * Returns up to `limit` most recent non-empty historical sessions for `exerciseId`,
  * excluding `excludeWorkoutSessionId`, sorted newest-first by local date.
