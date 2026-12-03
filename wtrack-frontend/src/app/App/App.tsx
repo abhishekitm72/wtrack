@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import CloseIcon from '@mui/icons-material/Close';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import InsightsIcon from '@mui/icons-material/Insights';
+import LogoutIcon from '@mui/icons-material/Logout';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import RepeatIcon from '@mui/icons-material/Repeat';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
@@ -20,6 +21,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { useAuth } from '../../context/AuthContext/AuthContext.ts';
 import { getUserProfile, type UserProfile } from '../../database/index.ts';
 import {
   getProfileInitials,
@@ -69,6 +71,7 @@ export default function App({
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [applySwUpdate, setApplySwUpdate] = useState<(() => void) | null>(null);
   const [swBannerDismissed, setSwBannerDismissed] = useState(false);
+  const { logout } = useAuth();
 
   useEffect(() => {
     return subscribeToServiceWorkerUpdate((applyUpdate) => {
@@ -246,6 +249,17 @@ export default function App({
                   <span className="wtrack-app-shell__profile-sub">{profileSubtitle}</span>
                 </span>
               </button>
+            </Tooltip>
+
+            <Tooltip title="Sign Out">
+              <IconButton
+                size="small"
+                aria-label="Sign Out"
+                onClick={() => void logout()}
+                className="wtrack-app-shell__logout-btn"
+              >
+                <LogoutIcon fontSize="small" />
+              </IconButton>
             </Tooltip>
           </div>
         </div>

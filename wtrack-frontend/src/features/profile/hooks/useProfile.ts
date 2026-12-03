@@ -40,6 +40,7 @@ export interface UseProfileResult {
   saveMealGoals: (input: UpdateNutritionGoalsInput) => Promise<NutritionGoals>;
   saveBodyGoals: (input: UpdateBodyStatsGoalsInput) => Promise<BodyStatsGoals>;
   saveSplitComposition: (workingDays: number, restDays: number) => Promise<SplitState>;
+  reload: () => Promise<void>;
 }
 
 function createInitialSnapshot(): ProfileSnapshot {
@@ -155,5 +156,6 @@ export function useProfile(
     saveMealGoals,
     saveBodyGoals,
     saveSplitComposition,
+    reload: load,
   };
 }

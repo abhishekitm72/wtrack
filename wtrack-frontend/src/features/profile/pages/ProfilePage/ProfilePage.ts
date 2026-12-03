@@ -2,6 +2,7 @@ import { MAX_SPLIT_CYCLE_DAYS, MIN_SPLIT_CYCLE_DAYS } from '../../../../constant
 import type { UserProfile, WTrackDatabase } from '../../../../database/index.ts';
 
 export type ProfileSection =
+  | 'account'
   | 'user-details'
   | 'goals'
   | 'bmi'
@@ -29,6 +30,7 @@ export function validateSplitComposition(workingDays: number, restDays: number):
 }
 
 export const PROFILE_SECTION_TITLES: Record<ProfileSection, string> = {
+  account: 'Account & Cloud Sync',
   'user-details': 'User Details',
   goals: 'Goals',
   bmi: 'BMI Calculator',
