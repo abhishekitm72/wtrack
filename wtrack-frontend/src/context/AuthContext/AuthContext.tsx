@@ -4,14 +4,13 @@ import {
   getLastSyncTimestamp,
   syncWithCloud,
 } from '../../services/sync.service.ts';
-import { AuthContext, type AuthUser } from './AuthContext.ts';
+import { AuthContext, type AuthUser, type RegisterInput } from './AuthContext.ts';
 
 const MIN_AUTO_SYNC_INTERVAL_MS = 30_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [googleEnabled, setGoogleEnabled] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(getLastSyncTimestamp);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -45,13 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!res.ok) return null;
         return (await res.json()) as {
           user: AuthUser | null;
-          providers?: { google?: boolean };
         };
       })
       .then((data) => {
         if (!active || !data) return;
         setUser(data.user ?? null);
-        setGoogleEnabled(Boolean(data.providers?.google));
         if (data.user) {
           if (typeof window !== 'undefined' && window.location.search.includes('authSuccess=')) {
             const params = new URLSearchParams(window.location.search);
@@ -117,12 +114,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (name: string, email: string, password: string) => {
+    async (input: RegisterInput) => {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify(input),
       });
       const json = (await res.json().catch(() => ({}))) as {
         user?: AuthUser;
@@ -156,7 +153,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       loading,
-      googleEnabled,
       syncing,
       lastSyncedAt,
       syncError,
@@ -165,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       syncNow,
     }),
-    [user, loading, googleEnabled, syncing, lastSyncedAt, syncError, login, register, logout, syncNow],
+    [user, loading, syncing, lastSyncedAt, syncError, login, register, logout, syncNow],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

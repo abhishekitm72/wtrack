@@ -25,7 +25,7 @@ export { AppSearch } from './AppSearch/AppSearch.tsx';
 export type { AppSearchProps } from './AppSearch/AppSearch.ts';
 
 export { AppTextField } from './AppTextField/AppTextField.tsx';
-export type { AppTextFieldProps } from './AppTextField/AppTextField.ts';
+export type { AppTextFieldOption, AppTextFieldProps } from './AppTextField/AppTextField.ts';
 
 export { AppToast } from './AppToast/AppToast.tsx';
 export type { AppToastProps, AppToastSeverity, AppToastState } from './AppToast/AppToast.ts';

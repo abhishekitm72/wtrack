@@ -3,33 +3,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(var(--safe-area-top) + var(--spacing-6)) calc(var(--safe-area-right) + var(--spacing-4)) calc(var(--safe-area-bottom) + var(--spacing-6)) calc(var(--safe-area-left) + var(--spacing-4));
+  padding: calc(var(--safe-area-top) + var(--spacing-5)) calc(var(--safe-area-right) + var(--spacing-4)) calc(var(--safe-area-bottom) + var(--spacing-5)) calc(var(--safe-area-left) + var(--spacing-4));
   background-color: var(--color-bg);
+  color: var(--color-text-primary);
 }
 
 .wtrack-auth-page__container {
   width: 100%;
   max-width: 26rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-5);
-}
-
-.wtrack-auth-page__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-}
-
-.wtrack-auth-page__logo {
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--radius-md);
-  flex-shrink: 0;
-}
-
-.wtrack-auth-page__title {
-  margin: 0;
 }
 
 .wtrack-auth-page__card > .wtrack-app-card__content {
@@ -38,8 +19,23 @@
   gap: var(--spacing-4);
 }
 
-.wtrack-auth-page__tabs {
-  border-bottom: 1px solid var(--color-divider);
+.wtrack-auth-page__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-bottom: var(--spacing-1);
+}
+
+.wtrack-auth-page__logo {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-md);
+  display: block;
+}
+
+.wtrack-auth-page__title {
+  margin: 0;
 }
 
 .wtrack-auth-page__form {
@@ -48,6 +44,53 @@
   gap: var(--spacing-3);
 }
 
+.wtrack-auth-page__terms-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.wtrack-auth-page__checkbox {
+  padding: var(--spacing-1);
+}
+
+.wtrack-auth-page__forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(var(--spacing-1) * -1);
+}
+
+.wtrack-auth-page__link-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.wtrack-auth-page__link-btn:hover {
+  text-decoration: underline;
+}
+
+.wtrack-auth-page__link-btn--inline {
+  font-size: inherit;
+}
+
 .wtrack-auth-page__google-btn {
   min-height: var(--touch-target-min);
+}
+
+.wtrack-auth-page__footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }

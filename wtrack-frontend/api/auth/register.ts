@@ -9,11 +9,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const body = (req.body ?? {}) as { name?: string; email?: string; password?: string };
+    const body = (req.body ?? {}) as {
+      name?: string;
+      email?: string;
+      password?: string;
+      dateOfBirth?: string;
+      gender?: string;
+    };
     const name = (body.name ?? '').trim();
     const email = (body.email ?? '').trim().toLowerCase();
     const password = body.password ?? '';
+    const dateOfBirth = (body.dateOfBirth ?? '').trim();
+    const gender = (body.gender ?? '').trim();
 
+    if (!name) {
+      return res.status(400).json({ error: 'Name is required.' });
+    }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Enter a valid email address.' });
     }
@@ -37,6 +48,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       userId,
       email,
       name: displayName,
+      dateOfBirth: dateOfBirth || null,
+      gender: gender || null,
       passwordHash: hashPassword(password),
       provider: 'credentials',
       createdAt: now,

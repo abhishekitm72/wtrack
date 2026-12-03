@@ -5,11 +5,8 @@ import SyncIcon from '@mui/icons-material/Sync';
 import { Alert, Button, Typography } from '@mui/material';
 import { AppButton } from '../../../../components/index.ts';
 import { useAuth } from '../../../../context/AuthContext/AuthContext.ts';
+import type { AccountSectionProps } from './AccountSection.ts';
 import './AccountSection.css';
-
-interface AccountSectionProps {
-  onSynced?: () => void;
-}
 
 export function AccountSection({ onSynced }: AccountSectionProps) {
   const { user, syncing, lastSyncedAt, syncError, logout, syncNow } = useAuth();

@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
 
+export interface AppTextFieldOption {
+  value: string;
+  label: string;
+}
+
 export interface AppTextFieldProps {
   id?: string;
   label: string;
-  type?: 'text' | 'number' | 'email' | 'tel' | 'password';
+  type?: 'text' | 'number' | 'email' | 'tel' | 'password' | 'date';
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -11,6 +16,10 @@ export interface AppTextFieldProps {
   error?: string | null;
   multiline?: boolean;
   rows?: number;
+  select?: boolean;
+  options?: readonly AppTextFieldOption[];
+  autoComplete?: string;
+  shrinkLabel?: boolean;
   required?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
