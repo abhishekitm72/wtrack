@@ -107,9 +107,48 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         db.collection('meal_logs').find(filter, { projection }).toArray(),
       ]);
 
+      let resolvedUserSettings: Record<string, unknown> | null = userSettings ?? null;
+      if (!since && (!resolvedUserSettings || !resolvedUserSettings.profile)) {
+        const account = await db.collection('users').findOne(
+          { userId },
+          { projection: { name: 1, email: 1, dateOfBirth: 1, gender: 1 } },
+        );
+        if (account) {
+          const dob = typeof account.dateOfBirth === 'string' ? account.dateOfBirth : null;
+          let age: number | null = null;
+          if (dob) {
+            const parsedDob = new Date(dob);
+            if (!Number.isNaN(parsedDob.getTime())) {
+              const today = new Date();
+              let years = today.getFullYear() - parsedDob.getFullYear();
+              const m = today.getMonth() - parsedDob.getMonth();
+              if (m < 0 || (m === 0 && today.getDate() < parsedDob.getDate())) {
+                years -= 1;
+              }
+              if (years >= 10 && years <= 120) age = years;
+            }
+          }
+          const now = new Date().toISOString();
+          resolvedUserSettings = {
+            ...(resolvedUserSettings ?? {}),
+            profile: {
+              id: 'active',
+              name: String(account.name ?? ''),
+              dateOfBirth: dob,
+              gender: typeof account.gender === 'string' ? account.gender : null,
+              age,
+              heightCm: null,
+              mobileNumber: '',
+              email: String(account.email ?? ''),
+              updatedAt: now,
+            },
+          };
+        }
+      }
+
       return res.status(200).json({
         serverTime: new Date().toISOString(),
-        userSettings: userSettings ?? null,
+        userSettings: resolvedUserSettings,
         exercises,
         foods,
         meals,

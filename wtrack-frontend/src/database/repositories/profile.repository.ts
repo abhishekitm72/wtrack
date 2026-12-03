@@ -17,6 +17,7 @@ import {
   MIN_PROFILE_AGE,
   MIN_PROFILE_HEIGHT_CM,
 } from '../../constants/profile.constants.ts';
+import { calculateAgeFromDob } from '../../utils/date.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type {
   BodyStatsGoals,
@@ -47,6 +48,8 @@ export function createDefaultUserProfile(): UserProfile {
   return {
     id: ACTIVE_USER_PROFILE_ID,
     name: '',
+    dateOfBirth: null,
+    gender: null,
     age: null,
     heightCm: null,
     mobileNumber: '',
@@ -101,13 +104,23 @@ export async function saveUserProfile(
     throw new Error('Please enter a valid email address.');
   }
 
-  let age: number | null = null;
-  if (input.age !== null) {
-    if (!Number.isInteger(input.age) || input.age < MIN_PROFILE_AGE || input.age > MAX_PROFILE_AGE) {
+  const dateOfBirth =
+    input.dateOfBirth !== undefined
+      ? input.dateOfBirth?.trim() || null
+      : (existing?.dateOfBirth ?? null);
+  if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
+    throw new Error('Please enter a valid date of birth.');
+  }
+
+  let age: number | null = dateOfBirth ? calculateAgeFromDob(dateOfBirth) : (input.age ?? null);
+  if (age !== null) {
+    if (!Number.isInteger(age) || age < MIN_PROFILE_AGE || age > MAX_PROFILE_AGE) {
       throw new Error(`Age must be a whole number between ${MIN_PROFILE_AGE} and ${MAX_PROFILE_AGE}.`);
     }
-    age = input.age;
   }
+
+  const gender =
+    input.gender !== undefined ? input.gender?.trim() || null : (existing?.gender ?? null);
 
   const heightCm =
     input.heightCm !== undefined
@@ -123,6 +136,8 @@ export async function saveUserProfile(
   const profile: UserProfile = {
     id: ACTIVE_USER_PROFILE_ID,
     name,
+    dateOfBirth,
+    gender,
     age,
     heightCm,
     mobileNumber,

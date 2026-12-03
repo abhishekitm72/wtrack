@@ -8,3 +8,10 @@ export const MIN_PROFILE_AGE = 10;
 export const MAX_PROFILE_AGE = 120;
 export const MIN_PROFILE_HEIGHT_CM = 50;
 export const MAX_PROFILE_HEIGHT_CM = 260;
+
+export const PROFILE_GENDER_OPTIONS = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'non-binary', label: 'Non-binary' },
+  { value: 'prefer-not-to-say', label: 'Prefer not to say' },
+] as const;

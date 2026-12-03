@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { AuthContext } from '../../../context/AuthContext/AuthContext.ts';
 import {
   configureSplitComposition,
   createDefaultBodyStatsGoals,
@@ -60,6 +61,8 @@ export function useProfile(
   const [snapshot, setSnapshot] = useState<ProfileSnapshot>(() => createInitialSnapshot());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const auth = useContext(AuthContext);
+  const lastSyncedAt = auth?.lastSyncedAt ?? null;
 
   const load = useCallback(async () => {
     try {
@@ -88,7 +91,7 @@ export function useProfile(
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, lastSyncedAt]);
 
   const saveDetails = useCallback(
     async (input: UpdateUserProfileInput) => {
@@ -106,6 +109,8 @@ export function useProfile(
       const saved = await saveUserProfile(
         {
           name: current.name,
+          dateOfBirth: current.dateOfBirth ?? null,
+          gender: current.gender ?? null,
           age: current.age,
           heightCm,
           mobileNumber: current.mobileNumber,

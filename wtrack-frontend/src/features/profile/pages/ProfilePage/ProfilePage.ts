@@ -50,10 +50,3 @@ export function parseOptionalNumber(raw: string): number | null {
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
-
-export function parseOptionalInteger(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  return Number.isInteger(parsed) ? parsed : Number.NaN;
-}

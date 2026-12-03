@@ -71,7 +71,7 @@ export default function App({
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [applySwUpdate, setApplySwUpdate] = useState<(() => void) | null>(null);
   const [swBannerDismissed, setSwBannerDismissed] = useState(false);
-  const { logout } = useAuth();
+  const { lastSyncedAt, logout } = useAuth();
 
   useEffect(() => {
     return subscribeToServiceWorkerUpdate((applyUpdate) => {
@@ -100,7 +100,7 @@ export default function App({
     return () => {
       active = false;
     };
-  }, [database]);
+  }, [database, lastSyncedAt]);
 
   const profileInitials = profile ? getProfileInitials(profile.name) : '';
   const profileDisplayName = profile?.name.trim() || 'Profile';

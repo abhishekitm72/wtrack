@@ -270,6 +270,8 @@ export type UpdateBodyStatInput = Partial<CreateBodyStatInput>;
 export interface UserProfile {
   id: typeof ACTIVE_USER_PROFILE_ID;
   name: string;
+  dateOfBirth?: string | null;
+  gender?: string | null;
   age: number | null;
   heightCm?: number | null;
   mobileNumber: string;
@@ -279,7 +281,9 @@ export interface UserProfile {
 
 export interface UpdateUserProfileInput {
   name: string;
-  age: number | null;
+  dateOfBirth?: string | null;
+  gender?: string | null;
+  age?: number | null;
   heightCm?: number | null;
   mobileNumber: string;
   email: string;

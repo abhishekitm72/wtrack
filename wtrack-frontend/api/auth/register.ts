@@ -80,6 +80,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           profile: {
             id: 'active',
             name: displayName,
+            dateOfBirth: dateOfBirth || null,
+            gender: gender || null,
             age: computedAge,
             heightCm: null,
             mobileNumber: '',

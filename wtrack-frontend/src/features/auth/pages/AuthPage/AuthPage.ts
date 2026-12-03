@@ -1,5 +1,3 @@
-import type { AppTextFieldOption } from '../../../../components/index.ts';
-
 export type AuthMode = 'login' | 'register';
 
 export const AUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -10,12 +8,6 @@ export const AUTH_ERROR_MESSAGES: Record<string, string> = {
   google_userinfo_failed: 'Could not load your Google profile.',
   google_email_missing: 'No verified email was returned by Google.',
   google_not_registered: 'No account found for this Google email. Please register first.',
+  google_already_registered: 'An account with this Google email already exists. Please log in.',
   google_server_error: 'Google Sign-In encountered a server error.',
 };
-
-export const GENDER_OPTIONS: readonly AppTextFieldOption[] = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-  { value: 'non-binary', label: 'Non-binary' },
-  { value: 'prefer-not-to-say', label: 'Prefer not to say' },
-];

@@ -37,6 +37,7 @@ import {
   MAX_PROFILE_EMAIL_LENGTH,
   MAX_PROFILE_MOBILE_LENGTH,
   MAX_PROFILE_NAME_LENGTH,
+  PROFILE_GENDER_OPTIONS,
 } from '../../../../constants/profile.constants.ts';
 import {
   MAX_SPLIT_CYCLE_DAYS,
@@ -45,6 +46,7 @@ import {
 import { useAuth } from '../../../../context/AuthContext/AuthContext.ts';
 import { useAppTheme } from '../../../../context/ThemeContext/ThemeContext.ts';
 import type { ThemePreference } from '../../../../styles/mui-theme.ts';
+import { calculateAgeFromDob } from '../../../../utils/date.ts';
 import { calculateCaloriesFromMacros } from '../../../meals/services/nutrition.service.ts';
 import { AccountSection } from '../../components/AccountSection/AccountSection.tsx';
 import { BmiCalculator } from '../../components/BmiCalculator/BmiCalculator.tsx';
@@ -52,7 +54,6 @@ import { useProfile } from '../../hooks/useProfile.ts';
 import { calculateBmi } from '../../services/bmi.service.ts';
 import {
   getProfileInitials,
-  parseOptionalInteger,
   parseOptionalNumber,
   PROFILE_SECTION_TITLES,
   validateSplitComposition,
@@ -89,7 +90,6 @@ export function ProfilePage({
     saveMealGoals,
     saveBodyGoals,
     saveSplitComposition,
-    reload: reloadProfile,
   } = useProfile(database, onProfileUpdated);
   const { user } = useAuth();
 
@@ -117,7 +117,8 @@ export function ProfilePage({
 
   // User Details state
   const [nameInput, setNameInput] = useState('');
-  const [ageInput, setAgeInput] = useState('');
+  const [dateOfBirthInput, setDateOfBirthInput] = useState('');
+  const [genderInput, setGenderInput] = useState('');
   const [mobileInput, setMobileInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [savingDetails, setSavingDetails] = useState(false);
@@ -147,7 +148,8 @@ export function ProfilePage({
 
   useEffect(() => {
     setNameInput(snapshot.profile.name);
-    setAgeInput(snapshot.profile.age !== null ? String(snapshot.profile.age) : '');
+    setDateOfBirthInput(snapshot.profile.dateOfBirth ?? '');
+    setGenderInput(snapshot.profile.gender ?? '');
     setMobileInput(snapshot.profile.mobileNumber);
     setEmailInput(snapshot.profile.email);
   }, [snapshot.profile]);
@@ -191,13 +193,10 @@ export function ProfilePage({
     event?.preventDefault();
     setSavingDetails(true);
     try {
-      const parsedAge = parseOptionalInteger(ageInput);
-      if (parsedAge !== null && Number.isNaN(parsedAge)) {
-        throw new Error('Age must be a whole number.');
-      }
       await saveDetails({
         name: nameInput,
-        age: parsedAge,
+        dateOfBirth: dateOfBirthInput || null,
+        gender: genderInput || null,
         mobileNumber: mobileInput,
         email: emailInput,
       });
@@ -427,9 +426,10 @@ export function ProfilePage({
   const renderDetailContent = (section: ProfileSection) => {
     switch (section) {
       case 'account':
-        return <AccountSection onSynced={() => void reloadProfile()} />;
+        return <AccountSection />;
 
-      case 'user-details':
+      case 'user-details': {
+        const computedAge = calculateAgeFromDob(dateOfBirthInput) ?? snapshot.profile.age;
         return (
           <form
             className="wtrack-profile__form"
@@ -448,12 +448,25 @@ export function ProfilePage({
               />
 
               <AppTextField
-                id="profile-age"
-                label="Age"
-                type="number"
-                value={ageInput}
-                onChange={setAgeInput}
-                placeholder="e.g., 28"
+                id="profile-dob"
+                label="Date of Birth"
+                type="date"
+                value={dateOfBirthInput}
+                onChange={setDateOfBirthInput}
+                shrinkLabel
+                helperText={
+                  computedAge !== null ? `Calculated age: ${computedAge} years` : undefined
+                }
+                disabled={savingDetails}
+              />
+
+              <AppTextField
+                id="profile-gender"
+                label="Gender"
+                select
+                options={PROFILE_GENDER_OPTIONS}
+                value={genderInput}
+                onChange={setGenderInput}
                 disabled={savingDetails}
               />
 
@@ -485,6 +498,7 @@ export function ProfilePage({
             </div>
           </form>
         );
+      }
 
       case 'goals': {
         const savedSplitDays = snapshot.splitState.days;
@@ -976,12 +990,18 @@ export function ProfilePage({
                 <p className="wtrack-profile__hero-sub">
                   {snapshot.profile.email || 'Tap User Details to complete your profile'}
                 </p>
-                {snapshot.profile.age !== null || snapshot.profile.mobileNumber ? (
+                {(calculateAgeFromDob(snapshot.profile.dateOfBirth) ?? snapshot.profile.age) !==
+                  null || snapshot.profile.mobileNumber ? (
                   <div className="wtrack-profile__hero-meta">
-                    {snapshot.profile.age !== null ? (
+                    {(calculateAgeFromDob(snapshot.profile.dateOfBirth) ?? snapshot.profile.age) !==
+                    null ? (
                       <span className="wtrack-profile__hero-chip">
                         <CakeOutlinedIcon fontSize="inherit" />
-                        <span>{snapshot.profile.age} yrs</span>
+                        <span>
+                          {calculateAgeFromDob(snapshot.profile.dateOfBirth) ??
+                            snapshot.profile.age}{' '}
+                          yrs
+                        </span>
                       </span>
                     ) : null}
                     {snapshot.profile.mobileNumber ? (

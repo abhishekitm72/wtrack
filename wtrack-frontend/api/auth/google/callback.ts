@@ -81,6 +81,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const intent = state.endsWith('.register') ? 'register' : 'login';
 
     if (existing) {
+      if (intent === 'register') {
+        return res.redirect('/?authError=google_already_registered');
+      }
       userId = String(existing.userId);
       displayName = String(existing.name || profile.name || email.split('@')[0]);
       await users.updateOne(
@@ -112,6 +115,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             profile: {
               id: 'active',
               name: displayName,
+              dateOfBirth: null,
+              gender: null,
               age: null,
               heightCm: null,
               mobileNumber: '',

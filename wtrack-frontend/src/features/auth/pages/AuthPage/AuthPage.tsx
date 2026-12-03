@@ -16,12 +16,9 @@ import {
   Typography,
 } from '@mui/material';
 import { AppButton, AppCard, AppTextField } from '../../../../components/index.ts';
+import { PROFILE_GENDER_OPTIONS } from '../../../../constants/profile.constants.ts';
 import { useAuth } from '../../../../context/AuthContext/AuthContext.ts';
-import {
-  AUTH_ERROR_MESSAGES,
-  GENDER_OPTIONS,
-  type AuthMode,
-} from './AuthPage.ts';
+import { AUTH_ERROR_MESSAGES, type AuthMode } from './AuthPage.ts';
 import './AuthPage.css';
 
 export function AuthPage() {
@@ -175,7 +172,7 @@ export function AuthPage() {
                   id="auth-page-gender"
                   label="Gender"
                   select
-                  options={GENDER_OPTIONS}
+                  options={PROFILE_GENDER_OPTIONS}
                   value={gender}
                   onChange={setGender}
                   disabled={submitting}
