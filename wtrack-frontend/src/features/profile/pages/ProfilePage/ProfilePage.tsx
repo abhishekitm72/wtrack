@@ -8,6 +8,7 @@ import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
+import LogoutIcon from '@mui/icons-material/Logout';
 import MonitorWeightOutlinedIcon from '@mui/icons-material/MonitorWeightOutlined';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
@@ -91,7 +92,8 @@ export function ProfilePage({
     saveBodyGoals,
     saveSplitComposition,
   } = useProfile(database, onProfileUpdated);
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const { preference, resolvedMode, setThemePreference } = useAppTheme();
 
@@ -187,6 +189,15 @@ export function ProfilePage({
 
   const handleOpenSection = (section: ProfileSection) => {
     setActiveSection(section);
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const handleSaveDetails = async (event?: FormEvent) => {
@@ -1019,6 +1030,17 @@ export function ProfilePage({
                   {primaryMenuItems.map(renderMenuButton)}
                 </div>
               </nav>
+
+              <div className="wtrack-profile__logout-row">
+                <AppButton
+                  label="Log Out"
+                  variant="outlined"
+                  color="error"
+                  startIcon={<LogoutIcon />}
+                  loading={loggingOut}
+                  onClick={() => void handleLogout()}
+                />
+              </div>
             </div>
           ) : null}
 
