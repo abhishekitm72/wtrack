@@ -99,6 +99,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         createdAt: now,
         updatedAt: now,
       });
+
+      await db.collection('user_settings').updateOne(
+        { userId },
+        {
+          $setOnInsert: {
+            userId,
+            profile: {
+              id: 'active',
+              name: displayName,
+              age: null,
+              heightCm: null,
+              mobileNumber: '',
+              email,
+              updatedAt: now,
+            },
+            updatedAt: now,
+          },
+        },
+        { upsert: true },
+      );
     }
 
     setSessionCookie(req, res, { userId, email, name: displayName });

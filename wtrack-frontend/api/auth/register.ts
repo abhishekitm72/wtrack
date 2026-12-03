@@ -56,6 +56,42 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       updatedAt: now,
     });
 
+    let computedAge: number | null = null;
+    if (dateOfBirth) {
+      const dob = new Date(dateOfBirth);
+      if (!Number.isNaN(dob.getTime())) {
+        const today = new Date();
+        let age = today.getFullYear() - dob.getFullYear();
+        const m = today.getMonth() - dob.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+          age -= 1;
+        }
+        if (age >= 10 && age <= 120) {
+          computedAge = age;
+        }
+      }
+    }
+
+    await db.collection('user_settings').updateOne(
+      { userId },
+      {
+        $setOnInsert: {
+          userId,
+          profile: {
+            id: 'active',
+            name: displayName,
+            age: computedAge,
+            heightCm: null,
+            mobileNumber: '',
+            email,
+            updatedAt: now,
+          },
+          updatedAt: now,
+        },
+      },
+      { upsert: true },
+    );
+
     const user = { userId, email, name: displayName };
     setSessionCookie(req, res, user);
     return res.status(201).json({ user });
