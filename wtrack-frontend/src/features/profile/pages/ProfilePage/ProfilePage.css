@@ -265,7 +265,7 @@
 .wtrack-profile__logout-row {
   display: flex;
   justify-content: center;
-  margin-top: var(--spacing-2);
+  padding: var(--spacing-2) 0 var(--spacing-4);
 }
 
 /* Simple, Clean Left-Aligned Detail Header & Body */
