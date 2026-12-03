@@ -3,7 +3,6 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CakeOutlinedIcon from '@mui/icons-material/CakeOutlined';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import CloudSyncOutlinedIcon from '@mui/icons-material/CloudSyncOutlined';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
@@ -49,7 +48,6 @@ import { useAppTheme } from '../../../../context/ThemeContext/ThemeContext.ts';
 import type { ThemePreference } from '../../../../styles/mui-theme.ts';
 import { calculateAgeFromDob } from '../../../../utils/date.ts';
 import { calculateCaloriesFromMacros } from '../../../meals/services/nutrition.service.ts';
-import { AccountSection } from '../../components/AccountSection/AccountSection.tsx';
 import { BmiCalculator } from '../../components/BmiCalculator/BmiCalculator.tsx';
 import { useProfile } from '../../hooks/useProfile.ts';
 import { calculateBmi } from '../../services/bmi.service.ts';
@@ -92,7 +90,7 @@ export function ProfilePage({
     saveBodyGoals,
     saveSplitComposition,
   } = useProfile(database, onProfileUpdated);
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
 
   const { preference, resolvedMode, setThemePreference } = useAppTheme();
@@ -340,12 +338,6 @@ export function ProfilePage({
 
   const primaryMenuItems: MenuEntry[] = [
     {
-      id: 'account',
-      label: 'Account & Cloud Sync',
-      hint: user?.email ?? 'Signed in',
-      icon: <CloudSyncOutlinedIcon fontSize="small" />,
-    },
-    {
       id: 'user-details',
       label: 'User Details',
       icon: <PersonOutlineIcon fontSize="small" />,
@@ -436,9 +428,6 @@ export function ProfilePage({
 
   const renderDetailContent = (section: ProfileSection) => {
     switch (section) {
-      case 'account':
-        return <AccountSection />;
-
       case 'user-details': {
         const computedAge = calculateAgeFromDob(dateOfBirthInput) ?? snapshot.profile.age;
         return (
