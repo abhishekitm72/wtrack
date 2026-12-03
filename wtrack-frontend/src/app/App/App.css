@@ -395,3 +395,22 @@
     padding-bottom: var(--spacing-12);
   }
 }
+
+.wtrack-app-shell__tab-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-12) var(--spacing-4);
+}
+
+.wtrack-app-shell__update-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+
+@media (max-width: 599px) {
+  .wtrack-app-shell__update-snackbar {
+    bottom: calc(5.25rem + var(--safe-area-bottom));
+  }
+}

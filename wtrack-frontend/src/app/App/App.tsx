@@ -1,35 +1,59 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import CloseIcon from '@mui/icons-material/Close';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import InsightsIcon from '@mui/icons-material/Insights';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
 import RepeatIcon from '@mui/icons-material/Repeat';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import {
+  Alert,
   BottomNavigation,
   BottomNavigationAction,
   Box,
+  Button,
+  CircularProgress,
+  IconButton,
   Paper,
+  Snackbar,
   Tab,
   Tabs,
   Tooltip,
   Typography,
 } from '@mui/material';
 import { getUserProfile, type UserProfile } from '../../database/index.ts';
-import { MealsHubPage } from '../../features/meals/pages/MealsHubPage/MealsHubPage.tsx';
 import {
   getProfileInitials,
   type ProfileSection,
 } from '../../features/profile/pages/ProfilePage/ProfilePage.ts';
-import { ProfilePage } from '../../features/profile/pages/ProfilePage/ProfilePage.tsx';
-import { SplitHubPage } from '../../features/split/pages/SplitHubPage/SplitHubPage.tsx';
 import { TodayPage } from '../../features/today/pages/TodayPage/TodayPage.tsx';
-import { YouPage } from '../../features/you/pages/YouPage/YouPage.tsx';
+import { subscribeToServiceWorkerUpdate } from '../../utils/registerServiceWorker.ts';
 import {
   DEFAULT_APP_ARIA_LABEL,
   type ActiveTab,
   type AppProps,
 } from './App.ts';
 import './App.css';
+
+const SplitHubPage = lazy(() =>
+  import('../../features/split/pages/SplitHubPage/SplitHubPage.tsx').then((m) => ({
+    default: m.SplitHubPage,
+  })),
+);
+const MealsHubPage = lazy(() =>
+  import('../../features/meals/pages/MealsHubPage/MealsHubPage.tsx').then((m) => ({
+    default: m.MealsHubPage,
+  })),
+);
+const YouPage = lazy(() =>
+  import('../../features/you/pages/YouPage/YouPage.tsx').then((m) => ({
+    default: m.YouPage,
+  })),
+);
+const ProfilePage = lazy(() =>
+  import('../../features/profile/pages/ProfilePage/ProfilePage.tsx').then((m) => ({
+    default: m.ProfilePage,
+  })),
+);
 
 export default function App({
   ariaLabel = DEFAULT_APP_ARIA_LABEL,
@@ -43,6 +67,15 @@ export default function App({
   );
   const [profileInitialSection, setProfileInitialSection] = useState<ProfileSection | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [applySwUpdate, setApplySwUpdate] = useState<(() => void) | null>(null);
+  const [swBannerDismissed, setSwBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    return subscribeToServiceWorkerUpdate((applyUpdate) => {
+      setApplySwUpdate(() => applyUpdate);
+      setSwBannerDismissed(false);
+    });
+  }, []);
 
   const handleSelectTab = (next: ActiveTab, profileSection: ProfileSection | null = null) => {
     if (next !== 'profile') {
@@ -219,8 +252,52 @@ export default function App({
       </aside>
 
       <Box component="main" aria-label={ariaLabel} className="wtrack-app-shell__main">
-        {renderContent()}
+        <Suspense
+          fallback={
+            <div
+              className="wtrack-app-shell__tab-loading"
+              role="status"
+              aria-label="Loading view"
+            >
+              <CircularProgress size={28} />
+            </div>
+          }
+        >
+          {renderContent()}
+        </Suspense>
       </Box>
+
+      <Snackbar
+        open={Boolean(applySwUpdate) && !swBannerDismissed}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        className="wtrack-app-shell__update-snackbar"
+      >
+        <Alert
+          severity="info"
+          variant="filled"
+          action={
+            <div className="wtrack-app-shell__update-actions">
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => applySwUpdate?.()}
+              >
+                Refresh
+              </Button>
+              <IconButton
+                size="small"
+                aria-label="Dismiss update notification"
+                color="inherit"
+                onClick={() => setSwBannerDismissed(true)}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </div>
+          }
+        >
+          New version available
+        </Alert>
+      </Snackbar>
 
       {/* Mobile Floating Glass Bottom Navigation (< 600px only) */}
       <div className="wtrack-app-shell__bottom-nav-wrap">
