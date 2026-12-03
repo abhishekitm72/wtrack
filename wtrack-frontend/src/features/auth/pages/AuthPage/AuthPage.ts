@@ -9,6 +9,7 @@ export const AUTH_ERROR_MESSAGES: Record<string, string> = {
   google_token_missing: 'Google Sign-In did not return an access token.',
   google_userinfo_failed: 'Could not load your Google profile.',
   google_email_missing: 'No verified email was returned by Google.',
+  google_not_registered: 'No account found for this Google email. Please register first.',
   google_server_error: 'Google Sign-In encountered a server error.',
 };
 

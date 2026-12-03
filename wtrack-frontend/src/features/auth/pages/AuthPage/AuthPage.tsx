@@ -313,7 +313,7 @@ export function AuthPage() {
 
           <Button
             component="a"
-            href="/api/auth/google"
+            href={`/api/auth/google?intent=${mode}`}
             variant="outlined"
             color="inherit"
             startIcon={<GoogleIcon />}

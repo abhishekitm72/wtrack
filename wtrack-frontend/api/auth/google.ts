@@ -13,7 +13,8 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     return res.redirect('/?authError=google_not_configured');
   }
 
-  const state = crypto.randomBytes(24).toString('hex');
+  const intent = req.query.intent === 'register' ? 'register' : 'login';
+  const state = `${crypto.randomBytes(24).toString('hex')}.${intent}`;
   setOAuthStateCookie(req, res, state);
 
   const redirectUri = `${getRequestOrigin(req)}/api/auth/google/callback`;

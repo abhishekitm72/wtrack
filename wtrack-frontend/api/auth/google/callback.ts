@@ -78,6 +78,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     let userId: string;
     let displayName: string;
+    const intent = state.endsWith('.register') ? 'register' : 'login';
 
     if (existing) {
       userId = String(existing.userId);
@@ -87,6 +88,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         { $set: { googleId: profile.sub, updatedAt: now } },
       );
     } else {
+      if (intent === 'login') {
+        return res.redirect('/?authError=google_not_registered');
+      }
       userId = crypto.randomUUID();
       displayName = (profile.name ?? '').trim() || email.split('@')[0];
       await users.insertOne({
