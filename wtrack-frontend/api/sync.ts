@@ -1,223 +1,122 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import type { AnyBulkWriteOperation, Document } from 'mongodb';
 import { getSessionUser } from './_lib/auth.js';
+import { sendServerError } from './_lib/http.js';
 import { getDb } from './_lib/mongo.js';
+import { migrateLegacySyncData } from './_lib/syncLegacy.js';
+import { applyDeletions, readChanges, upsertRecords, writeSettings } from './_lib/syncStore.js';
+import {
+  isIsoTimestamp,
+  parsePushBody,
+  SYNC_TABLES,
+  SyncValidationError,
+  type SyncPushBody,
+} from './_lib/syncValidation.js';
 
-interface SyncPayload {
-  userSettings?: Record<string, unknown> | null;
-  exercises?: Array<Record<string, unknown>>;
-  foods?: Array<Record<string, unknown>>;
-  meals?: Array<Record<string, unknown>>;
-  bodyStats?: Array<Record<string, unknown>>;
-  workoutLogs?: Array<Record<string, unknown>>;
-  mealLogs?: Array<Record<string, unknown>>;
-  deletedIds?: {
-    exercises?: string[];
-    foods?: string[];
-    meals?: string[];
-    bodyStats?: string[];
-  };
-}
+/**
+ * The download cursor is set this far back from the time the download started, so a write that
+ * was still in progress during the download is picked up by the next one. Records downloaded
+ * twice are harmless: the client keeps whichever copy is newer.
+ */
+const CURSOR_OVERLAP_MS = 60_000;
 
-function buildEntityBulkOps(
-  userId: string,
-  upserts: Array<Record<string, unknown>> = [],
-  deletes: string[] = [],
-): AnyBulkWriteOperation<Document>[] {
-  const ops: AnyBulkWriteOperation<Document>[] = [];
-
-  for (const item of upserts) {
-    const id = typeof item.id === 'string' ? item.id : null;
-    if (!id) continue;
-    const { _id: _omit, ...rest } = item;
-    ops.push({
-      updateOne: {
-        filter: { userId, id },
-        update: { $set: { ...rest, userId, deleted: false } },
-        upsert: true,
-      },
-    });
-  }
-
-  if (deletes.length > 0) {
-    const now = new Date().toISOString();
-    ops.push({
-      updateMany: {
-        filter: { userId, id: { $in: deletes } },
-        update: { $set: { deleted: true, updatedAt: now } },
-      },
-    });
-  }
-
-  return ops;
-}
-
-function buildDateLogBulkOps(
-  userId: string,
-  logs: Array<Record<string, unknown>> = [],
-): AnyBulkWriteOperation<Document>[] {
-  const ops: AnyBulkWriteOperation<Document>[] = [];
-  for (const log of logs) {
-    const date = typeof log.date === 'string' ? log.date : null;
-    if (!date) continue;
-    const { _id: _omit, ...rest } = log;
-    ops.push({
-      updateOne: {
-        filter: { userId, date },
-        update: { $set: { ...rest, userId } },
-        upsert: true,
-      },
-    });
-  }
-  return ops;
-}
-
+/**
+ * GET  /api/sync?since=<cursor>  → { cursor, settings, records } changed since the cursor
+ * POST /api/sync                 → stores { settings, records, deletions } from the device
+ */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const user = getSessionUser(req);
   if (!user) {
     return res.status(401).json({ error: 'Authentication required.' });
   }
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  let since: string | null = null;
+  let body: SyncPushBody | null = null;
+  if (req.method === 'GET') {
+    const raw = typeof req.query.since === 'string' ? req.query.since : '';
+    if (raw && !isIsoTimestamp(raw)) {
+      return res.status(400).json({ error: 'since must be a timestamp.' });
+    }
+    since = raw || null;
+  } else {
+    try {
+      body = parsePushBody(req.body);
+    } catch (err) {
+      if (err instanceof SyncValidationError) {
+        return res.status(400).json({ error: err.message });
+      }
+      return sendServerError(res, err, 'sync:parse');
+    }
+  }
 
   try {
     const db = await getDb();
     const { userId } = user;
+    await migrateLegacySyncData(db, userId);
 
-    if (req.method === 'GET') {
-      const since = typeof req.query.since === 'string' && req.query.since ? req.query.since : null;
-      const filter: Document = since
-        ? { userId, updatedAt: { $gt: since } }
-        : { userId };
-
-      const projection = { _id: 0, userId: 0 };
-      const [
-        userSettings,
-        exercises,
-        foods,
-        meals,
-        bodyStats,
-        workoutLogs,
-        mealLogs,
-      ] = await Promise.all([
-        db.collection('user_settings').findOne(filter, { projection }),
-        db.collection('exercises').find(filter, { projection }).toArray(),
-        db.collection('foods').find(filter, { projection }).toArray(),
-        db.collection('meals').find(filter, { projection }).toArray(),
-        db.collection('body_stats').find(filter, { projection }).toArray(),
-        db.collection('workout_logs').find(filter, { projection }).toArray(),
-        db.collection('meal_logs').find(filter, { projection }).toArray(),
+    if (body) {
+      const syncedAt = new Date().toISOString();
+      await Promise.all([
+        writeSettings(db, userId, body.settings, syncedAt),
+        ...SYNC_TABLES.map(async (table) => {
+          await upsertRecords(db, table, userId, body.records[table] ?? [], syncedAt);
+          await applyDeletions(
+            db,
+            table,
+            userId,
+            body.deletions.filter((deletion) => deletion.table === table),
+            syncedAt,
+          );
+        }),
       ]);
-
-      let resolvedUserSettings: Record<string, unknown> | null = userSettings ?? null;
-      if (!since && (!resolvedUserSettings || !resolvedUserSettings.profile)) {
-        const account = await db.collection('users').findOne(
-          { userId },
-          { projection: { name: 1, email: 1, dateOfBirth: 1, gender: 1 } },
-        );
-        if (account) {
-          const dob = typeof account.dateOfBirth === 'string' ? account.dateOfBirth : null;
-          let age: number | null = null;
-          if (dob) {
-            const parsedDob = new Date(dob);
-            if (!Number.isNaN(parsedDob.getTime())) {
-              const today = new Date();
-              let years = today.getFullYear() - parsedDob.getFullYear();
-              const m = today.getMonth() - parsedDob.getMonth();
-              if (m < 0 || (m === 0 && today.getDate() < parsedDob.getDate())) {
-                years -= 1;
-              }
-              if (years >= 10 && years <= 120) age = years;
-            }
-          }
-          const now = new Date().toISOString();
-          resolvedUserSettings = {
-            ...(resolvedUserSettings ?? {}),
-            profile: {
-              id: 'active',
-              name: String(account.name ?? ''),
-              dateOfBirth: dob,
-              gender: typeof account.gender === 'string' ? account.gender : null,
-              age,
-              heightCm: null,
-              mobileNumber: '',
-              email: String(account.email ?? ''),
-              updatedAt: now,
-            },
-          };
-        }
-      }
-
-      return res.status(200).json({
-        serverTime: new Date().toISOString(),
-        userSettings: resolvedUserSettings,
-        exercises,
-        foods,
-        meals,
-        bodyStats,
-        workoutLogs,
-        mealLogs,
-      });
+      return res.status(200).json({ ok: true });
     }
 
-    if (req.method === 'POST') {
-      const body = (req.body ?? {}) as SyncPayload;
-      const tasks: Promise<unknown>[] = [];
+    const cursor = new Date(Date.now() - CURSOR_OVERLAP_MS).toISOString();
+    const changes = await readChanges(db, userId, since);
 
-      if (body.userSettings && typeof body.userSettings === 'object') {
-        const { _id: _omit, ...rest } = body.userSettings;
-        tasks.push(
-          db.collection('user_settings').updateOne(
-            { userId },
-            { $set: { ...rest, userId } },
-            { upsert: true },
-          ),
-        );
-      }
-
-      const exerciseOps = buildEntityBulkOps(
-        userId,
-        body.exercises,
-        body.deletedIds?.exercises,
+    // Accounts created before profiles were synced: build the profile from the account itself
+    if (!since && !changes.settings?.profile) {
+      const account = await db.collection('users').findOne(
+        { userId },
+        { projection: { name: 1, email: 1, dateOfBirth: 1, gender: 1, createdAt: 1 } },
       );
-      if (exerciseOps.length > 0) {
-        tasks.push(db.collection('exercises').bulkWrite(exerciseOps, { ordered: false }));
+      if (account) {
+        const dateOfBirth = typeof account.dateOfBirth === 'string' ? account.dateOfBirth : null;
+        changes.settings = {
+          ...(changes.settings ?? {}),
+          profile: {
+            id: 'active',
+            name: String(account.name ?? ''),
+            dateOfBirth,
+            gender: typeof account.gender === 'string' ? account.gender : null,
+            age: ageFromDateOfBirth(dateOfBirth),
+            heightCm: null,
+            mobileNumber: '',
+            email: String(account.email ?? ''),
+            // Older than any edit, so a profile edited on a device always wins
+            updatedAt:
+              typeof account.createdAt === 'string' ? account.createdAt : new Date(0).toISOString(),
+          },
+        };
       }
-
-      const foodOps = buildEntityBulkOps(userId, body.foods, body.deletedIds?.foods);
-      if (foodOps.length > 0) {
-        tasks.push(db.collection('foods').bulkWrite(foodOps, { ordered: false }));
-      }
-
-      const mealOps = buildEntityBulkOps(userId, body.meals, body.deletedIds?.meals);
-      if (mealOps.length > 0) {
-        tasks.push(db.collection('meals').bulkWrite(mealOps, { ordered: false }));
-      }
-
-      const bodyStatOps = buildEntityBulkOps(
-        userId,
-        body.bodyStats,
-        body.deletedIds?.bodyStats,
-      );
-      if (bodyStatOps.length > 0) {
-        tasks.push(db.collection('body_stats').bulkWrite(bodyStatOps, { ordered: false }));
-      }
-
-      const workoutLogOps = buildDateLogBulkOps(userId, body.workoutLogs);
-      if (workoutLogOps.length > 0) {
-        tasks.push(db.collection('workout_logs').bulkWrite(workoutLogOps, { ordered: false }));
-      }
-
-      const mealLogOps = buildDateLogBulkOps(userId, body.mealLogs);
-      if (mealLogOps.length > 0) {
-        tasks.push(db.collection('meal_logs').bulkWrite(mealLogOps, { ordered: false }));
-      }
-
-      await Promise.all(tasks);
-      return res.status(200).json({ serverTime: new Date().toISOString() });
     }
 
-    return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(200).json({ cursor, ...changes });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Sync failed.';
-    return res.status(500).json({ error: message });
+    return sendServerError(res, err, `sync:${req.method}`);
   }
+}
+
+function ageFromDateOfBirth(dateOfBirth: string | null): number | null {
+  if (!dateOfBirth) return null;
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const monthDiff = today.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) age -= 1;
+  return age >= 10 && age <= 120 ? age : null;
 }

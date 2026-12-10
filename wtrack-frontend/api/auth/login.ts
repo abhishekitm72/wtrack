@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { setSessionCookie, verifyPassword } from '../_lib/auth.js';
+import { getClientIp, sendServerError } from '../_lib/http.js';
 import { getDb } from '../_lib/mongo.js';
+import { consumeRateLimit, LOGIN_LIMITS, sendTooManyAttempts } from '../_lib/rateLimit.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -17,6 +19,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const db = await getDb();
+    const retryAfter = await consumeRateLimit(db, [
+      { key: `login:ip:${getClientIp(req)}`, ...LOGIN_LIMITS.perIp },
+      { key: `login:email:${email}`, ...LOGIN_LIMITS.perEmail },
+    ]);
+    if (retryAfter > 0) {
+      return sendTooManyAttempts(res, retryAfter);
+    }
+
     const record = await db.collection('users').findOne({ email });
     if (!record || typeof record.passwordHash !== 'string') {
       return res.status(401).json({
@@ -26,7 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    if (!verifyPassword(password, record.passwordHash)) {
+    if (!(await verifyPassword(password, record.passwordHash))) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
@@ -38,7 +48,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     setSessionCookie(req, res, user);
     return res.status(200).json({ user });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unable to sign in.';
-    return res.status(500).json({ error: message });
+    return sendServerError(res, err, 'auth:login');
   }
 }

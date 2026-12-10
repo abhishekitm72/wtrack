@@ -8,7 +8,7 @@ import {
   scaleMealItemMacros,
 } from '../../features/meals/services/nutrition.service.ts';
 import { toLocalDateKey } from '../../utils/date.ts';
-import { generateId } from '../../utils/id.ts';
+import { dailyMealLogIdForDate, generateId, plannedMealSlotId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type {
   DailyMealLog,
@@ -19,6 +19,7 @@ import type {
   NutritionGoals,
 } from '../types.ts';
 import { createDefaultNutritionGoals } from './nutritionGoals.repository.ts';
+import { recordSyncDeletion, recordSyncDeletions } from './syncDeletion.repository.ts';
 
 export interface TodayMealsSnapshot {
   date: string;
@@ -82,6 +83,7 @@ export async function resolveAndSyncTodayMealLog(
       database.nutritionGoals,
       database.dailyMealLogs,
       database.dailyMealSlots,
+      database.syncDeletions,
     ],
     async () => {
       const [rawMeals, rawFoods, storedGoals] = await Promise.all([
@@ -101,7 +103,7 @@ export async function resolveAndSyncTodayMealLog(
 
       if (!log) {
         log = {
-          id: generateId(),
+          id: dailyMealLogIdForDate(dateKey),
           date: dateKey,
           mealPlanId: null,
           isManualPlanOverride: false,
@@ -112,7 +114,7 @@ export async function resolveAndSyncTodayMealLog(
 
         if (meals.length > 0) {
           const initialSlots: DailyMealSlot[] = meals.map((meal, index) => ({
-            id: generateId(),
+            id: plannedMealSlotId(dateKey, meal.id),
             dailyMealLogId: log!.id,
             planSlotId: meal.id,
             title: meal.title,
@@ -141,6 +143,7 @@ export async function resolveAndSyncTodayMealLog(
 
         const toPut: DailyMealSlot[] = [];
         const toDelete: string[] = [];
+        const takenSlotIds = new Set(existingSlots.map((slot) => slot.id));
 
         // Remove or detach slots whose meal template no longer exists
         for (const existing of existingSlots) {
@@ -166,8 +169,12 @@ export async function resolveAndSyncTodayMealLog(
         meals.forEach((meal, index) => {
           const existing = existingByMealId.get(meal.id);
           if (!existing) {
+            // Same id on every device for this day's planned meal (see utils/id.ts)
+            const plannedId = plannedMealSlotId(dateKey, meal.id);
+            const id = takenSlotIds.has(plannedId) ? generateId() : plannedId;
+            takenSlotIds.add(id);
             toPut.push({
-              id: generateId(),
+              id,
               dailyMealLogId: log!.id,
               planSlotId: meal.id,
               title: meal.title,
@@ -220,6 +227,7 @@ export async function resolveAndSyncTodayMealLog(
 
         if (toDelete.length > 0) {
           await database.dailyMealSlots.bulkDelete(toDelete);
+          await recordSyncDeletions('dailyMealSlots', toDelete, database);
         }
         if (toPut.length > 0) {
           await database.dailyMealSlots.bulkPut(toPut);
@@ -371,13 +379,14 @@ export async function deleteExtraMealSlot(
   slotId: string,
   database: WTrackDatabase = db,
 ): Promise<void> {
-  await database.transaction('rw', database.dailyMealSlots, async () => {
+  await database.transaction('rw', database.dailyMealSlots, database.syncDeletions, async () => {
     const slot = await database.dailyMealSlots.get(slotId);
     if (!slot) return;
     if (!slot.isExtra) {
       throw new Error('Planned meal slots cannot be deleted from Today.');
     }
     await database.dailyMealSlots.delete(slotId);
+    await recordSyncDeletion('dailyMealSlots', slotId, database);
   });
 }
 

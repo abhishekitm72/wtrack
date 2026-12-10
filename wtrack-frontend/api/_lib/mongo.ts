@@ -1,4 +1,5 @@
 import { MongoClient, type Db } from 'mongodb';
+import { SYNC_COLLECTIONS } from './syncValidation.js';
 
 const globalForMongo = globalThis as typeof globalThis & {
   __wtrackMongoClientPromise?: Promise<MongoClient>;
@@ -39,20 +40,21 @@ export async function getDb(): Promise<Db> {
 }
 
 async function ensureIndexes(db: Db): Promise<void> {
+  const recordIndexes = Object.values(SYNC_COLLECTIONS).flatMap((name) => [
+    // Unique per user: also what makes "keep the newer copy" upserts safe (see syncStore.ts)
+    db.collection(name).createIndex({ userId: 1, id: 1 }, { unique: true }),
+    db.collection(name).createIndex({ userId: 1, syncedAt: 1 }),
+  ]);
+
   await Promise.all([
     db.collection('users').createIndex({ email: 1 }, { unique: true }),
+    db.collection('users').createIndex({ userId: 1 }, { unique: true }),
     db.collection('user_settings').createIndex({ userId: 1 }, { unique: true }),
-    db.collection('exercises').createIndex({ userId: 1, id: 1 }, { unique: true }),
-    db.collection('exercises').createIndex({ userId: 1, updatedAt: 1 }),
-    db.collection('foods').createIndex({ userId: 1, id: 1 }, { unique: true }),
-    db.collection('foods').createIndex({ userId: 1, updatedAt: 1 }),
-    db.collection('meals').createIndex({ userId: 1, id: 1 }, { unique: true }),
-    db.collection('meals').createIndex({ userId: 1, updatedAt: 1 }),
-    db.collection('body_stats').createIndex({ userId: 1, id: 1 }, { unique: true }),
+    ...recordIndexes,
     db.collection('body_stats').createIndex({ userId: 1, date: -1 }),
+    db.collection('rate_limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    // Schema-1 collections, read once per user by the migration in syncLegacy.ts
     db.collection('workout_logs').createIndex({ userId: 1, date: 1 }, { unique: true }),
-    db.collection('workout_logs').createIndex({ userId: 1, updatedAt: 1 }),
     db.collection('meal_logs').createIndex({ userId: 1, date: 1 }, { unique: true }),
-    db.collection('meal_logs').createIndex({ userId: 1, updatedAt: 1 }),
   ]);
 }

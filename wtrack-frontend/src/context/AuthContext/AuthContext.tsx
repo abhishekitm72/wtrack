@@ -2,18 +2,56 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import {
   clearLocalDatabase,
   getLastSyncTimestamp,
+  prepareLocalDataFor,
+  SyncError,
   syncWithCloud,
 } from '../../services/sync.service.ts';
 import { AuthContext, type AuthUser, type RegisterInput } from './AuthContext.ts';
 
 const MIN_AUTO_SYNC_INTERVAL_MS = 30_000;
+const AUTH_USER_CACHE_KEY = 'wtrack-auth-user';
+
+/** The last signed-in user, so the app can open from local data without a network round trip. */
+function readCachedUser(): AuthUser | null {
+  try {
+    const raw = window.localStorage.getItem(AUTH_USER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthUser>;
+    if (typeof parsed.userId !== 'string' || typeof parsed.email !== 'string') return null;
+    return {
+      userId: parsed.userId,
+      email: parsed.email,
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user: AuthUser | null): void {
+  try {
+    if (user) {
+      window.localStorage.setItem(AUTH_USER_CACHE_KEY, JSON.stringify(user));
+    } else {
+      window.localStorage.removeItem(AUTH_USER_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUserState] = useState<AuthUser | null>(readCachedUser);
+  // With a cached user the app renders immediately; the session is confirmed in the background
+  const [loading, setLoading] = useState(user === null);
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(getLastSyncTimestamp);
   const [syncError, setSyncError] = useState<string | null>(null);
+
+  const setUser = useCallback((next: AuthUser | null) => {
+    writeCachedUser(next);
+    setUserState(next);
+  }, []);
 
   const syncingRef = useRef(false);
   const lastAttemptRef = useRef(0);
@@ -25,29 +63,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     syncingRef.current = true;
     lastAttemptRef.current = Date.now();
     setSyncing(true);
-    setSyncError(null);
     try {
-      const serverTime = await syncWithCloud();
-      setLastSyncedAt(serverTime);
+      const completedAt = await syncWithCloud();
+      setLastSyncedAt(completedAt);
+      // Cleared only on success, so a failure notice stays up while a retry runs
+      setSyncError(null);
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Sync failed.');
+      if (err instanceof SyncError && err.status === 401) {
+        // Session expired: back to sign-in, as on app start. Local data is kept, so signing in
+        // again with the same account picks up and uploads everything.
+        setSyncError(null);
+        setUser(null);
+        return;
+      }
+      setSyncError(err instanceof Error ? err.message : 'Please try again.');
     } finally {
       syncingRef.current = false;
       setSyncing(false);
     }
-  }, []);
+  }, [setUser]);
 
   useEffect(() => {
     let active = true;
     void fetch('/api/auth/me', { credentials: 'include' })
       .then(async (res) => {
+        // Server error: keep the cached user rather than signing out
         if (!res.ok) return null;
         return (await res.json()) as {
           user: AuthUser | null;
         };
       })
-      .then((data) => {
+      .then(async (data) => {
         if (!active || !data) return;
+        // A different account than the one whose data is on this device: clear that data first
+        if (data.user) await prepareLocalDataFor(data.user.userId);
+        if (!active) return;
+        // The server answered: a null user means the session expired or was revoked
         setUser(data.user ?? null);
         if (data.user) {
           if (typeof window !== 'undefined' && window.location.search.includes('authSuccess=')) {
@@ -64,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch(() => {
-        // Offline or API unavailable: app continues cleanly in local-only mode
+        // Offline or API unavailable: keep the cached user and continue in local-only mode
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -73,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [syncNow]);
+  }, [syncNow, setUser]);
 
   useEffect(() => {
     if (!user) return;
@@ -107,10 +158,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!res.ok || !json.user) {
         throw new Error(json.error || 'Unable to sign in.');
       }
+      await prepareLocalDataFor(json.user.userId);
       setUser(json.user);
       await syncNow();
     },
-    [syncNow],
+    [syncNow, setUser],
   );
 
   const register = useCallback(
@@ -128,10 +180,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!res.ok || !json.user) {
         throw new Error(json.error || 'Unable to create account.');
       }
+      await prepareLocalDataFor(json.user.userId);
       setUser(json.user);
       await syncNow();
     },
-    [syncNow],
+    [syncNow, setUser],
   );
 
   const logout = useCallback(async () => {
@@ -147,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setLastSyncedAt(null);
     setSyncError(null);
-  }, []);
+  }, [setUser]);
 
   const value = useMemo(
     () => ({

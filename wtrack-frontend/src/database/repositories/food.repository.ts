@@ -7,6 +7,7 @@ import {
 } from '../../constants/nutrition.constants.ts';
 import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
+import { recordSyncDeletion } from './syncDeletion.repository.ts';
 import type { CreateFoodInput, FoodItem, UpdateFoodInput } from '../types.ts';
 
 function validateName(name: string): string {
@@ -121,26 +122,31 @@ export async function deleteFood(
   id: string,
   database: WTrackDatabase = db,
 ): Promise<void> {
-  await database.transaction('rw', database.foods, database.meals, async () => {
-    const existing = await database.foods.get(id);
-    if (!existing) {
-      return;
-    }
-
-    await database.foods.delete(id);
-
-    const meals = await database.meals.toArray();
-    const now = new Date().toISOString();
-
-    for (const meal of meals) {
-      const remaining = meal.items.filter((item) => item.foodId !== id);
-      if (remaining.length !== meal.items.length) {
-        await database.meals.put({
-          ...meal,
-          items: remaining.map((item, idx) => ({ ...item, order: idx })),
-          updatedAt: now,
-        });
+  await database.transaction(
+    'rw',
+    [database.foods, database.meals, database.syncDeletions],
+    async () => {
+      const existing = await database.foods.get(id);
+      if (!existing) {
+        return;
       }
-    }
-  });
+
+      await database.foods.delete(id);
+      await recordSyncDeletion('foods', id, database);
+
+      const meals = await database.meals.toArray();
+      const now = new Date().toISOString();
+
+      for (const meal of meals) {
+        const remaining = meal.items.filter((item) => item.foodId !== id);
+        if (remaining.length !== meal.items.length) {
+          await database.meals.put({
+            ...meal,
+            items: remaining.map((item, idx) => ({ ...item, order: idx })),
+            updatedAt: now,
+          });
+        }
+      }
+    },
+  );
 }

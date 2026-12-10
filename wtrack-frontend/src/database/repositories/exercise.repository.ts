@@ -7,6 +7,7 @@ import {
 } from '../../constants/split.constants.ts';
 import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
+import { recordSyncDeletion } from './syncDeletion.repository.ts';
 import type { CreateExerciseInput, Exercise, UpdateExerciseInput } from '../types.ts';
 
 function validateExerciseName(name: string): string {
@@ -123,29 +124,34 @@ export async function deleteExercise(
   id: string,
   database: WTrackDatabase = db,
 ): Promise<void> {
-  await database.transaction('rw', database.exercises, database.splitDays, async () => {
-    const existing = await database.exercises.get(id);
-    if (!existing) {
-      return;
-    }
-
-    await database.exercises.delete(id);
-
-    const allDays = await database.splitDays.toArray();
-    const now = new Date().toISOString();
-
-    for (const day of allDays) {
-      const remaining = day.exercises.filter((item) => item.exerciseId !== id);
-      if (remaining.length !== day.exercises.length) {
-        const normalized = remaining
-          .sort((a, b) => a.order - b.order)
-          .map((item, index) => ({ ...item, order: index }));
-        await database.splitDays.put({
-          ...day,
-          exercises: normalized,
-          updatedAt: now,
-        });
+  await database.transaction(
+    'rw',
+    [database.exercises, database.splitDays, database.syncDeletions],
+    async () => {
+      const existing = await database.exercises.get(id);
+      if (!existing) {
+        return;
       }
-    }
-  });
+
+      await database.exercises.delete(id);
+      await recordSyncDeletion('exercises', id, database);
+
+      const allDays = await database.splitDays.toArray();
+      const now = new Date().toISOString();
+
+      for (const day of allDays) {
+        const remaining = day.exercises.filter((item) => item.exerciseId !== id);
+        if (remaining.length !== day.exercises.length) {
+          const normalized = remaining
+            .sort((a, b) => a.order - b.order)
+            .map((item, index) => ({ ...item, order: index }));
+          await database.splitDays.put({
+            ...day,
+            exercises: normalized,
+            updatedAt: now,
+          });
+        }
+      }
+    },
+  );
 }

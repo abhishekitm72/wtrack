@@ -1,356 +1,366 @@
+import type { Table } from 'dexie';
 import {
+  clearSentSyncDeletions,
   db,
-  type BodyStatCheckIn,
+  getPendingSyncDeletions,
   type BodyStatsGoals,
-  type DailyMealLog,
-  type DailyMealSlot,
-  type Exercise,
-  type ExerciseSession,
-  type FoodItem,
-  type MealTemplate,
   type NutritionGoals,
   type SplitConfig,
   type SplitDay,
+  type SyncTable,
   type UserProfile,
-  type WorkoutSession,
-  type WorkoutSet,
   type WTrackDatabase,
 } from '../database/index.ts';
 
-const SYNC_META_KEY = 'wtrack-sync-last-at';
+/*
+ * Cloud sync, one record at a time.
+ *
+ * Upload: every record changed since the last upload *started* (device clock), plus pending
+ * deletions. Download: every record the server stored since the last download (server clock,
+ * returned by the server as `cursor`). Both sides resolve the same record changed in two places
+ * with the same rules (see api/_lib/syncStore.ts):
+ * - the copy with the newer `updatedAt` wins;
+ * - a record nobody has edited yet (`updatedAt === createdAt`) gives way to any other copy;
+ * - deletions arrive as `deleted: true` and lose to edits made after them.
+ */
 
-interface CloudSyncResponse {
-  serverTime: string;
-  userSettings: {
-    profile?: UserProfile;
-    nutritionGoals?: NutritionGoals;
-    bodyStatsGoals?: BodyStatsGoals;
-    splitConfig?: SplitConfig;
-    splitDays?: SplitDay[];
-    updatedAt?: string;
-  } | null;
-  exercises: Array<Exercise & { deleted?: boolean }>;
-  foods: Array<FoodItem & { deleted?: boolean }>;
-  meals: Array<MealTemplate & { deleted?: boolean }>;
-  bodyStats: Array<BodyStatCheckIn & { deleted?: boolean }>;
-  workoutLogs: Array<
-    WorkoutSession & {
-      exerciseSessions?: Array<ExerciseSession & { sets?: WorkoutSet[] }>;
-    }
-  >;
-  mealLogs: Array<DailyMealLog & { slots?: DailyMealSlot[] }>;
+const PULL_CURSOR_KEY = 'wtrack-sync-pull-cursor';
+const PUSH_CURSOR_KEY = 'wtrack-sync-push-cursor';
+const LAST_SYNCED_KEY = 'wtrack-sync-completed-at';
+const LOCAL_OWNER_KEY = 'wtrack-local-owner';
+/** Written by the previous sync design; when present, this device does one full sync. */
+const LEGACY_SYNC_KEY = 'wtrack-sync-last-at';
+
+/** Ordered so that a day's workout and meal log are applied before their children. */
+const SYNC_TABLES: SyncTable[] = [
+  'exercises',
+  'foods',
+  'meals',
+  'bodyStats',
+  'workoutSessions',
+  'exerciseSessions',
+  'workoutSets',
+  'dailyMealLogs',
+  'dailyMealSlots',
+];
+
+interface SyncableRecord {
+  id: string;
+  updatedAt: string;
+  createdAt?: string;
 }
 
-export function getLastSyncTimestamp(): string | null {
+type CloudRecord = SyncableRecord & { deleted?: boolean; [field: string]: unknown };
+
+interface SplitSettings {
+  config: SplitConfig | null;
+  days: SplitDay[];
+  updatedAt: string;
+}
+
+interface CloudSettings {
+  profile?: UserProfile;
+  nutritionGoals?: NutritionGoals;
+  bodyStatsGoals?: BodyStatsGoals;
+  split?: SplitSettings;
+}
+
+interface PullResponse {
+  cursor: string;
+  settings: CloudSettings | null;
+  records: Partial<Record<SyncTable, CloudRecord[]>>;
+}
+
+/** A failed sync. `status` is the HTTP status, or 0 when the server could not be reached. */
+export class SyncError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'SyncError';
+    this.status = status;
+  }
+}
+
+function readKey(key: string): string | null {
   try {
-    return window.localStorage.getItem(SYNC_META_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-export function setLastSyncTimestamp(iso: string | null): void {
+function writeKey(key: string, value: string | null): void {
   try {
-    if (iso) {
-      window.localStorage.setItem(SYNC_META_KEY, iso);
+    if (value === null) {
+      window.localStorage.removeItem(key);
     } else {
-      window.localStorage.removeItem(SYNC_META_KEY);
+      window.localStorage.setItem(key, value);
     }
   } catch {
     // Ignore storage errors
   }
 }
 
-export async function clearLocalDatabase(database: WTrackDatabase = db): Promise<void> {
-  await database.transaction(
-    'rw',
-    [
-      database.exercises,
-      database.splitDays,
-      database.splitConfig,
-      database.meals,
-      database.workoutSessions,
-      database.exerciseSessions,
-      database.workoutSets,
-      database.foods,
-      database.nutritionGoals,
-      database.dailyMealLogs,
-      database.dailyMealSlots,
-      database.bodyStats,
-      database.userProfile,
-      database.bodyStatsGoals,
-    ],
-    async () => {
-      await Promise.all([
-        database.exercises.clear(),
-        database.splitDays.clear(),
-        database.splitConfig.clear(),
-        database.meals.clear(),
-        database.workoutSessions.clear(),
-        database.exerciseSessions.clear(),
-        database.workoutSets.clear(),
-        database.foods.clear(),
-        database.nutritionGoals.clear(),
-        database.dailyMealLogs.clear(),
-        database.dailyMealSlots.clear(),
-        database.bodyStats.clear(),
-        database.userProfile.clear(),
-        database.bodyStatsGoals.clear(),
-      ]);
-    },
-  );
-  setLastSyncTimestamp(null);
+/** Device time of the last successful sync, or null if this device has not synced. */
+export function getLastSyncTimestamp(): string | null {
+  return readKey(LAST_SYNCED_KEY);
 }
 
-async function buildPushPayload(since: string | null, database: WTrackDatabase = db) {
-  const [
-    profiles,
-    nutritionGoals,
-    bodyStatsGoals,
-    splitConfigs,
-    splitDays,
-    exercises,
-    foods,
-    meals,
-    bodyStats,
-    workoutSessions,
-    exerciseSessions,
-    workoutSets,
-    dailyMealLogs,
-    dailyMealSlots,
-  ] = await Promise.all([
-    database.userProfile.toArray(),
-    database.nutritionGoals.toArray(),
-    database.bodyStatsGoals.toArray(),
-    database.splitConfig.toArray(),
-    database.splitDays.toArray(),
-    database.exercises.toArray(),
-    database.foods.toArray(),
-    database.meals.toArray(),
-    database.bodyStats.toArray(),
-    database.workoutSessions.toArray(),
-    database.exerciseSessions.toArray(),
-    database.workoutSets.toArray(),
-    database.dailyMealLogs.toArray(),
-    database.dailyMealSlots.toArray(),
-  ]);
+function resetSyncState(): void {
+  for (const key of [PULL_CURSOR_KEY, PUSH_CURSOR_KEY, LAST_SYNCED_KEY, LEGACY_SYNC_KEY]) {
+    writeKey(key, null);
+  }
+}
 
-  const isAfterSince = (iso?: string | null) => !since || (Boolean(iso) && iso! > since);
+function syncTable(database: WTrackDatabase, table: SyncTable): Table<SyncableRecord, string> {
+  return database.table(table) as Table<SyncableRecord, string>;
+}
 
-  const settingsTimestamps = [
-    profiles[0]?.updatedAt,
-    nutritionGoals[0]?.updatedAt,
-    bodyStatsGoals[0]?.updatedAt,
-    splitConfigs[0]?.updatedAt,
-    ...splitDays.map((d) => d.updatedAt),
-  ].filter((t): t is string => Boolean(t));
+function isPristine(record: SyncableRecord): boolean {
+  return typeof record.createdAt === 'string' && record.createdAt === record.updatedAt;
+}
 
-  const latestSettingsTime = settingsTimestamps.sort().at(-1);
-  const hasSettings =
-    profiles.length > 0 ||
-    nutritionGoals.length > 0 ||
-    bodyStatsGoals.length > 0 ||
-    splitConfigs.length > 0 ||
-    splitDays.length > 0;
+/** Whether a downloaded copy (or deletion) replaces the local one. Same rules as the server. */
+function incomingWins(local: SyncableRecord, incoming: SyncableRecord): boolean {
+  if (isPristine(local)) return true;
+  if (isPristine(incoming)) return false;
+  return incoming.updatedAt >= local.updatedAt;
+}
 
-  const userSettings =
-    hasSettings && isAfterSince(latestSettingsTime)
-      ? {
-          profile: profiles[0],
-          nutritionGoals: nutritionGoals[0],
-          bodyStatsGoals: bodyStatsGoals[0],
-          splitConfig: splitConfigs[0],
-          splitDays,
-          updatedAt: latestSettingsTime ?? new Date().toISOString(),
-        }
-      : null;
+function latest(...timestamps: Array<string | undefined>): string | undefined {
+  const valid = timestamps.filter((t): t is string => Boolean(t));
+  return valid.length > 0 ? valid.sort().at(-1) : undefined;
+}
 
-  const setsByExerciseSession = new Map<string, WorkoutSet[]>();
-  for (const s of workoutSets) {
-    const list = setsByExerciseSession.get(s.exerciseSessionId) ?? [];
-    list.push(s);
-    setsByExerciseSession.set(s.exerciseSessionId, list);
+export async function clearLocalDatabase(database: WTrackDatabase = db): Promise<void> {
+  await database.transaction('rw', database.tables, async () => {
+    await Promise.all(database.tables.map((table) => table.clear()));
+  });
+  resetSyncState();
+  writeKey(LOCAL_OWNER_KEY, null);
+}
+
+/**
+ * Call before showing or syncing a signed-in user's data. Local data belongs to the account that
+ * last used it on this device; if a different account signs in, that data is cleared first so it
+ * is neither shown to nor uploaded into the new account.
+ */
+export async function prepareLocalDataFor(userId: string, database: WTrackDatabase = db) {
+  const owner = readKey(LOCAL_OWNER_KEY);
+  if (owner && owner !== userId) {
+    await clearLocalDatabase(database);
+  }
+  writeKey(LOCAL_OWNER_KEY, userId);
+}
+
+async function buildPush(pushCursor: string | null, database: WTrackDatabase) {
+  const changed = (record: { updatedAt?: string; createdAt?: string } | undefined) =>
+    Boolean(record) &&
+    (!pushCursor ||
+      (record!.updatedAt ?? '') >= pushCursor ||
+      (record!.createdAt ?? '') >= pushCursor);
+
+  const lists = await Promise.all(SYNC_TABLES.map((table) => syncTable(database, table).toArray()));
+  const records: Partial<Record<SyncTable, SyncableRecord[]>> = {};
+  let recordCount = 0;
+  SYNC_TABLES.forEach((table, index) => {
+    const changedRecords = lists[index].filter(changed);
+    if (changedRecords.length > 0) {
+      records[table] = changedRecords;
+      recordCount += changedRecords.length;
+    }
+  });
+
+  const [[profile], [nutritionGoals], [bodyStatsGoals], [splitConfig], splitDays] =
+    await Promise.all([
+      database.userProfile.toArray(),
+      database.nutritionGoals.toArray(),
+      database.bodyStatsGoals.toArray(),
+      database.splitConfig.toArray(),
+      database.splitDays.toArray(),
+    ]);
+  const settings: CloudSettings = {};
+  if (changed(profile)) settings.profile = profile;
+  if (changed(nutritionGoals)) settings.nutritionGoals = nutritionGoals;
+  if (changed(bodyStatsGoals)) settings.bodyStatsGoals = bodyStatsGoals;
+  const splitVersion = latest(splitConfig?.updatedAt, ...splitDays.map((day) => day.updatedAt));
+  if (splitVersion && changed({ updatedAt: splitVersion })) {
+    settings.split = { config: splitConfig ?? null, days: splitDays, updatedAt: splitVersion };
   }
 
-  const exByWorkout = new Map<string, Array<ExerciseSession & { sets: WorkoutSet[] }>>();
-  for (const es of exerciseSessions) {
-    const list = exByWorkout.get(es.workoutSessionId) ?? [];
-    list.push({ ...es, sets: setsByExerciseSession.get(es.id) ?? [] });
-    exByWorkout.set(es.workoutSessionId, list);
-  }
-
-  const workoutLogs = workoutSessions
-    .filter((ws) => isAfterSince(ws.updatedAt))
-    .map((ws) => ({
-      ...ws,
-      exerciseSessions: exByWorkout.get(ws.id) ?? [],
-    }));
-
-  const slotsByLog = new Map<string, DailyMealSlot[]>();
-  for (const slot of dailyMealSlots) {
-    const list = slotsByLog.get(slot.dailyMealLogId) ?? [];
-    list.push(slot);
-    slotsByLog.set(slot.dailyMealLogId, list);
-  }
-
-  const mealLogs = dailyMealLogs
-    .filter((log) => isAfterSince(log.updatedAt))
-    .map((log) => ({
-      ...log,
-      slots: slotsByLog.get(log.id) ?? [],
-    }));
-
-  const filteredExercises = exercises.filter((e) => isAfterSince(e.updatedAt));
-  const filteredFoods = foods.filter((f) => isAfterSince(f.updatedAt));
-  const filteredMeals = meals.filter((m) => isAfterSince(m.updatedAt));
-  const filteredBodyStats = bodyStats.filter((b) => isAfterSince(b.updatedAt));
-
-  const hasChanges =
-    Boolean(userSettings) ||
-    filteredExercises.length > 0 ||
-    filteredFoods.length > 0 ||
-    filteredMeals.length > 0 ||
-    filteredBodyStats.length > 0 ||
-    workoutLogs.length > 0 ||
-    mealLogs.length > 0;
+  // A deletion whose record exists again (re-created with the same id) is dropped, not sent
+  const pending = await getPendingSyncDeletions(database);
+  const stillDeleted = await Promise.all(
+    pending.map(async (deletion) => !(await syncTable(database, deletion.table).get(deletion.id))),
+  );
+  const deletions = pending
+    .filter((_, index) => stillDeleted[index])
+    .map(({ table, id, deletedAt }) => ({ table, id, deletedAt }));
 
   return {
-    hasChanges,
-    payload: {
-      userSettings,
-      exercises: filteredExercises,
-      foods: filteredFoods,
-      meals: filteredMeals,
-      bodyStats: filteredBodyStats,
-      workoutLogs,
-      mealLogs,
-    },
+    body: { settings, records, deletions },
+    hasChanges: recordCount > 0 || Object.keys(settings).length > 0 || deletions.length > 0,
+    examinedDeletions: pending,
   };
 }
 
-async function applyCloudDelta(
-  data: CloudSyncResponse,
-  database: WTrackDatabase = db,
+/**
+ * A day's workout and meal log allow one record per date. A device can still hold a day under a
+ * random id from before those ids were derived from the date; move its children to the
+ * downloaded record and drop it, rather than fail the whole download on the unique date index.
+ */
+async function replaceSameDayRecord(
+  database: WTrackDatabase,
+  table: 'workoutSessions' | 'dailyMealLogs',
+  incoming: CloudRecord,
 ): Promise<void> {
+  const date = String(incoming.date);
+  const now = new Date().toISOString();
+  if (table === 'workoutSessions') {
+    const other = await database.workoutSessions.where('date').equals(date).first();
+    if (!other || other.id === incoming.id) return;
+    await database.exerciseSessions
+      .where('workoutSessionId')
+      .equals(other.id)
+      .modify({ workoutSessionId: incoming.id, updatedAt: now });
+    await database.workoutSessions.delete(other.id);
+  } else {
+    const other = await database.dailyMealLogs.where('date').equals(date).first();
+    if (!other || other.id === incoming.id) return;
+    await database.dailyMealSlots
+      .where('dailyMealLogId')
+      .equals(other.id)
+      .modify({ dailyMealLogId: incoming.id, updatedAt: now });
+    await database.dailyMealLogs.delete(other.id);
+  }
+}
+
+async function applyRecord(database: WTrackDatabase, table: SyncTable, record: CloudRecord) {
+  const store = syncTable(database, table);
+  const local = await store.get(record.id);
+
+  if (record.deleted) {
+    if (local && incomingWins(local, record)) await store.delete(record.id);
+    return;
+  }
+
+  const { deleted: _deleted, ...clean } = record;
+  if (local && !incomingWins(local, clean)) return;
+  if (!local && (table === 'workoutSessions' || table === 'dailyMealLogs')) {
+    await replaceSameDayRecord(database, table, clean);
+  }
+  await store.put(clean);
+}
+
+async function applySettings(database: WTrackDatabase, settings: CloudSettings | null) {
+  if (!settings) return;
+  const newer = (incoming: { updatedAt: string }, local?: { updatedAt: string }) =>
+    !local || incoming.updatedAt >= local.updatedAt;
+
+  if (settings.profile) {
+    const [local] = await database.userProfile.toArray();
+    if (newer(settings.profile, local)) await database.userProfile.put(settings.profile);
+  }
+  if (settings.nutritionGoals) {
+    const [local] = await database.nutritionGoals.toArray();
+    if (newer(settings.nutritionGoals, local)) {
+      await database.nutritionGoals.put(settings.nutritionGoals);
+    }
+  }
+  if (settings.bodyStatsGoals) {
+    const [local] = await database.bodyStatsGoals.toArray();
+    if (newer(settings.bodyStatsGoals, local)) {
+      await database.bodyStatsGoals.put(settings.bodyStatsGoals);
+    }
+  }
+  if (settings.split) {
+    const [[config], days] = await Promise.all([
+      database.splitConfig.toArray(),
+      database.splitDays.toArray(),
+    ]);
+    const localVersion = latest(config?.updatedAt, ...days.map((day) => day.updatedAt));
+    if (!localVersion || settings.split.updatedAt >= localVersion) {
+      if (settings.split.config) await database.splitConfig.put(settings.split.config);
+      await database.splitDays.clear();
+      if (settings.split.days.length > 0) await database.splitDays.bulkPut(settings.split.days);
+    }
+  }
+}
+
+async function applyPull(delta: PullResponse, database: WTrackDatabase): Promise<void> {
   await database.transaction(
     'rw',
     [
-      database.exercises,
-      database.splitDays,
-      database.splitConfig,
-      database.meals,
-      database.workoutSessions,
-      database.exerciseSessions,
-      database.workoutSets,
-      database.foods,
-      database.nutritionGoals,
-      database.dailyMealLogs,
-      database.dailyMealSlots,
-      database.bodyStats,
+      ...SYNC_TABLES.map((table) => database.table(table)),
       database.userProfile,
+      database.nutritionGoals,
       database.bodyStatsGoals,
+      database.splitConfig,
+      database.splitDays,
     ],
     async () => {
-      if (data.userSettings) {
-        const s = data.userSettings;
-        if (s.profile) await database.userProfile.put(s.profile);
-        if (s.nutritionGoals) await database.nutritionGoals.put(s.nutritionGoals);
-        if (s.bodyStatsGoals) await database.bodyStatsGoals.put(s.bodyStatsGoals);
-        if (s.splitConfig) await database.splitConfig.put(s.splitConfig);
-        if (Array.isArray(s.splitDays) && s.splitDays.length > 0) {
-          await database.splitDays.clear();
-          await database.splitDays.bulkPut(s.splitDays);
+      for (const table of SYNC_TABLES) {
+        for (const record of delta.records?.[table] ?? []) {
+          await applyRecord(database, table, record);
         }
       }
-
-      for (const ex of data.exercises ?? []) {
-        if (ex.deleted) {
-          await database.exercises.delete(ex.id);
-        } else {
-          const { deleted: _d, ...clean } = ex;
-          await database.exercises.put(clean);
-        }
-      }
-
-      for (const food of data.foods ?? []) {
-        if (food.deleted) {
-          await database.foods.delete(food.id);
-        } else {
-          const { deleted: _d, ...clean } = food;
-          await database.foods.put(clean);
-        }
-      }
-
-      for (const meal of data.meals ?? []) {
-        if (meal.deleted) {
-          await database.meals.delete(meal.id);
-        } else {
-          const { deleted: _d, ...clean } = meal;
-          await database.meals.put(clean);
-        }
-      }
-
-      for (const stat of data.bodyStats ?? []) {
-        if (stat.deleted) {
-          await database.bodyStats.delete(stat.id);
-        } else {
-          const { deleted: _d, ...clean } = stat;
-          await database.bodyStats.put(clean);
-        }
-      }
-
-      for (const wl of data.workoutLogs ?? []) {
-        const { exerciseSessions = [], ...session } = wl;
-        await database.workoutSessions.put(session);
-        for (const es of exerciseSessions) {
-          const { sets = [], ...exSession } = es;
-          await database.exerciseSessions.put(exSession);
-          if (sets.length > 0) {
-            await database.workoutSets.bulkPut(sets);
-          }
-        }
-      }
-
-      for (const ml of data.mealLogs ?? []) {
-        const { slots = [], ...log } = ml;
-        await database.dailyMealLogs.put(log);
-        if (slots.length > 0) {
-          await database.dailyMealSlots.bulkPut(slots);
-        }
-      }
+      await applySettings(database, delta.settings);
     },
   );
 }
 
+async function requestJson<T>(url: string, init: RequestInit, fallbackMessage: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, credentials: 'include' });
+  } catch {
+    throw new SyncError('Could not reach the server. Check your connection.', 0);
+  }
+  const body = (await res.json().catch(() => null)) as (T & { error?: unknown }) | null;
+  if (!res.ok || body === null) {
+    const message = body && typeof body.error === 'string' ? body.error : fallbackMessage;
+    throw new SyncError(message, res.status);
+  }
+  return body;
+}
+
+/** Uploads local changes, then downloads changes from the cloud. Returns the completion time. */
 export async function syncWithCloud(database: WTrackDatabase = db): Promise<string> {
-  const since = getLastSyncTimestamp();
-  const { hasChanges, payload } = await buildPushPayload(since, database);
+  if (readKey(LEGACY_SYNC_KEY) !== null) {
+    resetSyncState();
+  }
 
+  // Taken before reading, so an edit made while this sync runs is included in the next one
+  const pushStartedAt = new Date().toISOString();
+  const { body, hasChanges, examinedDeletions } = await buildPush(
+    readKey(PUSH_CURSOR_KEY),
+    database,
+  );
   if (hasChanges) {
-    const pushRes = await fetch('/api/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(payload),
-    });
-    if (!pushRes.ok) {
-      const errBody = (await pushRes.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errBody.error || 'Failed to upload local changes.');
-    }
+    await requestJson(
+      '/api/sync',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      'Could not upload your changes.',
+    );
   }
+  await clearSentSyncDeletions(examinedDeletions, database);
+  writeKey(PUSH_CURSOR_KEY, pushStartedAt);
 
-  const pullUrl = since ? `/api/sync?since=${encodeURIComponent(since)}` : '/api/sync';
-  const pullRes = await fetch(pullUrl, {
-    method: 'GET',
-    credentials: 'include',
-  });
-  if (!pullRes.ok) {
-    const errBody = (await pullRes.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errBody.error || 'Failed to fetch cloud updates.');
-  }
+  const pullCursor = readKey(PULL_CURSOR_KEY);
+  const delta = await requestJson<PullResponse>(
+    pullCursor ? `/api/sync?since=${encodeURIComponent(pullCursor)}` : '/api/sync',
+    { method: 'GET' },
+    'Could not download changes.',
+  );
+  await applyPull(delta, database);
+  writeKey(PULL_CURSOR_KEY, delta.cursor);
 
-  const delta = (await pullRes.json()) as CloudSyncResponse;
-  await applyCloudDelta(delta, database);
-  setLastSyncTimestamp(delta.serverTime);
-  return delta.serverTime;
+  const completedAt = new Date().toISOString();
+  writeKey(LAST_SYNCED_KEY, completedAt);
+  return completedAt;
 }

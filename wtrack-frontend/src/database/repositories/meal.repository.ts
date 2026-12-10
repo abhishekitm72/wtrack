@@ -5,6 +5,7 @@ import {
 } from '../../constants/nutrition.constants.ts';
 import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
+import { recordSyncDeletion, recordSyncDeletions } from './syncDeletion.repository.ts';
 import type {
   CreateMealInput,
   MealFoodItem,
@@ -137,43 +138,49 @@ export async function deleteMeal(
   id: string,
   database: WTrackDatabase = db,
 ): Promise<void> {
-  await database.transaction('rw', database.meals, database.dailyMealSlots, async () => {
-    await database.meals.delete(id);
-    const now = new Date().toISOString();
+  await database.transaction(
+    'rw',
+    [database.meals, database.dailyMealSlots, database.syncDeletions],
+    async () => {
+      await database.meals.delete(id);
+      await recordSyncDeletion('meals', id, database);
+      const now = new Date().toISOString();
 
-    const remaining = (await database.meals.toArray())
-      .sort((a, b) => a.order - b.order)
-      .map((meal, idx) => ({ ...meal, order: idx }));
-    if (remaining.length > 0) {
-      await database.meals.bulkPut(remaining);
-    }
-
-    const linkedSlots = await database.dailyMealSlots.where('planSlotId').equals(id).toArray();
-    const toDelete: string[] = [];
-    const toUpdate = [];
-
-    for (const slot of linkedSlots) {
-      if (slot.isExtra) continue;
-      const manualItems = slot.items.filter((item) => !item.fromPlan);
-      if (slot.isCompleted || manualItems.length > 0) {
-        toUpdate.push({
-          ...slot,
-          planSlotId: null,
-          items: slot.isCompleted ? slot.items : manualItems,
-          updatedAt: now,
-        });
-      } else {
-        toDelete.push(slot.id);
+      const remaining = (await database.meals.toArray())
+        .sort((a, b) => a.order - b.order)
+        .map((meal, idx) => (meal.order === idx ? meal : { ...meal, order: idx, updatedAt: now }));
+      if (remaining.length > 0) {
+        await database.meals.bulkPut(remaining);
       }
-    }
 
-    if (toDelete.length > 0) {
-      await database.dailyMealSlots.bulkDelete(toDelete);
-    }
-    if (toUpdate.length > 0) {
-      await database.dailyMealSlots.bulkPut(toUpdate);
-    }
-  });
+      const linkedSlots = await database.dailyMealSlots.where('planSlotId').equals(id).toArray();
+      const toDelete: string[] = [];
+      const toUpdate = [];
+
+      for (const slot of linkedSlots) {
+        if (slot.isExtra) continue;
+        const manualItems = slot.items.filter((item) => !item.fromPlan);
+        if (slot.isCompleted || manualItems.length > 0) {
+          toUpdate.push({
+            ...slot,
+            planSlotId: null,
+            items: slot.isCompleted ? slot.items : manualItems,
+            updatedAt: now,
+          });
+        } else {
+          toDelete.push(slot.id);
+        }
+      }
+
+      if (toDelete.length > 0) {
+        await database.dailyMealSlots.bulkDelete(toDelete);
+        await recordSyncDeletions('dailyMealSlots', toDelete, database);
+      }
+      if (toUpdate.length > 0) {
+        await database.dailyMealSlots.bulkPut(toUpdate);
+      }
+    },
+  );
 }
 
 export async function addFoodToMeal(

@@ -7,6 +7,7 @@ import {
   setSessionCookie,
 } from '../../_lib/auth.js';
 import { getDb } from '../../_lib/mongo.js';
+import { CURRENT_SYNC_SCHEMA } from '../../_lib/syncLegacy.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
@@ -103,6 +104,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         name: displayName,
         googleId: profile.sub,
         provider: 'google',
+        syncSchemaVersion: CURRENT_SYNC_SCHEMA,
         createdAt: now,
         updatedAt: now,
       });
@@ -124,6 +126,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               updatedAt: now,
             },
             updatedAt: now,
+            syncedAt: now,
           },
         },
         { upsert: true },
@@ -132,7 +135,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     setSessionCookie(req, res, { userId, email, name: displayName });
     return res.redirect('/?authSuccess=google');
-  } catch {
+  } catch (err) {
+    console.error('[auth:google-callback]', err);
     return res.redirect('/?authError=google_server_error');
   }
 }

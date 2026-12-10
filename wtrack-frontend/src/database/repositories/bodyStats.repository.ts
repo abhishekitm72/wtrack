@@ -10,6 +10,7 @@ import {
 import { parseLocalDateKey } from '../../utils/date.ts';
 import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
+import { recordSyncDeletion } from './syncDeletion.repository.ts';
 import type { BodyStatCheckIn, CreateBodyStatInput, UpdateBodyStatInput } from '../types.ts';
 
 function roundTo1(value: number): number {
@@ -240,5 +241,8 @@ export async function deleteBodyStat(
   id: string,
   database: WTrackDatabase = db,
 ): Promise<void> {
-  await database.bodyStats.delete(id);
+  await database.transaction('rw', database.bodyStats, database.syncDeletions, async () => {
+    await database.bodyStats.delete(id);
+    await recordSyncDeletion('bodyStats', id, database);
+  });
 }

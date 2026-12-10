@@ -8,6 +8,7 @@ import {
 import { computeNextSetPrefill } from '../../features/today/services/exerciseHistory.service.ts';
 import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
+import { recordSyncDeletion } from './syncDeletion.repository.ts';
 import type { ExerciseHistorySession, WorkoutSet } from '../types.ts';
 
 function validateWeightKg(weightKg: number): number {
@@ -228,13 +229,14 @@ export async function deleteWorkoutSetAndRenumber(
   setId: string,
   database: WTrackDatabase = db,
 ): Promise<WorkoutSet[]> {
-  return database.transaction('rw', database.workoutSets, async () => {
+  return database.transaction('rw', database.workoutSets, database.syncDeletions, async () => {
     const existing = await database.workoutSets.get(setId);
     if (!existing) {
       return [];
     }
 
     await database.workoutSets.delete(setId);
+    await recordSyncDeletion('workoutSets', setId, database);
 
     const remaining = (
       await database.workoutSets

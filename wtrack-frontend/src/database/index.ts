@@ -11,3 +11,4 @@ export * from './repositories/nutritionGoals.repository.ts';
 export * from './repositories/dailyMealLog.repository.ts';
 export * from './repositories/bodyStats.repository.ts';
 export * from './repositories/profile.repository.ts';
+export * from './repositories/syncDeletion.repository.ts';

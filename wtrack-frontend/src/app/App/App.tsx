@@ -71,7 +71,17 @@ export default function App({
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [applySwUpdate, setApplySwUpdate] = useState<(() => void) | null>(null);
   const [swBannerDismissed, setSwBannerDismissed] = useState(false);
-  const { lastSyncedAt, logout } = useAuth();
+  const { lastSyncedAt, logout, syncError, syncing, syncNow } = useAuth();
+  // The failure message the user closed; it stays closed until a sync succeeds
+  const [dismissedSyncError, setDismissedSyncError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDismissedSyncError(null);
+  }, [lastSyncedAt]);
+
+  const updateNoticeOpen = Boolean(applySwUpdate) && !swBannerDismissed;
+  const syncErrorOpen =
+    Boolean(syncError) && syncError !== dismissedSyncError && !updateNoticeOpen;
 
   useEffect(() => {
     return subscribeToServiceWorkerUpdate((applyUpdate) => {
@@ -282,7 +292,7 @@ export default function App({
       </Box>
 
       <Snackbar
-        open={Boolean(applySwUpdate) && !swBannerDismissed}
+        open={updateNoticeOpen}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         className="wtrack-app-shell__update-snackbar"
       >
@@ -310,6 +320,39 @@ export default function App({
           }
         >
           New version available
+        </Alert>
+      </Snackbar>
+
+      <Snackbar
+        open={syncErrorOpen}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        className="wtrack-app-shell__sync-error-snackbar"
+      >
+        <Alert
+          severity="error"
+          variant="filled"
+          action={
+            <div className="wtrack-app-shell__sync-error-actions">
+              <Button
+                color="inherit"
+                size="small"
+                disabled={syncing}
+                onClick={() => void syncNow()}
+              >
+                Retry
+              </Button>
+              <IconButton
+                size="small"
+                aria-label="Dismiss sync error"
+                color="inherit"
+                onClick={() => setDismissedSyncError(syncError)}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </div>
+          }
+        >
+          Sync failed. {syncError}
         </Alert>
       </Snackbar>
 

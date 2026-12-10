@@ -6,7 +6,7 @@ import {
   type ResolvedSplitDay,
 } from '../../features/today/services/splitCycle.service.ts';
 import { getWeekdayIndex, toLocalDateKey } from '../../utils/date.ts';
-import { generateId } from '../../utils/id.ts';
+import { plannedExerciseSessionId, workoutSessionIdForDate } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type {
   Exercise,
@@ -15,6 +15,7 @@ import type {
   WorkoutSession,
   WorkoutSet,
 } from '../types.ts';
+import { recordSyncDeletions } from './syncDeletion.repository.ts';
 import { getExerciseHistory } from './workoutSet.repository.ts';
 
 export type TodayWorkoutStatus = 'no-split' | 'workout' | 'scheduled-rest' | 'rest-override';
@@ -58,6 +59,7 @@ export async function resolveAndSyncTodaySession(
       database.workoutSessions,
       database.exerciseSessions,
       database.workoutSets,
+      database.syncDeletions,
     ],
     async () => {
       const [config, rawDays, allExercises, allSessions] = await Promise.all([
@@ -118,7 +120,7 @@ export async function resolveAndSyncTodaySession(
       if (!session) {
         isNewlyInitialized = true;
         session = {
-          id: generateId(),
+          id: workoutSessionIdForDate(dateKey),
           date: dateKey,
           workoutName: expectedWorkoutName,
           weekdayIndex: getWeekdayIndex(dateKey),
@@ -190,6 +192,8 @@ export async function resolveAndSyncTodaySession(
 
         const syncedPlanned: ExerciseSession[] = [];
         const matchedIds = new Set<string>();
+        const takenIds = new Set(existingExerciseSessions.map((es) => es.id));
+        const occurrences = new Map<string, number>();
 
         if (splitDay.type === 'workout') {
           const orderedAssignments = [...splitDay.exercises].sort((a, b) => a.order - b.order);
@@ -199,6 +203,8 @@ export async function resolveAndSyncTodaySession(
             if (!libExercise) {
               continue;
             }
+            const occurrence = occurrences.get(libExercise.id) ?? 0;
+            occurrences.set(libExercise.id, occurrence + 1);
             const bucket = plannedPool.get(assignment.exerciseId);
             const reused = bucket?.shift();
             if (reused) {
@@ -209,8 +215,16 @@ export async function resolveAndSyncTodaySession(
                 defaultSets: assignment.sets ?? libExercise.defaultSets ?? DEFAULT_EXERCISE_SETS,
               });
             } else {
+              // Same id on every device for this day's planned exercise (see utils/id.ts)
+              let nextOccurrence = occurrence;
+              let id = plannedExerciseSessionId(dateKey, libExercise.id, nextOccurrence);
+              while (takenIds.has(id)) {
+                nextOccurrence += 1;
+                id = plannedExerciseSessionId(dateKey, libExercise.id, nextOccurrence);
+              }
+              takenIds.add(id);
               const created: ExerciseSession = {
-                id: generateId(),
+                id,
                 workoutSessionId: session.id,
                 exerciseId: libExercise.id,
                 exerciseName: libExercise.name,
@@ -245,6 +259,7 @@ export async function resolveAndSyncTodaySession(
 
         if (toDeleteIds.length > 0) {
           await database.exerciseSessions.bulkDelete(toDeleteIds);
+          await recordSyncDeletions('exerciseSessions', toDeleteIds, database);
         }
 
         // Combine planned exercises (in split order) followed by extra exercises (in preserved order)
@@ -329,7 +344,12 @@ export async function markTodayAsRestOverride(
 ): Promise<TodayWorkoutSnapshot> {
   await database.transaction(
     'rw',
-    [database.workoutSessions, database.exerciseSessions, database.workoutSets],
+    [
+      database.workoutSessions,
+      database.exerciseSessions,
+      database.workoutSets,
+      database.syncDeletions,
+    ],
     async () => {
       const session = await database.workoutSessions.where('date').equals(dateKey).first();
       if (!session) {
@@ -352,8 +372,10 @@ export async function markTodayAsRestOverride(
           .primaryKeys();
         if (setsToDelete.length > 0) {
           await database.workoutSets.bulkDelete(setsToDelete);
+          await recordSyncDeletions('workoutSets', setsToDelete, database);
         }
         await database.exerciseSessions.bulkDelete(plannedIds);
+        await recordSyncDeletions('exerciseSessions', plannedIds, database);
       }
 
       // Normalize remaining extra exercises order

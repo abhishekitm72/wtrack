@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { hashPassword, setSessionCookie } from '../_lib/auth.js';
+import { getClientIp, sendServerError } from '../_lib/http.js';
 import { getDb } from '../_lib/mongo.js';
+import { consumeRateLimit, REGISTER_LIMITS, sendTooManyAttempts } from '../_lib/rateLimit.js';
+import { CURRENT_SYNC_SCHEMA } from '../_lib/syncLegacy.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
@@ -33,6 +36,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const db = await getDb();
+    const retryAfter = await consumeRateLimit(db, [
+      { key: `register:ip:${getClientIp(req)}`, ...REGISTER_LIMITS.perIp },
+    ]);
+    if (retryAfter > 0) {
+      return sendTooManyAttempts(res, retryAfter);
+    }
+
     const users = db.collection('users');
     const existing = await users.findOne({ email });
     if (existing) {
@@ -50,8 +60,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       name: displayName,
       dateOfBirth: dateOfBirth || null,
       gender: gender || null,
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
       provider: 'credentials',
+      syncSchemaVersion: CURRENT_SYNC_SCHEMA,
       createdAt: now,
       updatedAt: now,
     });
@@ -89,6 +100,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             updatedAt: now,
           },
           updatedAt: now,
+          syncedAt: now,
         },
       },
       { upsert: true },
@@ -98,7 +110,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     setSessionCookie(req, res, user);
     return res.status(201).json({ user });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unable to register.';
-    return res.status(500).json({ error: message });
+    return sendServerError(res, err, 'auth:register');
   }
 }

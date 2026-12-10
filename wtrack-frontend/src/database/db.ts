@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { WTRACK_DB_NAME } from '../constants/split.constants.ts';
+import { dailyMealLogIdForDate, workoutSessionIdForDate } from '../utils/id.ts';
 import type {
   BodyStatCheckIn,
   BodyStatsGoals,
@@ -12,6 +13,7 @@ import type {
   NutritionGoals,
   SplitConfig,
   SplitDay,
+  SyncDeletion,
   UserProfile,
   WorkoutSession,
   WorkoutSet,
@@ -32,6 +34,7 @@ export class WTrackDatabase extends Dexie {
   bodyStats!: EntityTable<BodyStatCheckIn, 'id'>;
   userProfile!: EntityTable<UserProfile, 'id'>;
   bodyStatsGoals!: EntityTable<BodyStatsGoals, 'id'>;
+  syncDeletions!: EntityTable<SyncDeletion, 'key'>;
 
   constructor(name: string = WTRACK_DB_NAME) {
     super(name);
@@ -53,6 +56,40 @@ export class WTrackDatabase extends Dexie {
       bodyStatsGoals: 'id',
       appleIntegration: null,
     });
+
+    this.version(10)
+      .stores({
+        syncDeletions: 'key, table',
+      })
+      .upgrade(async (tx) => {
+        // A day's workout and meal log now have ids derived from the date, so two devices that
+        // create the same day produce one record (see utils/id.ts). Move existing ones over.
+        const sessions = await tx.table<WorkoutSession, string>('workoutSessions').toArray();
+        for (const session of sessions) {
+          const nextId = workoutSessionIdForDate(session.date);
+          if (session.id === nextId) continue;
+          await tx
+            .table<ExerciseSession, string>('exerciseSessions')
+            .where('workoutSessionId')
+            .equals(session.id)
+            .modify({ workoutSessionId: nextId });
+          await tx.table('workoutSessions').delete(session.id);
+          await tx.table('workoutSessions').add({ ...session, id: nextId });
+        }
+
+        const logs = await tx.table<DailyMealLog, string>('dailyMealLogs').toArray();
+        for (const log of logs) {
+          const nextId = dailyMealLogIdForDate(log.date);
+          if (log.id === nextId) continue;
+          await tx
+            .table<DailyMealSlot, string>('dailyMealSlots')
+            .where('dailyMealLogId')
+            .equals(log.id)
+            .modify({ dailyMealLogId: nextId });
+          await tx.table('dailyMealLogs').delete(log.id);
+          await tx.table('dailyMealLogs').add({ ...log, id: nextId });
+        }
+      });
   }
 }
 

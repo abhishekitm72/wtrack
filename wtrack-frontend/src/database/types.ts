@@ -308,3 +308,26 @@ export interface UpdateBodyStatsGoalsInput {
   targetArmCm: number | null;
   targetThighCm: number | null;
 }
+
+/** The tables whose records sync with the cloud one record at a time (see sync.service.ts). */
+export type SyncTable =
+  | 'exercises'
+  | 'foods'
+  | 'meals'
+  | 'bodyStats'
+  | 'workoutSessions'
+  | 'exerciseSessions'
+  | 'workoutSets'
+  | 'dailyMealLogs'
+  | 'dailyMealSlots';
+
+/**
+ * A local record that an item was deleted, kept until the deletion has been
+ * pushed to the cloud. Keyed by `${table}:${id}`.
+ */
+export interface SyncDeletion {
+  key: string;
+  table: SyncTable;
+  id: string;
+  deletedAt: string;
+}

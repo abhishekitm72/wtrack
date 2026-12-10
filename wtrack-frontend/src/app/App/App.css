@@ -406,14 +406,16 @@
   padding: var(--spacing-12) var(--spacing-4);
 }
 
-.wtrack-app-shell__update-actions {
+.wtrack-app-shell__update-actions,
+.wtrack-app-shell__sync-error-actions {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-1);
 }
 
 @media (max-width: 599px) {
-  .wtrack-app-shell__update-snackbar {
+  .wtrack-app-shell__update-snackbar,
+  .wtrack-app-shell__sync-error-snackbar {
     bottom: calc(5.25rem + var(--safe-area-bottom));
   }
 }
