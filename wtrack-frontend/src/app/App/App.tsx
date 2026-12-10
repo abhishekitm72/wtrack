@@ -80,8 +80,12 @@ export default function App({
   }, [lastSyncedAt]);
 
   const updateNoticeOpen = Boolean(applySwUpdate) && !swBannerDismissed;
+  // Not shown in development (npm run dev), where cloud sync is usually not set up
   const syncErrorOpen =
-    Boolean(syncError) && syncError !== dismissedSyncError && !updateNoticeOpen;
+    !import.meta.env.DEV &&
+    Boolean(syncError) &&
+    syncError !== dismissedSyncError &&
+    !updateNoticeOpen;
 
   useEffect(() => {
     return subscribeToServiceWorkerUpdate((applyUpdate) => {
