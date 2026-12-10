@@ -18,7 +18,7 @@ import {
 import { AppButton, AppCard, AppTextField } from '../../../../components/index.ts';
 import { PROFILE_GENDER_OPTIONS } from '../../../../constants/profile.constants.ts';
 import { useAuth } from '../../../../context/AuthContext/AuthContext.ts';
-import { AUTH_ERROR_MESSAGES, type AuthMode } from './AuthPage.ts';
+import { AUTH_ERROR_MESSAGES, DEV_LOGIN_CREDENTIALS, type AuthMode } from './AuthPage.ts';
 import './AuthPage.css';
 
 export function AuthPage() {
@@ -26,10 +26,10 @@ export function AuthPage() {
   const [mode, setMode] = useState<AuthMode>('login');
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(DEV_LOGIN_CREDENTIALS?.username ?? '');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState('');
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState(DEV_LOGIN_CREDENTIALS?.password ?? '');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -98,6 +98,10 @@ export function AuthPage() {
     setInfo(null);
     setPassword('');
     setConfirmPassword('');
+    if (DEV_LOGIN_CREDENTIALS) {
+      setEmail(next === 'login' ? DEV_LOGIN_CREDENTIALS.username : '');
+      if (next === 'login') setPassword(DEV_LOGIN_CREDENTIALS.password);
+    }
   };
 
   return (
@@ -139,7 +143,8 @@ export function AuthPage() {
             <AppTextField
               id="auth-page-email"
               label="Email"
-              type="email"
+              // Development sign-in uses a plain username, which an email field would reject
+              type={DEV_LOGIN_CREDENTIALS && mode === 'login' ? 'text' : 'email'}
               value={email}
               onChange={setEmail}
               placeholder="you@example.com"

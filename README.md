@@ -60,17 +60,28 @@ wtrack/
 
 ```bash
 npm install
-cp wtrack-frontend/.env.example wtrack-frontend/.env   # then fill in the values
 npm run dev
 ```
 
-`npm run dev` serves the app **and** the `api/` functions at `http://localhost:5173` (also exposed on your LAN IP for testing on iPhone). The functions read their settings from `wtrack-frontend/.env`:
+`npm run dev` serves the app **and** the `api/` functions at `http://localhost:5173` (also exposed on your LAN IP for testing on iPhone).
+
+### Development sign-in
+
+In development the login page is pre-filled with `stackmax` / `stackmax` (from `wtrack-frontend/.env.development`), so one click on **Log in** signs you in. No setup is needed:
+
+- That account is answered by `wtrack-frontend/dev/devLogin.ts`, which only the local dev server runs. It sits outside `api/`, so Vercel never deploys it, and the account has no password stored, so the production login can't sign into it.
+- Production builds never read `.env.development`, so the production login page and sign-in work exactly as before.
+- Without a database, you're signed in and the app runs on local data; cloud sync reports that it is off. To turn sync on locally, add your settings to `wtrack-frontend/.env.local`:
+
+```bash
+cp wtrack-frontend/.env.example wtrack-frontend/.env.local   # then fill in the values
+```
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `MONGODB_URI` | yes | MongoDB Atlas connection string |
-| `MONGODB_DB_NAME` | no | Database name (default `wtrack`) |
-| `JWT_SECRET` | yes | Signs session cookies; at least 16 characters, use a long random value |
+| `MONGODB_URI` | yes on Vercel; locally only for cloud sync | MongoDB Atlas connection string |
+| `MONGODB_DB_NAME` | no | Database name (default `wtrack`; `wtrack-dev` in development, set by `.env.development` — override it in `.env.development.local`) |
+| `JWT_SECRET` | yes on Vercel | Signs session cookies; at least 16 characters, use a long random value. Locally, a random secret is made once per machine when it isn't set |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables Google Sign-In |
 
 For Google Sign-In locally, add `http://localhost:5173/api/auth/google/callback` as an authorized redirect URI in the Google Cloud console.

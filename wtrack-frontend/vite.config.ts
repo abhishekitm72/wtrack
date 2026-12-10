@@ -214,6 +214,34 @@ function toDevApiResponse(res: ServerResponse): DevApiResponse {
   return apiRes;
 }
 
+const DEV_LOGIN_FILE = 'dev/devLogin.ts';
+
+function isMongoConfigured(): boolean {
+  return Boolean(process.env.MONGODB_URI || process.env.STORAGE_URL || process.env.MONGODB_URL);
+}
+
+/**
+ * Lets local sign-in work without any setup: when JWT_SECRET is not set, sessions are signed with
+ * a random secret made once per machine and kept in node_modules/.cache (never committed).
+ * Production always uses the JWT_SECRET configured on Vercel.
+ */
+function ensureDevSessionSecret(root: string): void {
+  if (process.env.JWT_SECRET) return;
+  const file = path.join(root, 'node_modules', '.cache', 'wtrack-dev-session-secret');
+  let secret = '';
+  try {
+    secret = fs.readFileSync(file, 'utf8').trim();
+  } catch {
+    // Not made yet
+  }
+  if (secret.length < 32) {
+    secret = crypto.randomBytes(32).toString('hex');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, secret);
+  }
+  process.env.JWT_SECRET = secret;
+}
+
 function sendDevApiError(res: ServerResponse, status: number, error: string): void {
   if (res.headersSent) {
     res.end();
@@ -242,6 +270,7 @@ function wtrackDevApiPlugin(): Plugin {
           process.env[key] = value;
         }
       }
+      ensureDevSessionSecret(server.config.root);
 
       const protocol = server.config.server.https ? 'https' : 'http';
 
@@ -277,6 +306,26 @@ function wtrackDevApiPlugin(): Plugin {
             cookies: parseCookieHeader(req.headers.cookie),
             body,
           });
+          const apiRes = toDevApiResponse(res);
+
+          // Development sign-in (.env.development) is answered here, before the real handler
+          if (url.pathname === '/api/auth/login' && req.method === 'POST') {
+            const devLogin = (await server.ssrLoadModule(DEV_LOGIN_FILE)) as {
+              default: (req: typeof apiReq, res: DevApiResponse) => Promise<boolean>;
+            };
+            if (await devLogin.default(apiReq, apiRes)) return;
+          }
+
+          // Without a database the sync handler can only fail; say why instead of a generic error
+          if (url.pathname === '/api/sync' && !isMongoConfigured()) {
+            sendDevApiError(
+              res,
+              503,
+              'Cloud sync is off in local development. Add MONGODB_URI to .env.local to turn it on.',
+            );
+            return;
+          }
+
           const mod = (await server.ssrLoadModule(file)) as {
             default?: (req: typeof apiReq, res: DevApiResponse) => unknown;
           };
@@ -284,7 +333,7 @@ function wtrackDevApiPlugin(): Plugin {
             sendDevApiError(res, 500, `${path.relative(server.config.root, file)} has no default export.`);
             return;
           }
-          await mod.default(apiReq, toDevApiResponse(res));
+          await mod.default(apiReq, apiRes);
         } catch (err) {
           if (err instanceof Error) server.ssrFixStacktrace(err);
           server.config.logger.error(`[wtrack-dev-api] ${req.method} ${url.pathname} failed`);
