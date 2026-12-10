@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 const CORE_SHELL_URLS = [
   '/',
@@ -121,8 +124,180 @@ self.addEventListener('fetch', (event) => {
   };
 }
 
+type DevApiResponse = ServerResponse & {
+  status: (code: number) => DevApiResponse;
+  json: (body: unknown) => DevApiResponse;
+  send: (body: unknown) => DevApiResponse;
+  redirect: (statusOrUrl: number | string, url?: string) => DevApiResponse;
+};
+
+/** Maps `/api/auth/login` to `api/auth/login.ts` (or `.../index.ts`), as Vercel does. */
+function resolveApiFile(root: string, pathname: string): string | null {
+  const route = pathname.replace(/^\/api\//, '').replace(/\/+$/, '');
+  // Vercel does not expose files or folders starting with `_` or `.` (e.g. `api/_lib`)
+  if (!route || route.split('/').some((part) => part.startsWith('_') || part.startsWith('.'))) {
+    return null;
+  }
+  const apiDir = path.join(root, 'api');
+  const candidates = [path.join(apiDir, `${route}.ts`), path.join(apiDir, route, 'index.ts')];
+  return (
+    candidates.find((file) => file.startsWith(apiDir + path.sep) && fs.existsSync(file)) ?? null
+  );
+}
+
+function readRequestBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function parseRequestBody(raw: string, contentType: string | undefined): unknown {
+  if (!raw) return undefined;
+  const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
+  if (type === 'application/json') return JSON.parse(raw);
+  if (type === 'application/x-www-form-urlencoded') {
+    return Object.fromEntries(new URLSearchParams(raw));
+  }
+  return raw;
+}
+
+function parseQuery(params: URLSearchParams): Record<string, string | string[]> {
+  const query: Record<string, string | string[]> = {};
+  for (const [key, value] of params) {
+    const previous = query[key];
+    query[key] =
+      previous === undefined ? value : Array.isArray(previous) ? [...previous, value] : [previous, value];
+  }
+  return query;
+}
+
+function parseCookieHeader(header: string | undefined): Record<string, string> {
+  const cookies: Record<string, string> = {};
+  for (const part of (header ?? '').split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key) cookies[key] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return cookies;
+}
+
+function toDevApiResponse(res: ServerResponse): DevApiResponse {
+  const apiRes = res as DevApiResponse;
+  apiRes.status = (code) => {
+    res.statusCode = code;
+    return apiRes;
+  };
+  apiRes.json = (body) => {
+    if (!res.hasHeader('Content-Type')) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    }
+    res.end(JSON.stringify(body));
+    return apiRes;
+  };
+  apiRes.send = (body) => {
+    if (body !== null && typeof body === 'object' && !Buffer.isBuffer(body)) {
+      return apiRes.json(body);
+    }
+    res.end(body as string | Buffer | undefined);
+    return apiRes;
+  };
+  apiRes.redirect = (statusOrUrl, url) => {
+    res.statusCode = typeof statusOrUrl === 'number' ? statusOrUrl : 307;
+    res.setHeader('Location', typeof statusOrUrl === 'number' ? (url ?? '/') : statusOrUrl);
+    res.end();
+    return apiRes;
+  };
+  return apiRes;
+}
+
+function sendDevApiError(res: ServerResponse, status: number, error: string): void {
+  if (res.headersSent) {
+    res.end();
+    return;
+  }
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify({ error }));
+}
+
+/**
+ * Runs the Vercel serverless functions in `api/` inside the Vite dev server, so `npm run dev`
+ * serves the frontend and the backend together. Reads MONGODB_URI, JWT_SECRET etc. from `.env`.
+ * Production builds are unaffected: Vercel runs `api/` with its own runtime.
+ */
+function wtrackDevApiPlugin(): Plugin {
+  return {
+    name: 'wtrack-dev-api',
+    apply: 'serve',
+    configureServer(server) {
+      // Load every variable from .env files (not only VITE_ ones) for the API handlers only;
+      // they are set on this Node process and never exposed to the browser bundle.
+      const env = loadEnv(server.config.mode, server.config.envDir, '');
+      for (const [key, value] of Object.entries(env)) {
+        if (process.env[key] === undefined) {
+          process.env[key] = value;
+        }
+      }
+
+      const protocol = server.config.server.https ? 'https' : 'http';
+
+      server.middlewares.use(async (req, res, next) => {
+        const url = new URL(req.url ?? '/', 'http://localhost');
+        if (!url.pathname.startsWith('/api/')) {
+          next();
+          return;
+        }
+
+        const file = resolveApiFile(server.config.root, url.pathname);
+        if (!file) {
+          sendDevApiError(res, 404, `No API route for ${url.pathname}`);
+          return;
+        }
+
+        try {
+          let body: unknown;
+          try {
+            body = parseRequestBody(await readRequestBody(req), req.headers['content-type']);
+          } catch {
+            sendDevApiError(res, 400, 'Invalid JSON body.');
+            return;
+          }
+
+          // The handlers build OAuth redirect URLs and the cookie Secure flag from this header
+          if (!req.headers['x-forwarded-proto']) {
+            req.headers['x-forwarded-proto'] = protocol;
+          }
+
+          const apiReq = Object.assign(req, {
+            query: parseQuery(url.searchParams),
+            cookies: parseCookieHeader(req.headers.cookie),
+            body,
+          });
+          const mod = (await server.ssrLoadModule(file)) as {
+            default?: (req: typeof apiReq, res: DevApiResponse) => unknown;
+          };
+          if (typeof mod.default !== 'function') {
+            sendDevApiError(res, 500, `${path.relative(server.config.root, file)} has no default export.`);
+            return;
+          }
+          await mod.default(apiReq, toDevApiResponse(res));
+        } catch (err) {
+          if (err instanceof Error) server.ssrFixStacktrace(err);
+          server.config.logger.error(`[wtrack-dev-api] ${req.method} ${url.pathname} failed`);
+          console.error(err);
+          sendDevApiError(res, 500, err instanceof Error ? err.message : 'API handler failed.');
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), wtrackOfflineServiceWorkerPlugin()],
+  plugins: [react(), wtrackDevApiPlugin(), wtrackOfflineServiceWorkerPlugin()],
   build: {
     rollupOptions: {
       output: {
