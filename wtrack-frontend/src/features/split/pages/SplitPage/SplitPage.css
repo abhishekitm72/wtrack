@@ -40,14 +40,8 @@
 .wtrack-split-page__list {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  overflow: hidden;
-}
-
-.wtrack-split-page__list > * + * {
-  border-top: 1px solid var(--color-divider);
+  gap: var(--spacing-3);
+  min-width: 0;
 }
 
 .wtrack-split-page__editor-pane {

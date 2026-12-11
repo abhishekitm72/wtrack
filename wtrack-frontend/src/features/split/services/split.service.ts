@@ -36,6 +36,9 @@ export function moveItem<T>(items: readonly T[], fromIndex: number, toIndex: num
   return copy;
 }
 
+/** Shown for an exercise a split day still points to but the library no longer has. */
+export const REMOVED_EXERCISE_LABEL = 'Removed exercise';
+
 export function resolveDayExercises(
   day: SplitDay,
   exerciseMap: ReadonlyMap<string, Exercise>,

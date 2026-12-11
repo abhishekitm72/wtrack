@@ -1,8 +1,6 @@
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { IconButton, Tooltip } from '@mui/material';
+import RestaurantIcon from '@mui/icons-material/Restaurant';
+import { ListCard, MacroSummary } from '../../../../components/index.ts';
 import { formatMealTime, sumMealMacros } from '../../services/nutrition.service.ts';
 import type { MealRowProps } from './MealRow.ts';
 import './MealRow.css';
@@ -18,71 +16,43 @@ export function MealRow({
 }: MealRowProps) {
   const macros = sumMealMacros(meal);
   const formattedTime = formatMealTime(meal.time);
-  const itemCountLabel = meal.items.length === 1 ? '1 food' : `${meal.items.length} foods`;
-  const subline =
-    meal.items.length === 0
-      ? 'No foods yet'
-      : `${itemCountLabel} · ${macros.calories} kcal · P ${macros.proteinGrams}g · C ${macros.carbsGrams}g · F ${macros.fatGrams}g`;
-
-  const rowClasses = [
-    'wtrack-meal-row',
-    selected ? 'wtrack-meal-row--selected' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const hasFoods = meal.items.length > 0;
 
   return (
-    <div className={rowClasses}>
-      <button
-        type="button"
-        className="wtrack-meal-row__trigger"
-        onClick={() => onSelect(meal.id)}
-        aria-label={`Edit ${meal.title}`}
-        aria-current={selected ? 'true' : undefined}
-      >
-        <span className="wtrack-meal-row__copy">
-          <span className="wtrack-meal-row__title-line">
-            <span className="wtrack-meal-row__title">{meal.title}</span>
-            {formattedTime ? (
-              <span className="wtrack-meal-row__time">
-                <AccessTimeIcon fontSize="inherit" aria-hidden="true" />
-                <span>{formattedTime}</span>
-              </span>
-            ) : null}
+    <ListCard
+      title={meal.title}
+      openLabel={`Edit ${meal.title}`}
+      onOpen={() => onSelect(meal.id)}
+      moveLabel={meal.title}
+      canMoveUp={index > 0}
+      canMoveDown={index < totalMeals - 1}
+      onMoveUp={() => onMoveUp(index)}
+      onMoveDown={() => onMoveDown(index)}
+      selected={selected}
+      className="wtrack-meal-card"
+      tile={<RestaurantIcon fontSize="small" />}
+      tileTone="primary-subtle"
+      value={hasFoods ? { amount: Math.round(macros.calories), unit: 'kcal' } : null}
+      meta={
+        formattedTime ? (
+          <span className="wtrack-meal-card__time-pill">
+            <AccessTimeIcon fontSize="inherit" aria-hidden="true" />
+            <span>{formattedTime}</span>
           </span>
-          <span className="wtrack-meal-row__sub">{subline}</span>
-        </span>
-      </button>
-
-      <div className="wtrack-meal-row__trailing">
-        <Tooltip title="Move earlier">
-          <span>
-            <IconButton
-              size="small"
-              aria-label={`Move ${meal.title} up`}
-              disabled={index === 0}
-              onClick={() => onMoveUp(index)}
-              className="wtrack-meal-row__icon-btn"
-            >
-              <ArrowUpwardIcon fontSize="inherit" />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title="Move later">
-          <span>
-            <IconButton
-              size="small"
-              aria-label={`Move ${meal.title} down`}
-              disabled={index === totalMeals - 1}
-              onClick={() => onMoveDown(index)}
-              className="wtrack-meal-row__icon-btn"
-            >
-              <ArrowDownwardIcon fontSize="inherit" />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <ChevronRightIcon fontSize="small" className="wtrack-meal-row__chevron" aria-hidden="true" />
-      </div>
-    </div>
+        ) : null
+      }
+      chips={
+        hasFoods ? (
+          <MacroSummary
+            calories={macros.calories}
+            proteinGrams={macros.proteinGrams}
+            carbsGrams={macros.carbsGrams}
+            fatGrams={macros.fatGrams}
+            showCalories={false}
+          />
+        ) : undefined
+      }
+      emptyText="No foods yet"
+    />
   );
 }

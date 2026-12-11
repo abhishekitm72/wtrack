@@ -242,7 +242,7 @@ export function MealsHubPage({ database, initialView = 'meals' }: MealsHubPagePr
                     meal={meal}
                     index={index}
                     totalMeals={meals.length}
-                    selected={selectedMeal?.id === meal.id}
+                    selected={isDesktop && selectedMeal?.id === meal.id}
                     onSelect={handleSelectMeal}
                     onMoveUp={(idx) => void handleMoveMeal(idx, idx - 1)}
                     onMoveDown={(idx) => void handleMoveMeal(idx, idx + 1)}

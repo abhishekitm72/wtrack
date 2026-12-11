@@ -45,14 +45,8 @@
 .wtrack-meals-hub__list {
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-  overflow: hidden;
-}
-
-.wtrack-meals-hub__list > * + * {
-  border-top: 1px solid var(--color-divider);
+  gap: var(--spacing-3);
+  min-width: 0;
 }
 
 .wtrack-meals-hub__editor-pane {

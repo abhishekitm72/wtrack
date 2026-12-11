@@ -33,6 +33,9 @@ export type { AppToastProps, AppToastSeverity, AppToastState } from './AppToast/
 export { ConfirmDialog } from './ConfirmDialog/ConfirmDialog.tsx';
 export type { ConfirmDialogProps, ConfirmDialogTone } from './ConfirmDialog/ConfirmDialog.ts';
 
+export { ListCard } from './ListCard/ListCard.tsx';
+export type { ListCardProps, ListCardTileTone, ListCardValue } from './ListCard/ListCard.ts';
+
 export { MacroProgress } from './MacroProgress/MacroProgress.tsx';
 export type { MacroProgressProps } from './MacroProgress/MacroProgress.ts';
 

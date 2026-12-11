@@ -1,0 +1,166 @@
+.wtrack-list-card {
+  position: relative;
+}
+
+/* Quiet: a grey, flat card; it keeps the selected ring when it is the open one. */
+.wtrack-app-card.wtrack-list-card--quiet {
+  background-color: var(--color-bg-subtle);
+}
+
+.wtrack-app-card.wtrack-list-card--quiet:not(.wtrack-app-card--selected) {
+  box-shadow: none;
+}
+
+/* Stretched over the whole card: a tap anywhere opens it. */
+.wtrack-list-card__trigger {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  cursor: pointer;
+}
+
+.wtrack-list-card__trigger:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.wtrack-list-card__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'tile title value'
+    'tile meta actions'
+    'tile chips chips';
+  column-gap: var(--spacing-3);
+  row-gap: var(--spacing-2);
+  align-items: center;
+}
+
+.wtrack-list-card__body--two-lines {
+  grid-template-areas:
+    'tile title value'
+    'tile meta actions';
+}
+
+.wtrack-list-card__tile {
+  grid-area: tile;
+  align-self: start;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.wtrack-list-card__tile--neutral {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.wtrack-list-card__tile--primary-subtle {
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+.wtrack-list-card__tile--primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* On the grey quiet card, a surface-coloured tile still stands apart. */
+.wtrack-list-card__tile--muted {
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.wtrack-list-card__title {
+  grid-area: title;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wtrack-list-card__value {
+  grid-area: value;
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.wtrack-list-card__value-num {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.wtrack-list-card__value-unit {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.wtrack-list-card__meta {
+  grid-area: meta;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+/* Above the stretched trigger, so the move buttons get their own taps; the › and the gaps
+   between buttons let taps through to the trigger. */
+.wtrack-list-card__actions {
+  grid-area: actions;
+  justify-self: end;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.wtrack-list-card__actions > span {
+  pointer-events: auto;
+}
+
+.wtrack-list-card__icon-btn.MuiIconButton-root {
+  min-width: 2rem;
+  min-height: 2rem;
+  font-size: var(--font-size-md);
+}
+
+/* Only working arrows take the card's colour; a dead one keeps MUI's disabled grey. */
+.wtrack-list-card__icon-btn.MuiIconButton-root:not(.Mui-disabled) {
+  color: var(--color-text-muted);
+}
+
+.wtrack-list-card__chevron {
+  color: var(--color-text-muted);
+  margin-left: var(--spacing-1);
+}
+
+/* On the grey quiet card, muted icons are too faint: use the secondary text colour. */
+.wtrack-list-card--quiet .wtrack-list-card__icon-btn.MuiIconButton-root:not(.Mui-disabled),
+.wtrack-list-card--quiet .wtrack-list-card__chevron {
+  color: var(--color-text-secondary);
+}
+
+.wtrack-list-card__chips {
+  grid-area: chips;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.wtrack-list-card__empty {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}

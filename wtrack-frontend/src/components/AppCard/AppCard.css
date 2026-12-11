@@ -24,6 +24,12 @@
   box-shadow: var(--shadow-selected);
 }
 
+/* Hovering the open card keeps its accent outline. */
+.wtrack-app-card--selected.wtrack-app-card--clickable:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-selected);
+}
+
 .wtrack-app-card__header {
   display: flex;
   align-items: flex-start;

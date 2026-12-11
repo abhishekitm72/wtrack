@@ -3,6 +3,8 @@ export interface MacroSummaryProps {
   proteinGrams: number;
   carbsGrams: number;
   fatGrams: number;
+  /** Show the calories chip (default). Off where the calories are shown elsewhere on the card. */
+  showCalories?: boolean;
   className?: string;
 }
 

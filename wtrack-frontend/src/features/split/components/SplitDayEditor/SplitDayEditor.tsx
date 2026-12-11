@@ -30,6 +30,7 @@ import {
 import {
   getSplitDayNumberLabel,
   moveItem,
+  REMOVED_EXERCISE_LABEL,
   resolveDayExercises,
 } from '../../services/split.service.ts';
 import {
@@ -195,7 +196,7 @@ export function SplitDayEditor({
                 aria-label="Assigned workout exercises"
               >
                 {assignedExercises.map(({ assignment, exercise }, index) => {
-                  const exerciseLabel = exercise ? exercise.name : 'Removed exercise';
+                  const exerciseLabel = exercise ? exercise.name : REMOVED_EXERCISE_LABEL;
                   const repRangeLabel = formatRepRangeLabel(exercise?.repRange);
                   return (
                     <li key={assignment.id} className="wtrack-split-day-editor__exercise-item">

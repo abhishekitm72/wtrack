@@ -6,15 +6,18 @@ export function MacroSummary({
   proteinGrams,
   carbsGrams,
   fatGrams,
+  showCalories = true,
   className,
 }: MacroSummaryProps) {
   return (
     <div className={['wtrack-macro-summary', className ?? ''].filter(Boolean).join(' ')}>
-      <span className="wtrack-macro-summary__pill wtrack-macro-summary__pill--calories">
-        <span className="wtrack-macro-summary__key">cal</span>
-        <span className="wtrack-macro-summary__val">{Math.round(calories)}</span>
-        <span>kcal</span>
-      </span>
+      {showCalories ? (
+        <span className="wtrack-macro-summary__pill wtrack-macro-summary__pill--calories">
+          <span className="wtrack-macro-summary__key">cal</span>
+          <span className="wtrack-macro-summary__val">{Math.round(calories)}</span>
+          <span>kcal</span>
+        </span>
+      ) : null}
       <span className="wtrack-macro-summary__pill wtrack-macro-summary__pill--protein">
         <span className="wtrack-macro-summary__key">P</span>
         <span className="wtrack-macro-summary__val">{formatMacroValue(proteinGrams)}</span>

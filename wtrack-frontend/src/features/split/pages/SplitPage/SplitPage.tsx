@@ -29,6 +29,8 @@ import {
   getSplitDayDisplayName,
   getSplitDayNumberLabel,
   moveItem,
+  REMOVED_EXERCISE_LABEL,
+  resolveDayExercises,
 } from '../../services/split.service.ts';
 import {
   canAddSplitDay,
@@ -108,6 +110,11 @@ export function SplitPage({
     });
     return resolved?.splitDay.id ?? null;
   }, [splitState.days, splitState.cycleStartDate, effectiveTodayKey, restOverrideDates]);
+
+  const exerciseById = useMemo(
+    () => new Map(exercises.map((exercise) => [exercise.id, exercise])),
+    [exercises],
+  );
 
   const selectedDay = useMemo(
     () => splitState.days.find((day) => day.id === selectedDayId) ?? null,
@@ -257,8 +264,11 @@ export function SplitPage({
                 key={day.id}
                 day={day}
                 totalDays={splitState.days.length}
-                selected={selectedDay?.id === day.id}
+                selected={isDesktop && selectedDay?.id === day.id}
                 isToday={todaySplitDayId === day.id}
+                exerciseNames={resolveDayExercises(day, exerciseById).map(
+                  ({ exercise }) => exercise?.name ?? REMOVED_EXERCISE_LABEL,
+                )}
                 onSelect={handleSelectDay}
                 onMoveUp={(index) => void handleMoveDay(index, index - 1)}
                 onMoveDown={(index) => void handleMoveDay(index, index + 1)}
