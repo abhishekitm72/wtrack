@@ -27,7 +27,7 @@ import {
   makeLocalDateKey,
   parseLocalDateKey,
 } from '../../../utils/date.ts';
-import { sumLoggedItemMacros } from '../../meals/services/nutrition.service.ts';
+import { collectEatenItems, sumLoggedItemMacros } from '../../meals/services/nutrition.service.ts';
 import { getSplitDayDisplayName } from '../../split/services/split.service.ts';
 import { resolveScheduledSplitDay } from '../../today/services/splitCycle.service.ts';
 
@@ -84,7 +84,7 @@ export function buildWeeklyNutritionSeries(
   for (let offset = WEEKLY_TREND_DAYS - 1; offset >= 0; offset -= 1) {
     const date = addCalendarDays(endDateKey, -offset);
     const entry = byDate.get(date);
-    const allItems = entry ? entry.slots.flatMap((slot) => slot.items) : [];
+    const allItems = entry ? collectEatenItems(entry.slots) : [];
     const hasLoggedMeals = allItems.length > 0;
     const totals = sumLoggedItemMacros(allItems);
 
@@ -267,7 +267,7 @@ export function buildMonthlyNutritionSummary(
   let sumProtein = 0;
 
   for (const entry of monthLogs) {
-    const items = entry.slots.flatMap((slot) => slot.items);
+    const items = collectEatenItems(entry.slots);
     if (items.length === 0) continue;
     const totals = sumLoggedItemMacros(items);
     loggedDaysCount += 1;

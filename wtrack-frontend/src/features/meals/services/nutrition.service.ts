@@ -124,6 +124,14 @@ export function sumMealMacros(meal: Pick<MealTemplate, 'items'>): MacroTotals {
   };
 }
 
+/**
+ * The foods that count as eaten on a day. Planned foods are copied into every day ahead of time,
+ * so they count once their meal is ticked; a food added by hand counts as soon as it's added.
+ */
+export function collectEatenItems(slots: readonly DailyMealSlot[]): LoggedFoodItem[] {
+  return slots.flatMap((slot) => (slot.isCompleted ? slot.items : slot.items.filter((item) => !item.fromPlan)));
+}
+
 export function sumLoggedItemMacros(items: readonly LoggedFoodItem[]): MacroTotals {
   let calories = 0;
   let proteinGrams = 0;
@@ -154,8 +162,7 @@ export function computeDailyNutritionSummary(
   slots: readonly DailyMealSlot[],
   goals: Pick<NutritionGoals, 'calories' | 'proteinGrams' | 'carbsGrams' | 'fatGrams'>,
 ): DailyNutritionSummary {
-  const allItems = slots.flatMap((slot) => slot.items);
-  const totals = sumLoggedItemMacros(allItems);
+  const totals = sumLoggedItemMacros(collectEatenItems(slots));
   const completedSlots = slots.filter((slot) => slot.isCompleted).length;
 
   return {
