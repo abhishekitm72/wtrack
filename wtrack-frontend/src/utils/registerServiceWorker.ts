@@ -40,8 +40,16 @@ export function registerServiceWorker(): void {
     return;
   }
 
+  // Reload when a new version of the worker replaces the old one, so the page runs the new code.
+  // On a first visit the worker takes over a page that had none: that page already runs the
+  // current code, and reloading it would wipe what the user is typing.
+  let hasController = Boolean(navigator.serviceWorker.controller);
   let isRefreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hasController) {
+      hasController = true;
+      return;
+    }
     if (isRefreshing) return;
     isRefreshing = true;
     window.location.reload();
