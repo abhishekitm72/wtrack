@@ -19,14 +19,16 @@ import {
   scaleFoodMacros,
   type FoodFormValues,
 } from '../../services/nutrition.service.ts';
+import type { FoodItem } from '../../../../database/index.ts';
 import { FoodFormDialog } from '../FoodFormDialog/FoodFormDialog.tsx';
-import type { FoodPickerDialogProps } from './FoodPickerDialog.ts';
+import { RECENT_SERVINGS_HELPER, type FoodPickerDialogProps } from './FoodPickerDialog.ts';
 import './FoodPickerDialog.css';
 
 export function FoodPickerDialog({
   open,
   title = 'Add Food',
   foods,
+  recentFoods = [],
   submitting = false,
   onSelectFood,
   onCreateFood,
@@ -34,6 +36,8 @@ export function FoodPickerDialog({
 }: FoodPickerDialogProps) {
   const [query, setQuery] = useState('');
   const [servings, setServings] = useState(1);
+  // Until the Servings field is changed, a recent food adds its usual amount
+  const [servingsTouched, setServingsTouched] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -42,10 +46,42 @@ export function FoodPickerDialog({
     if (open) {
       setQuery('');
       setServings(1);
+      setServingsTouched(false);
     }
   }, [open]);
 
   const filtered = useMemo(() => filterFoods(foods, query), [foods, query]);
+  const recentShown = useMemo(() => {
+    const matching = new Set(filtered.map((food) => food.id));
+    return recentFoods.filter((recent) => matching.has(recent.food.id));
+  }, [recentFoods, filtered]);
+  const otherFoods = useMemo(() => {
+    const recentIds = new Set(recentShown.map((recent) => recent.food.id));
+    return filtered.filter((food) => !recentIds.has(food.id));
+  }, [filtered, recentShown]);
+
+  const renderFoodRow = (food: FoodItem, amount: number) => {
+    const scaled = scaleFoodMacros(food, amount);
+    return (
+      <ListItemButton
+        key={food.id}
+        disabled={submitting}
+        onClick={() => void onSelectFood(food.id, amount)}
+        className="wtrack-food-picker__item"
+      >
+        <div className="wtrack-food-picker__item-top">
+          <span className="wtrack-food-picker__item-name">{food.name}</span>
+          <span className="wtrack-food-picker__serving-label">
+            {amount} × {food.servingSize}
+          </span>
+        </div>
+        <span className="wtrack-food-picker__item-sub">
+          {scaled.calories} kcal · P {scaled.proteinGrams}g · C {scaled.carbsGrams}g ·
+          F {scaled.fatGrams}g
+        </span>
+      </ListItemButton>
+    );
+  };
 
   const handleCreateSubmit = async (values: FoodFormValues) => {
     if (!onCreateFood) return;
@@ -110,12 +146,16 @@ export function FoodPickerDialog({
             label="Servings"
             ariaLabel="Servings to add"
             value={servings}
-            onChange={setServings}
+            onChange={(next) => {
+              setServings(next);
+              setServingsTouched(true);
+            }}
             min={MIN_SERVINGS}
             max={MAX_SERVINGS}
             step={SERVINGS_STEP}
             allowDecimal
             size="small"
+            helperText={recentFoods.length > 0 ? RECENT_SERVINGS_HELPER : undefined}
           />
 
           {foods.length === 0 ? (
@@ -143,30 +183,31 @@ export function FoodPickerDialog({
               }}
             />
           ) : (
-            <List className="wtrack-food-picker__list" aria-label="Available foods">
-              {filtered.map((food) => {
-                const scaled = scaleFoodMacros(food, servings);
-                return (
-                  <ListItemButton
-                    key={food.id}
-                    disabled={submitting}
-                    onClick={() => void onSelectFood(food.id, servings)}
-                    className="wtrack-food-picker__item"
+            <>
+              {recentShown.length > 0 ? (
+                <div className="wtrack-food-picker__section">
+                  <span className="wtrack-food-picker__section-label">Recent</span>
+                  <List className="wtrack-food-picker__list" aria-label="Recent foods">
+                    {recentShown.map((recent) =>
+                      renderFoodRow(recent.food, servingsTouched ? servings : recent.usualServings),
+                    )}
+                  </List>
+                </div>
+              ) : null}
+              {otherFoods.length > 0 ? (
+                <div className="wtrack-food-picker__section">
+                  {recentShown.length > 0 ? (
+                    <span className="wtrack-food-picker__section-label">All Foods</span>
+                  ) : null}
+                  <List
+                    className="wtrack-food-picker__list"
+                    aria-label={recentShown.length > 0 ? 'All foods' : 'Available foods'}
                   >
-                    <div className="wtrack-food-picker__item-top">
-                      <span className="wtrack-food-picker__item-name">{food.name}</span>
-                      <span className="wtrack-food-picker__serving-label">
-                        {servings} × {food.servingSize}
-                      </span>
-                    </div>
-                    <span className="wtrack-food-picker__item-sub">
-                      {scaled.calories} kcal · P {scaled.proteinGrams}g · C {scaled.carbsGrams}g ·
-                      F {scaled.fatGrams}g
-                    </span>
-                  </ListItemButton>
-                );
-              })}
-            </List>
+                    {otherFoods.map((food) => renderFoodRow(food, servings))}
+                  </List>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       </AppDialog>

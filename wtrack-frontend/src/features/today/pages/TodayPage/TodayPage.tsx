@@ -19,6 +19,7 @@ import { ExerciseSessionCard } from '../../components/ExerciseSessionCard/Exerci
 import { RestDayDialog } from '../../components/RestDayDialog/RestDayDialog.tsx';
 import { WorkoutHero } from '../../components/WorkoutHero/WorkoutHero.tsx';
 import { useTodayWorkout } from '../../hooks/useTodayWorkout.ts';
+import { pickExerciseToOpen, resolveWeightStepKg } from '../../services/quickLog.service.ts';
 import {
   computeTodayWorkoutTotals,
   type TodayMode,
@@ -48,8 +49,7 @@ export function TodayPage({
     snapshot,
     loading,
     error,
-    logDefaultSets,
-    addSet,
+    completeExercise,
     saveSet,
     deleteSet,
     setExerciseCompleted,
@@ -59,7 +59,7 @@ export function TodayPage({
     undoRestToday,
   } = useTodayWorkout(effectiveDate, database);
 
-  // Expand the first exercise automatically when a new workout is initialized
+  // When today's workout loads, open the first exercise that isn't done yet
   useEffect(() => {
     if (!snapshot?.session || snapshot.exerciseSessions.length === 0) {
       return;
@@ -67,13 +67,8 @@ export function TodayPage({
     if (autoExpandedSessionRef.current === snapshot.session.id) {
       return;
     }
-    const firstExerciseId = snapshot.exerciseSessions[0].id;
-    const anySetsLogged = snapshot.exerciseSessions.some(
-      (es) => (snapshot.setsByExerciseSessionId[es.id]?.length ?? 0) > 0,
-    );
-    if (snapshot.isNewlyInitialized || !anySetsLogged) {
-      setExpandedIds(new Set([firstExerciseId]));
-    }
+    const toOpen = pickExerciseToOpen(snapshot.exerciseSessions);
+    setExpandedIds(new Set(toOpen ? [toOpen] : []));
     autoExpandedSessionRef.current = snapshot.session.id;
   }, [snapshot]);
 
@@ -104,6 +99,24 @@ export function TodayPage({
       }
       return next;
     });
+  };
+
+  // "Done" saves the exercise, closes it and opens the next one that isn't done
+  const handleDone = async (
+    exerciseSessionId: string,
+    drafts: readonly { weightKg: number; reps: number }[],
+  ) => {
+    setActionError(null);
+    try {
+      await completeExercise(exerciseSessionId, drafts);
+      const sessions = (snapshot?.exerciseSessions ?? []).map((es) =>
+        es.id === exerciseSessionId ? { ...es, isCompleted: true } : es,
+      );
+      const toOpen = pickExerciseToOpen(sessions, exerciseSessionId);
+      setExpandedIds(new Set(toOpen ? [toOpen] : []));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to save exercise.');
+    }
   };
 
   const handleRequestRestToday = async () => {
@@ -273,6 +286,8 @@ export function TodayPage({
                             exerciseSession={exerciseSession}
                             displayOrder={index + 1}
                             notes={libExercise?.notes}
+                            repRange={libExercise?.repRange}
+                            weightStepKg={resolveWeightStepKg(libExercise)}
                             sets={sets}
                             historySessions={history}
                             expanded={expandedIds.has(exerciseSession.id)}
@@ -280,10 +295,7 @@ export function TodayPage({
                             onToggleComplete={(nextCompleted) =>
                               setExerciseCompleted(exerciseSession.id, nextCompleted)
                             }
-                            onLogDefaultSets={() =>
-                              logDefaultSets(exerciseSession.id, exerciseSession.defaultSets)
-                            }
-                            onAddSet={() => addSet(exerciseSession.id)}
+                            onDone={(drafts) => handleDone(exerciseSession.id, drafts)}
                             onSaveSet={saveSet}
                             onDeleteSet={deleteSet}
                           />

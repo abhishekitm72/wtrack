@@ -13,6 +13,8 @@ export interface Exercise {
   notes: string;
   defaultSets: number;
   repRange?: string;
+  /** How much the weight moves per ± tap and per progression: 2.5 or 5 kg. Missing means 2.5. */
+  weightStepKg?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -22,6 +24,7 @@ export interface CreateExerciseInput {
   notes?: string;
   defaultSets: number;
   repRange?: string;
+  weightStepKg?: number;
 }
 
 export interface UpdateExerciseInput {
@@ -29,6 +32,7 @@ export interface UpdateExerciseInput {
   notes?: string;
   defaultSets?: number;
   repRange?: string;
+  weightStepKg?: number;
 }
 
 export interface SplitDayExercise {

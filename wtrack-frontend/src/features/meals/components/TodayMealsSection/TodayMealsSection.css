@@ -117,6 +117,27 @@
   color: var(--color-text-secondary);
 }
 
+.wtrack-today-meals__section-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.wtrack-today-meals__ate-btn {
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--spacing-1) var(--spacing-3);
+  min-height: 2.25rem;
+}
+
+.wtrack-today-meals__ate-btn:hover {
+  background-color: var(--color-primary-subtle);
+  filter: brightness(0.95);
+}
+
 .wtrack-today-meals__section-progress {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);

@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import AddIcon from '@mui/icons-material/Add';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
 import LunchDiningOutlinedIcon from '@mui/icons-material/LunchDiningOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
 import {
@@ -35,17 +36,21 @@ export function TodayMealsSection({
 }: TodayMealsSectionProps) {
   const {
     snapshot,
+    recentFoods,
     loading,
     error,
     addFoodToSlot,
     removeFoodFromSlot,
     setSlotCompleted,
+    ateAsPlanned,
     addExtraMeal,
     deleteExtraMeal,
     quickCreateFood,
   } = useTodayMeals(dateKey, database);
 
   const [pickerSlot, setPickerSlot] = useState<DailyMealSlot | null>(null);
+  const [ateBusy, setAteBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [addingFood, setAddingFood] = useState(false);
 
   const [extraMealOpen, setExtraMealOpen] = useState(false);
@@ -115,7 +120,23 @@ export function TodayMealsSection({
     }
   };
 
+  const handleAteAsPlanned = async () => {
+    setAteBusy(true);
+    setActionError(null);
+    try {
+      await ateAsPlanned();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to tick planned meals.');
+    } finally {
+      setAteBusy(false);
+    }
+  };
+
   const hasPlannedMeals = visibleSlots.some((slot) => !slot.isExtra);
+  const hasUntickedPlannedMeal = visibleSlots.some(
+    (slot) => !slot.isExtra && !slot.isCompleted && slot.items.length > 0,
+  );
+  const displayedError = actionError ?? error;
   const emptyDescription = 'Add your daily meals in Meals, or log an extra meal for today.';
 
   return (
@@ -218,9 +239,22 @@ export function TodayMealsSection({
           <div className="wtrack-today-meals__slots-col">
             <div className="wtrack-today-meals__section-bar">
               <span className="wtrack-today-meals__section-eyebrow">MEALS</span>
-              <span className="wtrack-today-meals__section-progress">
-                {summary.completedSlots} of {summary.totalSlots} done
-              </span>
+              <div className="wtrack-today-meals__section-actions">
+                {hasUntickedPlannedMeal ? (
+                  <Button
+                    size="small"
+                    startIcon={<DoneAllIcon fontSize="small" />}
+                    disabled={ateBusy}
+                    onClick={() => void handleAteAsPlanned()}
+                    className="wtrack-today-meals__ate-btn"
+                  >
+                    Ate as Planned
+                  </Button>
+                ) : null}
+                <span className="wtrack-today-meals__section-progress">
+                  {summary.completedSlots} of {summary.totalSlots} done
+                </span>
+              </div>
             </div>
 
             <div className="wtrack-today-meals__slots" aria-label="Today meal slots">
@@ -243,6 +277,7 @@ export function TodayMealsSection({
         open={Boolean(pickerSlot)}
         title={pickerSlot ? `Add Food to ${pickerSlot.title}` : 'Add Food'}
         foods={snapshot.allFoods}
+        recentFoods={recentFoods}
         submitting={addingFood}
         onSelectFood={handleSelectFood}
         onCreateFood={quickCreateFood}
@@ -307,7 +342,12 @@ export function TodayMealsSection({
         </form>
       </AppDialog>
 
-      <AppToast open={Boolean(error)} severity="error" message={error} />
+      <AppToast
+        open={Boolean(displayedError)}
+        severity="error"
+        message={displayedError}
+        onClose={() => setActionError(null)}
+      />
     </div>
   );
 }

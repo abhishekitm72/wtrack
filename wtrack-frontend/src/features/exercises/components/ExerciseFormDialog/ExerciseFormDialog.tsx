@@ -13,6 +13,7 @@ import {
   MAX_EXERCISE_SETS,
   MIN_EXERCISE_SETS,
 } from '../../../../constants/split.constants.ts';
+import { WEIGHT_STEP_SELECT_OPTIONS } from '../../../../constants/workout.constants.ts';
 import {
   createInitialExerciseFormValues,
   hasExerciseFormErrors,
@@ -59,6 +60,7 @@ export function ExerciseFormDialog({
       notes: values.notes.trim(),
       defaultSets: values.defaultSets,
       repRange: values.repRange.trim(),
+      weightStepKg: values.weightStepKg,
     });
   };
 
@@ -141,6 +143,17 @@ export function ExerciseFormDialog({
             maxLength={MAX_EXERCISE_REP_RANGE_LENGTH}
             helperText="Optional target reps"
             error={errors.repRange}
+            disabled={submitting}
+          />
+
+          <AppTextField
+            id="exercise-weight-step"
+            label="Weight Step"
+            select
+            options={WEIGHT_STEP_SELECT_OPTIONS}
+            value={String(values.weightStepKg)}
+            onChange={(next) => setValues((prev) => ({ ...prev, weightStepKg: Number(next) }))}
+            helperText="Use 5 kg for barbell lifts"
             disabled={submitting}
           />
         </div>

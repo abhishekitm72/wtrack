@@ -24,3 +24,7 @@ export const MAX_FOOD_NAME_LENGTH = 80;
 export const MAX_SERVING_SIZE_LENGTH = 40;
 export const MAX_MEAL_TITLE_LENGTH = 60;
 export const MAX_EXTRA_MEAL_TITLE_LENGTH = 60;
+
+/** The food picker's "Recent" section: foods added by hand in this many days, at most this many. */
+export const RECENT_FOODS_DAYS = 30;
+export const MAX_RECENT_FOODS = 8;

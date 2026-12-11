@@ -10,9 +10,17 @@
 
 .wtrack-set-row__main {
   display: grid;
-  grid-template-columns: 1.875rem minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: 1.875rem minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--spacing-2);
+}
+
+/* Weight above reps: two ± fields side by side don't fit a phone-width card */
+.wtrack-set-row__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
 }
 
 .wtrack-set-row__number {
@@ -29,15 +37,9 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The row sits on a subtle surface: give the shared field the same surface as its own steppers. */
 .wtrack-set-row__input .MuiOutlinedInput-root {
   background-color: var(--color-surface);
-  border-radius: var(--radius-sm);
-}
-
-.wtrack-set-row__input input {
-  font-variant-numeric: tabular-nums;
-  padding-left: var(--spacing-2);
-  padding-right: var(--spacing-1);
 }
 
 .wtrack-set-row__indicators {

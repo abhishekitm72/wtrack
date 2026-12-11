@@ -2,43 +2,121 @@ import { useEffect, useRef, useState } from 'react';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import { IconButton, InputAdornment, TextField, Tooltip, Typography } from '@mui/material';
-import { AppBadge } from '../../../../components/index.ts';
-import { SET_SAVE_DEBOUNCE_MS } from '../../../../constants/workout.constants.ts';
-import { formatWeightKg } from '../../services/exerciseHistory.service.ts';
+import { IconButton, Tooltip, Typography } from '@mui/material';
+import { AppBadge, AppNumberInput } from '../../../../components/index.ts';
 import {
-  parseRepsDraft,
-  parseWeightDraft,
+  MAX_SET_REPS,
+  MAX_SET_WEIGHT_KG,
+  MIN_SET_REPS,
+  MIN_SET_WEIGHT_KG,
+  SET_SAVE_DEBOUNCE_MS,
+} from '../../../../constants/workout.constants.ts';
+import {
+  isSavableSetPatch,
+  type LoggedSetRowProps,
+  type SetPatch,
   type WorkoutSetRowProps,
 } from './WorkoutSetRow.ts';
 import './WorkoutSetRow.css';
 
 export function WorkoutSetRow({
+  setNumber,
+  weightKg,
+  reps,
+  weightStepKg,
+  isPR = false,
+  positiveDelta = null,
+  weightHelperText,
+  disabled = false,
+  onChange,
+  onDelete,
+}: WorkoutSetRowProps) {
+  return (
+    <div className="wtrack-set-row" data-testid={`workout-set-row-${setNumber}`}>
+      <div className="wtrack-set-row__main">
+        <Typography variant="body2" className="wtrack-set-row__number" aria-label={`Set ${setNumber}`}>
+          {setNumber}
+        </Typography>
+
+        <div className="wtrack-set-row__fields">
+          <AppNumberInput
+            label="Weight"
+            ariaLabel={`Set ${setNumber} weight in kg`}
+            value={weightKg}
+            onChange={(next) => onChange({ weightKg: next })}
+            min={MIN_SET_WEIGHT_KG}
+            max={MAX_SET_WEIGHT_KG}
+            step={weightStepKg}
+            allowDecimal
+            unit="kg"
+            size="small"
+            helperText={weightHelperText}
+            disabled={disabled}
+            className="wtrack-set-row__input"
+          />
+          <AppNumberInput
+            label="Reps"
+            ariaLabel={`Set ${setNumber} repetitions`}
+            value={reps}
+            onChange={(next) => onChange({ reps: next })}
+            min={MIN_SET_REPS}
+            max={MAX_SET_REPS}
+            step={1}
+            size="small"
+            disabled={disabled}
+            className="wtrack-set-row__input"
+          />
+        </div>
+
+        <Tooltip title={`Delete set ${setNumber}`}>
+          <span>
+            <IconButton
+              aria-label={`Delete set ${setNumber}`}
+              color="error"
+              size="small"
+              onClick={onDelete}
+              disabled={disabled}
+            >
+              <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      </div>
+
+      {isPR || positiveDelta ? (
+        <div className="wtrack-set-row__indicators">
+          {isPR ? (
+            <AppBadge label="PR" tone="secondary" icon={<EmojiEventsIcon fontSize="small" />} />
+          ) : null}
+          {positiveDelta ? (
+            <AppBadge label={positiveDelta} tone="success" icon={<TrendingUpIcon fontSize="small" />} />
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function LoggedSetRow({
   set,
+  weightStepKg,
   isPR,
   positiveDelta,
   onSave,
   onDelete,
-}: WorkoutSetRowProps) {
-  const [weightDraft, setWeightDraft] = useState<string>(formatWeightKg(set.weightKg));
-  const [repsDraft, setRepsDraft] = useState<string>(String(set.reps));
-  const [weightInvalid, setWeightInvalid] = useState(false);
-  const [repsInvalid, setRepsInvalid] = useState(false);
-
+}: LoggedSetRowProps) {
+  const [values, setValues] = useState({ weightKg: set.weightKg, reps: set.reps });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingPatchRef = useRef<{ weightKg?: number; reps?: number } | null>(null);
+  const pendingPatchRef = useRef<SetPatch | null>(null);
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
 
+  // Follow the saved values (e.g. a change synced from another device) unless a save is pending
   useEffect(() => {
-    setWeightDraft(formatWeightKg(set.weightKg));
-    setWeightInvalid(false);
-  }, [set.id, set.weightKg]);
-
-  useEffect(() => {
-    setRepsDraft(String(set.reps));
-    setRepsInvalid(false);
-  }, [set.id, set.reps]);
+    if (!pendingPatchRef.current) {
+      setValues({ weightKg: set.weightKg, reps: set.reps });
+    }
+  }, [set.id, set.weightKg, set.reps]);
 
   const flushPending = () => {
     if (timerRef.current) {
@@ -58,143 +136,26 @@ export function WorkoutSetRow({
     };
   }, [set.id]);
 
-  const scheduleSave = (patch: { weightKg?: number; reps?: number }) => {
-    pendingPatchRef.current = {
-      ...(pendingPatchRef.current ?? {}),
-      ...patch,
-    };
+  const handleChange = (patch: SetPatch) => {
+    setValues((prev) => ({ ...prev, ...patch }));
+    if (!isSavableSetPatch(patch)) return;
+    pendingPatchRef.current = { ...(pendingPatchRef.current ?? {}), ...patch };
     if (timerRef.current) {
       clearTimeout(timerRef.current);
     }
-    timerRef.current = setTimeout(() => {
-      flushPending();
-    }, SET_SAVE_DEBOUNCE_MS);
-  };
-
-  const handleWeightChange = (raw: string) => {
-    setWeightDraft(raw);
-    const parsed = parseWeightDraft(raw);
-    if (parsed === null) {
-      setWeightInvalid(raw.trim() !== '');
-      return;
-    }
-    setWeightInvalid(false);
-    scheduleSave({ weightKg: parsed });
-  };
-
-  const handleRepsChange = (raw: string) => {
-    setRepsDraft(raw);
-    const parsed = parseRepsDraft(raw);
-    if (parsed === null) {
-      setRepsInvalid(raw.trim() !== '');
-      return;
-    }
-    setRepsInvalid(false);
-    scheduleSave({ reps: parsed });
-  };
-
-  const handleWeightBlur = () => {
-    const parsed = parseWeightDraft(weightDraft);
-    if (parsed === null) {
-      setWeightDraft(formatWeightKg(set.weightKg));
-      setWeightInvalid(false);
-      return;
-    }
-    setWeightDraft(formatWeightKg(parsed));
-    pendingPatchRef.current = {
-      ...(pendingPatchRef.current ?? {}),
-      weightKg: parsed,
-    };
-    flushPending();
-  };
-
-  const handleRepsBlur = () => {
-    const parsed = parseRepsDraft(repsDraft);
-    if (parsed === null) {
-      setRepsDraft(String(set.reps));
-      setRepsInvalid(false);
-      return;
-    }
-    setRepsDraft(String(parsed));
-    pendingPatchRef.current = {
-      ...(pendingPatchRef.current ?? {}),
-      reps: parsed,
-    };
-    flushPending();
+    timerRef.current = setTimeout(flushPending, SET_SAVE_DEBOUNCE_MS);
   };
 
   return (
-    <div className="wtrack-set-row" data-testid={`workout-set-row-${set.setNumber}`}>
-      <div className="wtrack-set-row__main">
-        <Typography variant="body2" className="wtrack-set-row__number" aria-label={`Set ${set.setNumber}`}>
-          {set.setNumber}
-        </Typography>
-
-        <TextField
-          label="Weight"
-          size="small"
-          value={weightDraft}
-          onChange={(event) => handleWeightChange(event.target.value)}
-          onBlur={handleWeightBlur}
-          error={weightInvalid}
-          className="wtrack-set-row__input"
-          slotProps={{
-            htmlInput: {
-              inputMode: 'decimal',
-              'aria-label': `Set ${set.setNumber} weight in kg`,
-            },
-            input: {
-              endAdornment: <InputAdornment position="end">kg</InputAdornment>,
-            },
-          }}
-        />
-
-        <TextField
-          label="Reps"
-          size="small"
-          value={repsDraft}
-          onChange={(event) => handleRepsChange(event.target.value)}
-          onBlur={handleRepsBlur}
-          error={repsInvalid}
-          className="wtrack-set-row__input"
-          slotProps={{
-            htmlInput: {
-              inputMode: 'numeric',
-              'aria-label': `Set ${set.setNumber} repetitions`,
-            },
-          }}
-        />
-
-        <Tooltip title={`Delete set ${set.setNumber}`}>
-          <IconButton
-            aria-label={`Delete set ${set.setNumber}`}
-            color="error"
-            size="small"
-            onClick={() => void onDelete(set.id)}
-          >
-            <DeleteOutlineIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      </div>
-
-      {isPR || positiveDelta ? (
-        <div className="wtrack-set-row__indicators">
-          {isPR ? (
-            <AppBadge
-              label="PR"
-              tone="secondary"
-              icon={<EmojiEventsIcon fontSize="small" />}
-            />
-          ) : null}
-          {positiveDelta ? (
-            <AppBadge
-              label={positiveDelta}
-              tone="success"
-              icon={<TrendingUpIcon fontSize="small" />}
-            />
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    <WorkoutSetRow
+      setNumber={set.setNumber}
+      weightKg={values.weightKg}
+      reps={values.reps}
+      weightStepKg={weightStepKg}
+      isPR={isPR}
+      positiveDelta={positiveDelta}
+      onChange={handleChange}
+      onDelete={() => void onDelete(set.id)}
+    />
   );
 }

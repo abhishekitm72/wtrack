@@ -2,12 +2,17 @@ import {
   MAX_EXTRA_MEAL_TITLE_LENGTH,
   MAX_SERVINGS,
   MIN_SERVINGS,
+  RECENT_FOODS_DAYS,
 } from '../../constants/nutrition.constants.ts';
 import {
   scaleFoodMacros,
   scaleMealItemMacros,
 } from '../../features/meals/services/nutrition.service.ts';
-import { toLocalDateKey } from '../../utils/date.ts';
+import {
+  pickRecentFoods,
+  type RecentFood,
+} from '../../features/meals/services/recentFoods.service.ts';
+import { addCalendarDays, toLocalDateKey } from '../../utils/date.ts';
 import { dailyMealLogIdForDate, generateId, plannedMealSlotId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import type {
@@ -329,6 +334,50 @@ export async function toggleDailySlotCompletion(
     await database.dailyMealSlots.put(updated);
     return updated;
   });
+}
+
+/**
+ * "Ate as planned": ticks every planned meal of the day that has food and isn't ticked yet, in one
+ * transaction. Extra meals and empty meals are left alone. Returns the meals it ticked.
+ */
+export async function completePlannedMealSlots(
+  dailyMealLogId: string,
+  database: WTrackDatabase = db,
+): Promise<DailyMealSlot[]> {
+  return database.transaction('rw', database.dailyMealSlots, async () => {
+    const slots = await database.dailyMealSlots
+      .where('dailyMealLogId')
+      .equals(dailyMealLogId)
+      .toArray();
+    const now = new Date().toISOString();
+    const ticked = slots
+      .filter((slot) => !slot.isExtra && !slot.isCompleted && slot.items.length > 0)
+      .map((slot) => ({ ...slot, isCompleted: true, updatedAt: now }));
+    if (ticked.length > 0) {
+      await database.dailyMealSlots.bulkPut(ticked);
+    }
+    return ticked;
+  });
+}
+
+/** Foods added to meals by hand from `RECENT_FOODS_DAYS` days ago up to `todayKey`, newest first. */
+export async function getRecentFoods(
+  todayKey: string = toLocalDateKey(new Date()),
+  database: WTrackDatabase = db,
+): Promise<RecentFood[]> {
+  const fromKey = addCalendarDays(todayKey, -RECENT_FOODS_DAYS);
+  const logs = await database.dailyMealLogs.where('date').between(fromKey, todayKey, true, true).toArray();
+  if (logs.length === 0) return [];
+
+  const [slots, foods] = await Promise.all([
+    database.dailyMealSlots.where('dailyMealLogId').anyOf(logs.map((log) => log.id)).toArray(),
+    database.foods.toArray(),
+  ]);
+  const days = logs.map((log) => ({
+    date: log.date,
+    slots: slots.filter((slot) => slot.dailyMealLogId === log.id),
+  }));
+  return pickRecentFoods(days, new Map(foods.map((food) => [food.id, food])));
 }
 
 export async function addExtraMealSlot(

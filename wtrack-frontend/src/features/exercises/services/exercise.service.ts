@@ -6,6 +6,7 @@ import {
   MAX_EXERCISE_SETS,
   MIN_EXERCISE_SETS,
 } from '../../../constants/split.constants.ts';
+import { DEFAULT_WEIGHT_STEP_KG } from '../../../constants/workout.constants.ts';
 import type { Exercise } from '../../../database/index.ts';
 
 export interface ExerciseFormValues {
@@ -13,6 +14,7 @@ export interface ExerciseFormValues {
   notes: string;
   defaultSets: number;
   repRange: string;
+  weightStepKg: number;
 }
 
 export interface ExerciseFormErrors {
@@ -29,6 +31,7 @@ export function createInitialExerciseFormValues(exercise?: Exercise | null): Exe
       notes: '',
       defaultSets: DEFAULT_EXERCISE_SETS,
       repRange: '',
+      weightStepKg: DEFAULT_WEIGHT_STEP_KG,
     };
   }
   return {
@@ -36,6 +39,7 @@ export function createInitialExerciseFormValues(exercise?: Exercise | null): Exe
     notes: exercise.notes,
     defaultSets: exercise.defaultSets,
     repRange: exercise.repRange ?? '',
+    weightStepKg: exercise.weightStepKg ?? DEFAULT_WEIGHT_STEP_KG,
   };
 }
 

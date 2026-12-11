@@ -5,11 +5,10 @@ import {
   MIN_SET_REPS,
   MIN_SET_WEIGHT_KG,
 } from '../../constants/workout.constants.ts';
-import { computeNextSetPrefill } from '../../features/today/services/exerciseHistory.service.ts';
 import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import { recordSyncDeletion } from './syncDeletion.repository.ts';
-import type { ExerciseHistorySession, WorkoutSet } from '../types.ts';
+import type { ExerciseHistorySession, ExerciseSession, WorkoutSet } from '../types.ts';
 
 function validateWeightKg(weightKg: number): number {
   if (!Number.isFinite(weightKg) || weightKg < MIN_SET_WEIGHT_KG || weightKg > MAX_SET_WEIGHT_KG) {
@@ -84,118 +83,44 @@ export async function getExerciseHistory(
   return history.slice(0, limit);
 }
 
-export async function addSetToExerciseSession(
-  exerciseSessionId: string,
-  database: WTrackDatabase = db,
-): Promise<WorkoutSet> {
-  return database.transaction(
-    'rw',
-    database.exerciseSessions,
-    database.workoutSessions,
-    database.workoutSets,
-    async () => {
-      const exerciseSession = await database.exerciseSessions.get(exerciseSessionId);
-      if (!exerciseSession) {
-        throw new Error('Exercise session not found.');
-      }
-
-      const existingSets = (
-        await database.workoutSets
-          .where('exerciseSessionId')
-          .equals(exerciseSessionId)
-          .toArray()
-      ).sort((a, b) => a.setNumber - b.setNumber);
-
-      const history =
-        existingSets.length === 0
-          ? await getExerciseHistory(
-              exerciseSession.exerciseId,
-              exerciseSession.workoutSessionId,
-              MAX_EXERCISE_HISTORY_SESSIONS,
-              database,
-            )
-          : [];
-
-      const prefill = computeNextSetPrefill(existingSets, history);
-      const now = new Date().toISOString();
-      const newSet: WorkoutSet = {
-        id: generateId(),
-        exerciseSessionId,
-        setNumber: existingSets.length + 1,
-        weightKg: validateWeightKg(prefill.weightKg),
-        reps: validateReps(prefill.reps),
-        completedAt: now,
-        updatedAt: now,
-      };
-
-      await database.workoutSets.add(newSet);
-      return newSet;
-    },
-  );
-}
-
 /**
- * Ensures `targetCount` (defaults to the exercise's configured defaultSets) sets exist.
- * If some sets already exist, appends only the remaining sets needed rather than duplicating.
+ * "Done" on an exercise: saves the sets still on screen after the ones already logged, and marks
+ * the exercise complete, in one transaction. Nothing is written if any set is invalid.
  */
-export async function logDefaultSetsForExerciseSession(
+export async function completeExerciseWithSets(
   exerciseSessionId: string,
-  targetCount?: number,
+  drafts: readonly { weightKg: number; reps: number }[],
   database: WTrackDatabase = db,
-): Promise<WorkoutSet[]> {
-  return database.transaction(
-    'rw',
-    database.exerciseSessions,
-    database.workoutSessions,
-    database.workoutSets,
-    async () => {
-      const exerciseSession = await database.exerciseSessions.get(exerciseSessionId);
-      if (!exerciseSession) {
-        throw new Error('Exercise session not found.');
-      }
+): Promise<{ exerciseSession: ExerciseSession; sets: WorkoutSet[] }> {
+  return database.transaction('rw', database.exerciseSessions, database.workoutSets, async () => {
+    const existing = await database.exerciseSessions.get(exerciseSessionId);
+    if (!existing) {
+      throw new Error('Exercise session not found.');
+    }
 
-      const desiredCount = targetCount ?? exerciseSession.defaultSets;
-      const existingSets = (
-        await database.workoutSets
-          .where('exerciseSessionId')
-          .equals(exerciseSessionId)
-          .toArray()
-      ).sort((a, b) => a.setNumber - b.setNumber);
+    const loggedSets = (
+      await database.workoutSets.where('exerciseSessionId').equals(exerciseSessionId).toArray()
+    ).sort((a, b) => a.setNumber - b.setNumber);
+    const lastSetNumber = loggedSets.length > 0 ? loggedSets[loggedSets.length - 1].setNumber : 0;
 
-      if (existingSets.length >= desiredCount) {
-        return existingSets;
-      }
+    const now = new Date().toISOString();
+    const additions: WorkoutSet[] = drafts.map((draft, index) => ({
+      id: generateId(),
+      exerciseSessionId,
+      setNumber: lastSetNumber + index + 1,
+      weightKg: validateWeightKg(draft.weightKg),
+      reps: validateReps(draft.reps),
+      completedAt: now,
+      updatedAt: now,
+    }));
 
-      const history =
-        existingSets.length === 0
-          ? await getExerciseHistory(
-              exerciseSession.exerciseId,
-              exerciseSession.workoutSessionId,
-              MAX_EXERCISE_HISTORY_SESSIONS,
-              database,
-            )
-          : [];
-
-      const prefill = computeNextSetPrefill(existingSets, history);
-      const now = new Date().toISOString();
-      const additions: WorkoutSet[] = [];
-
-      for (let num = existingSets.length + 1; num <= desiredCount; num++) {
-        additions.push({
-          id: generateId(),
-          exerciseSessionId,
-          setNumber: num,
-          weightKg: validateWeightKg(prefill.weightKg),
-          reps: validateReps(prefill.reps),
-          completedAt: now,
-          updatedAt: now,
-        });
-      }
-
+    const exerciseSession: ExerciseSession = { ...existing, isCompleted: true, updatedAt: now };
+    if (additions.length > 0) {
       await database.workoutSets.bulkAdd(additions);
-      return [...existingSets, ...additions];
-    },
-  );
+    }
+    await database.exerciseSessions.put(exerciseSession);
+    return { exerciseSession, sets: [...loggedSets, ...additions] };
+  });
 }
 
 export async function updateWorkoutSet(

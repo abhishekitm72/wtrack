@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   addExtraMealSlot,
   addFoodToDailySlot,
+  completePlannedMealSlots,
   createFood,
   deleteExtraMealSlot,
+  getRecentFoods,
   removeFoodFromDailySlot,
   resolveAndSyncTodayMealLog,
   toggleDailySlotCompletion,
@@ -13,15 +15,20 @@ import {
   type WTrackDatabase,
 } from '../../../database/index.ts';
 import { toLocalDateKey } from '../../../utils/date.ts';
+import type { RecentFood } from '../services/recentFoods.service.ts';
 
 export interface UseTodayMealsResult {
   snapshot: TodayMealsSnapshot | null;
+  /** Foods added by hand lately, for the top of the food picker. */
+  recentFoods: RecentFood[];
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   addFoodToSlot: (slotId: string, foodId: string, servings: number) => Promise<void>;
   removeFoodFromSlot: (slotId: string, itemId: string) => Promise<void>;
   setSlotCompleted: (slotId: string, isCompleted: boolean) => Promise<void>;
+  /** Ticks every planned meal of the day that has food. */
+  ateAsPlanned: () => Promise<void>;
   addExtraMeal: (title: string, time?: string) => Promise<void>;
   deleteExtraMeal: (slotId: string) => Promise<void>;
   quickCreateFood: (input: CreateFoodInput) => Promise<FoodItem>;
@@ -33,6 +40,7 @@ export function useTodayMeals(
 ): UseTodayMealsResult {
   const effectiveDate = dateKey ?? toLocalDateKey(new Date());
   const [snapshot, setSnapshot] = useState<TodayMealsSnapshot | null>(null);
+  const [recentFoods, setRecentFoods] = useState<RecentFood[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +51,7 @@ export function useTodayMeals(
       try {
         const next = await resolveAndSyncTodayMealLog(effectiveDate, database);
         setSnapshot(next);
+        setRecentFoods(await getRecentFoods(effectiveDate, database));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load today meals.');
       } finally {
@@ -91,6 +100,12 @@ export function useTodayMeals(
     [database],
   );
 
+  const ateAsPlanned = useCallback(async () => {
+    if (!snapshot?.log) return;
+    await completePlannedMealSlots(snapshot.log.id, database);
+    await loadSnapshot(false);
+  }, [snapshot, database, loadSnapshot]);
+
   const addExtraMeal = useCallback(
     async (title: string, time: string = '') => {
       if (!snapshot?.log) return;
@@ -119,12 +134,14 @@ export function useTodayMeals(
 
   return {
     snapshot,
+    recentFoods,
     loading,
     error,
     refresh,
     addFoodToSlot,
     removeFoodFromSlot,
     setSlotCompleted,
+    ateAsPlanned,
     addExtraMeal,
     deleteExtraMeal,
     quickCreateFood,

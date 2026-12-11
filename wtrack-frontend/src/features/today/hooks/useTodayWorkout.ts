@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   addExtraExercisesToSession,
-  addSetToExerciseSession,
+  completeExerciseWithSets,
   createExercise,
   deleteWorkoutSetAndRenumber,
-  logDefaultSetsForExerciseSession,
   markTodayAsRestOverride,
   resolveAndSyncTodaySession,
   toggleExerciseCompletion,
@@ -22,8 +21,10 @@ export interface UseTodayWorkoutResult {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  logDefaultSets: (exerciseSessionId: string, defaultSets: number) => Promise<void>;
-  addSet: (exerciseSessionId: string) => Promise<void>;
+  completeExercise: (
+    exerciseSessionId: string,
+    drafts: readonly { weightKg: number; reps: number }[],
+  ) => Promise<void>;
   saveSet: (setId: string, patch: { weightKg?: number; reps?: number }) => Promise<void>;
   deleteSet: (setId: string) => Promise<void>;
   setExerciseCompleted: (exerciseSessionId: string, isCompleted: boolean) => Promise<void>;
@@ -70,17 +71,9 @@ export function useTodayWorkout(
     await loadSnapshot(false);
   }, [loadSnapshot]);
 
-  const logDefaultSets = useCallback(
-    async (exerciseSessionId: string, defaultSets: number) => {
-      await logDefaultSetsForExerciseSession(exerciseSessionId, defaultSets, database);
-      await loadSnapshot(false);
-    },
-    [database, loadSnapshot],
-  );
-
-  const addSet = useCallback(
-    async (exerciseSessionId: string) => {
-      await addSetToExerciseSession(exerciseSessionId, database);
+  const completeExercise = useCallback(
+    async (exerciseSessionId: string, drafts: readonly { weightKg: number; reps: number }[]) => {
+      await completeExerciseWithSets(exerciseSessionId, drafts, database);
       await loadSnapshot(false);
     },
     [database, loadSnapshot],
@@ -164,8 +157,7 @@ export function useTodayWorkout(
     loading,
     error,
     refresh,
-    logDefaultSets,
-    addSet,
+    completeExercise,
     saveSet,
     deleteSet,
     setExerciseCompleted,

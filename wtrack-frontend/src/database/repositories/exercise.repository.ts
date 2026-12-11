@@ -5,6 +5,10 @@ import {
   MAX_EXERCISE_SETS,
   MIN_EXERCISE_SETS,
 } from '../../constants/split.constants.ts';
+import {
+  DEFAULT_WEIGHT_STEP_KG,
+  WEIGHT_STEP_OPTIONS_KG,
+} from '../../constants/workout.constants.ts';
 import { generateId } from '../../utils/id.ts';
 import { db, type WTrackDatabase } from '../db.ts';
 import { recordSyncDeletion } from './syncDeletion.repository.ts';
@@ -46,6 +50,14 @@ function validateRepRange(repRange: string | undefined): string {
   return trimmed;
 }
 
+function validateWeightStepKg(weightStepKg: number | undefined): number {
+  if (weightStepKg === undefined) return DEFAULT_WEIGHT_STEP_KG;
+  if (!WEIGHT_STEP_OPTIONS_KG.some((option) => option === weightStepKg)) {
+    throw new Error('Weight step must be 2.5 or 5 kg.');
+  }
+  return weightStepKg;
+}
+
 export async function getAllExercises(database: WTrackDatabase = db): Promise<Exercise[]> {
   const rows = await database.exercises.toArray();
   return rows
@@ -61,6 +73,7 @@ export async function createExercise(
   const notes = validateExerciseNotes(input.notes);
   const defaultSets = validateDefaultSets(input.defaultSets);
   const repRange = validateRepRange(input.repRange);
+  const weightStepKg = validateWeightStepKg(input.weightStepKg);
   const now = new Date().toISOString();
 
   const exercise: Exercise = {
@@ -69,6 +82,7 @@ export async function createExercise(
     notes,
     defaultSets,
     repRange,
+    weightStepKg,
     createdAt: now,
     updatedAt: now,
   };
@@ -100,6 +114,10 @@ export async function updateExercise(
         patch.repRange !== undefined
           ? validateRepRange(patch.repRange)
           : (existing.repRange ?? ''),
+      weightStepKg:
+        patch.weightStepKg !== undefined
+          ? validateWeightStepKg(patch.weightStepKg)
+          : (existing.weightStepKg ?? DEFAULT_WEIGHT_STEP_KG),
       updatedAt: new Date().toISOString(),
     };
 

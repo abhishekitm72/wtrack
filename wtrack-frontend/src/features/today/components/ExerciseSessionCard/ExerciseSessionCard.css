@@ -85,7 +85,7 @@
   gap: var(--spacing-2);
 }
 
-.wtrack-exercise-session-card__log-btn {
+.wtrack-exercise-session-card__done-btn {
   flex: 1;
   min-height: var(--touch-target-min);
   border-radius: var(--radius-md);
@@ -94,7 +94,7 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.wtrack-exercise-session-card__log-btn:hover {
+.wtrack-exercise-session-card__done-btn:hover {
   background-color: var(--color-primary-subtle);
   filter: brightness(0.96);
 }
