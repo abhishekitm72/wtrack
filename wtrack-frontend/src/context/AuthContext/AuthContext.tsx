@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { addStarterLibraryOnce } from '../../database/index.ts';
 import {
   clearLocalDatabase,
   getLastSyncTimestamp,
@@ -10,6 +11,14 @@ import { AuthContext, type AuthUser, type RegisterInput } from './AuthContext.ts
 
 const MIN_AUTO_SYNC_INTERVAL_MS = 30_000;
 const AUTH_USER_CACHE_KEY = 'wtrack-auth-user';
+
+/**
+ * Adds the starter library once per account (see starterLibrary.repository.ts). It never stops a
+ * sync: if it fails, the next sync tries again.
+ */
+function addStarterLibrary() {
+  return addStarterLibraryOnce().catch(() => null);
+}
 
 /** The last signed-in user, so the app can open from local data without a network round trip. */
 function readCachedUser(): AuthUser | null {
@@ -64,7 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     lastAttemptRef.current = Date.now();
     setSyncing(true);
     try {
-      const completedAt = await syncWithCloud();
+      let completedAt = await syncWithCloud();
+      // This device now has the account's data, so the user's own copies are seen and kept.
+      // When the starter library was just added, upload it (and its marker) straight away.
+      if (await addStarterLibrary()) completedAt = await syncWithCloud();
       setLastSyncedAt(completedAt);
       // Cleared only on success, so a failure notice stays up while a retry runs
       setSyncError(null);
@@ -75,6 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSyncError(null);
         setUser(null);
         return;
+      }
+      if (import.meta.env.DEV && err instanceof SyncError && err.status === 503) {
+        // Cloud sync is off in local development: the data on this device is all there is
+        await addStarterLibrary();
       }
       setSyncError(err instanceof Error ? err.message : 'Please try again.');
     } finally {

@@ -181,7 +181,12 @@ async function buildPush(pushCursor: string | null, database: WTrackDatabase) {
       database.splitDays.toArray(),
     ]);
   const settings: CloudSettings = {};
-  if (changed(profile)) settings.profile = profile;
+  // The starter-library marker is set without touching the profile's `updatedAt`, so it never
+  // undoes a profile edit made on another device; the server keeps it whichever copy wins.
+  const starterAddedAt = profile?.starterLibraryAddedAt;
+  if (changed(profile) || (starterAddedAt && changed({ updatedAt: starterAddedAt }))) {
+    settings.profile = profile;
+  }
   if (changed(nutritionGoals)) settings.nutritionGoals = nutritionGoals;
   if (changed(bodyStatsGoals)) settings.bodyStatsGoals = bodyStatsGoals;
   const splitVersion = latest(splitConfig?.updatedAt, ...splitDays.map((day) => day.updatedAt));

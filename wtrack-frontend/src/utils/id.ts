@@ -32,3 +32,23 @@ export function plannedExerciseSessionId(
 export function plannedMealSlotId(dateKey: string, mealId: string): string {
   return `slot-${dateKey}-${mealId}`;
 }
+
+/*
+ * Starter library items (see starterLibrary.repository.ts) get ids derived from their names, so
+ * two devices that add the starter library at the same time create one copy of each item.
+ */
+
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function starterExerciseId(name: string): string {
+  return `starter-exercise-${slugify(name)}`;
+}
+
+export function starterFoodId(name: string): string {
+  return `starter-food-${slugify(name)}`;
+}

@@ -142,6 +142,15 @@ export async function writeSettings(
       update[key] = incoming;
     }
   }
+  // The starter-library marker is set once and kept whichever profile copy wins, so a device
+  // that has not downloaded it yet (or an older copy of the app) cannot drop it by saving.
+  const storedMarker = stored?.profile?.starterLibraryAddedAt;
+  const incomingMarker = settings.profile?.starterLibraryAddedAt;
+  if (update.profile && !incomingMarker && storedMarker) {
+    update.profile = { ...update.profile, starterLibraryAddedAt: storedMarker };
+  } else if (!update.profile && incomingMarker && !storedMarker) {
+    update['profile.starterLibraryAddedAt'] = incomingMarker;
+  }
   if (settings.split && isNewerOrEqual(settings.split.updatedAt, storedSplitVersion(stored))) {
     update.splitConfig = settings.split.config;
     update.splitDays = settings.split.days;

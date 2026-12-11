@@ -280,6 +280,8 @@ export interface UserProfile {
   heightCm?: number | null;
   mobileNumber: string;
   email: string;
+  /** When the starter library was added to this account; set once, never cleared. */
+  starterLibraryAddedAt?: string | null;
   updatedAt: string;
 }
 

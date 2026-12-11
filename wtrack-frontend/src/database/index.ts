@@ -12,3 +12,4 @@ export * from './repositories/dailyMealLog.repository.ts';
 export * from './repositories/bodyStats.repository.ts';
 export * from './repositories/profile.repository.ts';
 export * from './repositories/syncDeletion.repository.ts';
+export * from './repositories/starterLibrary.repository.ts';

@@ -82,9 +82,19 @@ export async function getUserProfile(database: WTrackDatabase = db): Promise<Use
   };
 }
 
-export async function saveUserProfile(
+export function saveUserProfile(
   input: UpdateUserProfileInput,
   database: WTrackDatabase = db,
+): Promise<UserProfile> {
+  // Read and write in one transaction, so a change saved meanwhile (the starter marker) is kept
+  return database.transaction('rw', database.userProfile, () =>
+    writeUserProfile(input, database),
+  );
+}
+
+async function writeUserProfile(
+  input: UpdateUserProfileInput,
+  database: WTrackDatabase,
 ): Promise<UserProfile> {
   const existing = await database.userProfile.get(ACTIVE_USER_PROFILE_ID);
   const name = input.name.trim();
@@ -142,6 +152,7 @@ export async function saveUserProfile(
     heightCm,
     mobileNumber,
     email,
+    starterLibraryAddedAt: existing?.starterLibraryAddedAt ?? null,
     updatedAt: new Date().toISOString(),
   };
 
